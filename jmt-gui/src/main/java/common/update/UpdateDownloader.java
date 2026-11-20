@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.Optional;
+import java.util.jar.JarFile;
 
 /**
  * Network side of the update check: the SourceForge release feed, the release notes of a version
@@ -34,7 +35,6 @@ public class UpdateDownloader {
 	private static final int CONNECT_TIMEOUT_MS = 5000;
 	private static final int READ_TIMEOUT_MS = 10000;
 	private static final int MAX_REDIRECTS = 5;
-	private static final byte[] ZIP_MAGIC = { 'P', 'K', 3, 4 };
 
 	private final String runningVersion;
 	private final String rssUrl;
@@ -66,7 +66,12 @@ public class UpdateDownloader {
 			try (InputStream in = c.getInputStream()) {
 				ByteArrayOutputStream out = new ByteArrayOutputStream();
 				copy(in, out, -1, null);
-				return new String(out.toByteArray(), StandardCharsets.UTF_8);
+				String text = new String(out.toByteArray(), StandardCharsets.UTF_8);
+				// SourceForge may answer with an HTML interstitial instead of the file
+				String head = text.trim().toLowerCase();
+				boolean html = head.startsWith("<!doctype") || head.startsWith("<html")
+						|| String.valueOf(c.getContentType()).toLowerCase().startsWith("text/html");
+				return html ? "" : text;
 			} finally {
 				c.disconnect();
 			}
@@ -130,21 +135,22 @@ public class UpdateDownloader {
 				Files.deleteIfExists(part);
 			}
 		}
-		if (!startsWithZipMagic(part)) {
-			Files.delete(part);
-			throw new IOException("not a JMT jar");
+		try {
+			if (!isJarWithManifest(part)) {
+				throw new IOException("not a JMT jar");
+			}
+			return Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
+		} finally {
+			Files.deleteIfExists(part);
 		}
-		return Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
 	}
 
-	private static boolean startsWithZipMagic(Path file) throws IOException {
-		byte[] head = new byte[ZIP_MAGIC.length];
-		try (InputStream in = Files.newInputStream(file)) {
-			int n = 0;
-			for (int r; n < head.length && (r = in.read(head, n, head.length - n)) > 0;) {
-				n += r;
-			}
-			return n == head.length && java.util.Arrays.equals(head, ZIP_MAGIC);
+	/** True for a complete jar: an HTML page or a truncated file has no readable central directory. */
+	private static boolean isJarWithManifest(Path file) {
+		try (JarFile jar = new JarFile(file.toFile())) {
+			return jar.getManifest() != null;
+		} catch (IOException e) {
+			return false;
 		}
 	}
 

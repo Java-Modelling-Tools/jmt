@@ -31,6 +31,14 @@ class UpdateCheckerTest {
 	}
 
 	@Test
+	void uploadToAnOlderFolderDoesNotHideTheNewestRelease() throws Exception {
+		String rss = "<rss><channel><item><title>/jmt/JMT-1.4.0/README.textile</title></item>"
+				+ "<item><title>/jmt/JMT-1.5.1/JMT-installer-1.5.1.jar</title></item>"
+				+ "<item><title>/jmt/JMT-1.5.0/JMT-installer-1.5.0.jar</title></item></channel></rss>";
+		assertEquals(Optional.of("1.5.1"), UpdateChecker.parseLatestVersion(new ByteArrayInputStream(rss.getBytes("UTF-8"))));
+	}
+
+	@Test
 	void versionOrdering() {
 		assertTrue(UpdateChecker.compareVersions("1.5.0", "1.5.1") < 0);
 		assertTrue(UpdateChecker.compareVersions("1.10.0", "1.9.9") > 0);
