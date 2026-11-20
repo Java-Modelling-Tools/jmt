@@ -27,6 +27,27 @@ import com.sun.net.httpserver.HttpServer;
 
 class UpdateDownloaderTest {
 
+	/** A small real jar with a manifest and some incompressible content. */
+	private static final byte[] JAR = buildJar();
+
+	private static byte[] buildJar() {
+		try {
+			java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+			java.util.jar.Manifest mf = new java.util.jar.Manifest();
+			mf.getMainAttributes().put(java.util.jar.Attributes.Name.MANIFEST_VERSION, "1.0");
+			try (java.util.jar.JarOutputStream jar = new java.util.jar.JarOutputStream(bytes, mf)) {
+				jar.putNextEntry(new java.util.jar.JarEntry("data.bin"));
+				byte[] data = new byte[100000];
+				new java.util.Random(1).nextBytes(data);
+				jar.write(data);
+				jar.closeEntry();
+			}
+			return bytes.toByteArray();
+		} catch (IOException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
 	private HttpServer server;
 	private UpdateDownloader dl;
 
@@ -67,12 +88,13 @@ class UpdateDownloaderTest {
 			redirect(ex, "/mirror/jar");
 			break;
 		case "/mirror/jar":
-			byte[] jar = new byte[100004];
-			jar[0] = 'P';
-			jar[1] = 'K';
-			jar[2] = 3;
-			jar[3] = 4;
-			reply(ex, 200, jar);
+			reply(ex, 200, JAR);
+			break;
+		case "/JMT-1.5.3/JMT-singlejar-1.5.3.jar/download":
+			reply(ex, 200, java.util.Arrays.copyOf(JAR, JAR.length / 2));
+			break;
+		case "/JMT-1.5.4/README.textile/download":
+			reply(ex, 200, "<!DOCTYPE html><html><body>Please wait, your download will start</body></html>".getBytes(StandardCharsets.UTF_8));
 			break;
 		case "/JMT-1.5.2/JMT-singlejar-1.5.2.jar/download":
 			reply(ex, 200, "<html>mirror chooser</html>".getBytes(StandardCharsets.UTF_8));
@@ -114,8 +136,8 @@ class UpdateDownloaderTest {
 			return true;
 		});
 		assertEquals(dir.resolve("JMT-singlejar-1.5.1.jar"), jar);
-		assertEquals(100004, Files.size(jar));
-		assertEquals(100004, last.get());
+		assertEquals(JAR.length, Files.size(jar));
+		assertEquals(JAR.length, last.get());
 		assertFalse(Files.exists(dir.resolve("JMT-singlejar-1.5.1.jar.part")));
 	}
 
@@ -124,6 +146,18 @@ class UpdateDownloaderTest {
 		IOException e = assertThrows(IOException.class, () -> dl.download("1.5.2", SINGLEJAR, dir, (d, t) -> true));
 		assertEquals("not a JMT jar", e.getMessage());
 		assertEquals(0, dir.toFile().list().length);
+	}
+
+	@Test
+	void truncatedJarIsRejected(@TempDir Path dir) {
+		IOException e = assertThrows(IOException.class, () -> dl.download("1.5.3", SINGLEJAR, dir, (d, t) -> true));
+		assertEquals("not a JMT jar", e.getMessage());
+		assertEquals(0, dir.toFile().list().length);
+	}
+
+	@Test
+	void htmlPageInsteadOfNotesGivesEmptyText() {
+		assertEquals("", dl.releaseNotes("1.5.4"));
 	}
 
 	@Test

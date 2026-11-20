@@ -42,8 +42,8 @@ public class UpdateChecker {
 	}
 
 	/**
-	 * Reads the SourceForge RSS feed (newest item first) and returns the version of the first item
-	 * stored in a JMT-x.y.z folder.
+	 * Reads the SourceForge RSS feed and returns the highest version among the items stored in a
+	 * JMT-x.y.z folder (not the newest item: an upload into an old folder must not hide a release).
 	 * @throws IOException if the feed cannot be read or parsed
 	 */
 	public static Optional<String> parseLatestVersion(InputStream rss) throws IOException {
@@ -58,6 +58,7 @@ public class UpdateChecker {
 		} catch (Exception e) {
 			throw new IOException("Cannot parse the release feed", e);
 		}
+		String best = null;
 		NodeList items = doc.getElementsByTagName("item");
 		for (int i = 0; i < items.getLength(); i++) {
 			NodeList titles = ((org.w3c.dom.Element) items.item(i)).getElementsByTagName("title");
@@ -65,11 +66,11 @@ public class UpdateChecker {
 				continue;
 			}
 			Matcher m = FOLDER_VERSION.matcher(titles.item(0).getTextContent());
-			if (m.find()) {
-				return Optional.of(m.group(1));
+			if (m.find() && (best == null || compareVersions(m.group(1), best) > 0)) {
+				best = m.group(1);
 			}
 		}
-		return Optional.empty();
+		return Optional.ofNullable(best);
 	}
 
 	/**
