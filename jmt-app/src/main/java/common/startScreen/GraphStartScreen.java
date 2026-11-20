@@ -51,7 +51,7 @@ import common.CommonConstants;
 import common.JMTImageLoader;
 import common.panels.AboutDialogFactory;
 import common.panels.AboutDialogFactory.Company;
-import common.panels.UpdatePanel;
+import common.update.UpdateFlow;
 import common.startScreen.sampleAnimation.SampleQNAnimation;
 import jaba.JabaWizard;
 import jsimgraph.mainGui.JSIMGraphMain;
@@ -402,7 +402,7 @@ public class GraphStartScreen extends JMTFrame {
 		});
 		upgrade.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
-				UpdatePanel.checkForUpdates(GlobalSettings.getSetting(GlobalSettings.VERSION));
+				UpdateFlow.checkOnRequest(GraphStartScreen.this);
 			}
 		});
 	}
@@ -559,6 +559,7 @@ public class GraphStartScreen extends JMTFrame {
 		GraphStartScreen.args = null;
 		GraphStartScreen gss = new GraphStartScreen();
 		gss.setVisible(true);
+		UpdateFlow.checkAtStartup(gss);
 		gss.setState(JFrame.NORMAL);
 		gss.sleep(100);
 		sampleQNAni.start();
