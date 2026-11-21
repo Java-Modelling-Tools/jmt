@@ -122,7 +122,7 @@ To get a local copy up and running follow these simple steps.
 
 | Requirement | Version | Notes |
 |---|---|---|
-| JDK | **Exactly 1.8 (Java 8)** | **IMPORTANT:** The project *must* be compiled with Java 1.8 due to `jmt-jsimg-gui/src/main/java/jsimgraph/JGraphMod/JmtJGraph.java`. This class heavily depends on legacy `org.freehep` and `org.jgraph` libraries (version 5.8) from 2006, which conflict with Java 9+ internal API encapsulation and module systems. Ensure your `JAVA_HOME` is set to JDK 8. |
+| JDK | **25 or newer** | Required by the build (`--release 25`) and by JavaFX. |
 | Maven | 3.6.3+ | Use the included wrapper (`mvnw`) or your own install. |
 | RAM | ≥ 512 MB heap | Increase with `MAVEN_OPTS=-Xmx1g` for large models. |
 
@@ -176,7 +176,7 @@ Opens the JMT start screen with all tools available.
 **On Windows (PowerShell)**
 
 ```powershell
-  $env:JAVA_HOME = "C:\Program Files\Java\jdk1.8.0_xxx"   # adjust to your JDK 8
+  $env:JAVA_HOME = "C:\Program Files\Java\jdk-25"   # adjust to your JDK 25
   mvn package -DskipTests --no-transfer-progress
   java -jar jmt-app\target\JMT-singlejar-latest.jar
 ```
@@ -208,7 +208,7 @@ Each tool has its own main class. Use these with the fat JAR:
 
 1. **Open project**: File → Open → select the root `pom.xml` → Open as Project.
 2. Wait for Maven import to finish (bottom status bar).
-3. Set SDK: File → Project Structure → SDKs → add your JDK 1.8 installation.
+3. Set SDK: File → Project Structure → SDKs → add your JDK 25 installation.
 
 **Run the full application**
 

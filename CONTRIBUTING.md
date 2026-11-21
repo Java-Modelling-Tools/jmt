@@ -24,7 +24,7 @@ For anything non-trivial (new modeling capabilities, schema changes, or anything
 ## Getting Started: Build & Test Commands
 
 1.  Fork the repository and clone your fork.
-2.  Requires **Maven 3.6.3+** and exactly **Java 8** (JDK 1.8). The project must be compiled with Java 1.8 specifically due to `jmt-jsimg-gui/src/main/java/jsimgraph/JGraphMod/JmtJGraph.java`. This is because the class is heavily dependent on legacy third-party graphical libraries—specifically `org.freehep` (`VectorGraphics` and `ExportDialog`) and `org.jgraph` (specifically JGraph version 5.8), which date back to 2006. These older packages rely on legacy Java architecture that precedes the Java 9 module system and the strict encapsulation of internal JDK APIs. Consequently, components like the FreeHEP export dialog cannot be successfully constructed or compiled on newer JDKs.
+2.  Requires **Maven 3.6.3+** and **Java 25** or newer.
 3.  **Build:** 
     *   `mvn package` - compile and build `JMT-singlejar-<version>.jar` under `target/`.
     *   `mvn install` / `mvn deploy` - also builds the IzPack installer (`JMT-installer-<version>.jar`).
@@ -41,7 +41,7 @@ For anything non-trivial (new modeling capabilities, schema changes, or anything
 7.  **Headless/CLI mode (no GUI):** 
     *   `java -cp <jar> jmt.commandline.Jmt [mva|sim|jsimw|jsimg] <modelfile.xml> [-seed N] [-maxtime N]` drives `solvers.dispatchers.SolverDispatcher` or `simDispatcher.DispatcherJSIMschema` directly against a model XML file. See the [Headless CLI Reference Guide](docs/cli_reference.md) for complete options and usage examples.
 8.  **Legacy packaging:** 
-    *   There's a separate `jmva` Maven profile (`-Pjmva -Dmode=jmva`) that builds a JMVA-only jar targeting Java 1.7 with a different main class (`jmt.jmva.JMVAWizard`) - a legacy/standalone packaging path, distinct from the default `full` profile.
+    *   There's a separate `jmva` Maven profile (`-Pjmva -Dmode=jmva`) that builds a JMVA-only jar targeting Java 25 with a different main class (`jmt.jmva.JMVAWizard`) - a legacy/standalone packaging path, distinct from the default `full` profile.
 
 ---
 
