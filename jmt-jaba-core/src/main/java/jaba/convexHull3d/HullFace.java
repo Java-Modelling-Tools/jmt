@@ -17,7 +17,6 @@
  */
 package jaba.convexHull3d;
 
-import java.awt.Color;
 
 import graphic.Vector4;
 
@@ -28,10 +27,11 @@ import graphic.Vector4;
  */
 public class HullFace {
 
-	private static final Color COLOR_SINGLE = new Color(255, 200, 0);
-	private static final Color COLOR_DOUBLE = new Color(255, 150, 75);
-	private static final Color COLOR_MORE = new Color(192, 0, 0);
-	public static final Color COLOR_ERROR = Color.GRAY;
+	// Packed 0xRRGGBB, so the model has no UI-toolkit dependency.
+	private static final int RGB_SINGLE = 0xFFC800;
+	private static final int RGB_DOUBLE = 0xFF964B;
+	private static final int RGB_MORE = 0xC00000;
+	public static final int RGB_ERROR = 0x808080;
 
 	protected static final float COPLANAR_EPSILON = 0.001f;
 
@@ -250,15 +250,15 @@ public class HullFace {
 		this.marked = marked;
 	}
 
-	public Color getColor() {
+	public int getRgb() {
 		if (numCoplanarVertices == 1) {
-			return COLOR_SINGLE;
+			return RGB_SINGLE;
 		} else if (numCoplanarVertices == 2) {
-			return COLOR_DOUBLE;
+			return RGB_DOUBLE;
 		} else if (numCoplanarVertices > 2) {
-			return COLOR_MORE;
+			return RGB_MORE;
 		}
-		return COLOR_ERROR;
+		return RGB_ERROR;
 	}
 
 	// Null face;

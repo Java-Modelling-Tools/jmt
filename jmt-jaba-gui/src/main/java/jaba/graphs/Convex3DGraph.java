@@ -836,9 +836,10 @@ public class Convex3DGraph extends JabaGraph implements ComponentListener,
 		x[2] = (int) p3.screenPos.x();
 		y[2] = (int) p3.screenPos.y();
 
-		float fr = face.getColor().getRed() * shadeMult * (1.0f / 255);
-		float fg = face.getColor().getGreen() * shadeMult * (1.0f / 255);
-		float fb = face.getColor().getBlue() * shadeMult * (1.0f / 255);
+		Color faceColor = new Color(face.getRgb());
+		float fr = faceColor.getRed() * shadeMult * (1.0f / 255);
+		float fg = faceColor.getGreen() * shadeMult * (1.0f / 255);
+		float fb = faceColor.getBlue() * shadeMult * (1.0f / 255);
 		Color colorVisible = new Color(fr, fg, fb,
 				enableTransparentFaces ? 0.5f : 1.0f);
 		final Color colorHidden = new Color(0.75f * shadeMult,
