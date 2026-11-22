@@ -48,6 +48,8 @@ public class FxStartScreen extends Application {
 						})),
 				new Entry("jsimgFx", "JSIMgraph (JavaFX preview)", "Open the JavaFX editor: open, edit the structure, save",
 						() -> GraphEditorWindow.show(new ModelDocumentService(), new jsimgraph.fx.ModelSimulationService())),
+				new Entry("jmvaFx", "JMVA (JavaFX preview)", "Open the JavaFX JMVA: edit a product-form network and solve it",
+						() -> jmva.fx.JmvaWindow.show()),
 				new Entry("onlineDoc", "Online Documentation", "Open the online documentation",
 						() -> BrowserLauncher.openURL("http://jmt.sf.net/Documentation.html")),
 				new Entry("about", "Credits", "About JMT", onSwing(() -> AboutDialogFactory.showJMT(null))),
