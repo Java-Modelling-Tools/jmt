@@ -183,6 +183,9 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 
 	private JmtOverlapping overlapping;
 
+	/** Dialogs and title updates of the new/open/save/close actions. */
+	private FileActionsView fileView;
+
 	private BezierModificationToolsPanel bezierEditingToolBox;
 	private BezierConnectionHelperBar bezierConnectionHelperBar;
 
@@ -195,6 +198,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 
 	public Mediator(final JmtJGraph graph, JSIMGraphMain mainWindow) {
 		this.mainWindow = mainWindow;
+		fileView = new SwingFileActionsView(mainWindow, this::showErrorMessage);
 		dialogFactory = new DialogFactory(mainWindow);
 		cellFactory = new CellFactory(this);
 		customizableDialogFactory = new CustomizableDialogFactory(mainWindow);
@@ -722,7 +726,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		editPAParams.setEnabled(true);
 		takeScreenShot.setEnabled(true);
 		openedArchive = null;
-		mainWindow.updateTitle(null);
+		fileView.titleChanged(null);
 		// Free same resources by forcing a garbage collection
 		System.gc();
 
@@ -755,7 +759,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 			setSelect.setEnabled(true);
 			componentBar.clickButton(setSelect);
 			openedArchive = modelLoader.getSelectedFile();
-			mainWindow.updateTitle(openedArchive.getName());
+			fileView.titleChanged(openedArchive.getName());
 			debugSolverAction.setEnabled(true);
 		visualDebugTracerAction.setEnabled(true);
 			// Removes selection
@@ -773,11 +777,11 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 			model.resetSaveState();
 			System.gc();
 		} else if (state == ModelLoader.FAILURE) {
-			showErrorMessage(modelLoader.getFailureMotivation());
+			fileView.showError(modelLoader.getFailureMotivation());
 		}
 		// Shows warnings if any
 		if (state == ModelLoader.WARNING) {
-			new WarningWindow(modelLoader.getLastWarnings(), mainWindow, modelLoader.getInputFileFormat(), CommonConstants.JSIM).show();
+			fileView.showLoadWarnings(modelLoader.getLastWarnings(), modelLoader.getInputFileFormat());
 		}
 	}
 
@@ -842,7 +846,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		resultsWindow = null;
 		openedArchive = null;
 		model = new JSimGraphModel(this);
-		mainWindow.updateTitle(null);
+		fileView.titleChanged(null);
 		// Free same resources by forcing a garbage collection
 		System.gc();
 	}
@@ -1618,7 +1622,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		switch (status) {
 			case ModelLoader.SUCCESS:
 				model.resetSaveState();
-				mainWindow.updateTitle(openedArchive.getName());
+				fileView.titleChanged(openedArchive.getName());
 				if (resultsWindow instanceof ResultsWindow) {
 					((ResultsWindow) resultsWindow).updateTitle(openedArchive.getName());
 				}
@@ -1627,7 +1631,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 				}
 				break;
 			case ModelLoader.FAILURE:
-				showErrorMessage(modelLoader.getFailureMotivation());
+				fileView.showError(modelLoader.getFailureMotivation());
 				break;
 		}
 	}
@@ -1644,7 +1648,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 			case ModelLoader.SUCCESS:
 				model.resetSaveState();
 				openedArchive = modelLoader.getSelectedFile();
-				mainWindow.updateTitle(openedArchive.getName());
+				fileView.titleChanged(openedArchive.getName());
 				if (resultsWindow instanceof ResultsWindow) {
 					((ResultsWindow) resultsWindow).updateTitle(openedArchive.getName());
 				}
@@ -1653,7 +1657,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 				}
 				break;
 			case ModelLoader.FAILURE:
-				showErrorMessage(modelLoader.getFailureMotivation());
+				fileView.showError(modelLoader.getFailureMotivation());
 				break;
 		}
 	}
@@ -2247,19 +2251,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	 * @return <code>true</code> - whether the user accepts to save the graph, or he cancels the current action.
 	 */
 	public boolean checkForSave(String msg) {
-		// Checks if there's an old graph to save
-		if (model != null && model.toBeSaved()) {
-			int resultValue = JOptionPane.showConfirmDialog(mainWindow, msg, "JSIMgraph - Warning", JOptionPane.YES_NO_CANCEL_OPTION,
-					JOptionPane.WARNING_MESSAGE);
-			if (resultValue == JOptionPane.YES_OPTION) {
-				saveModel();
-				return true;
-			}
-			if (resultValue == JOptionPane.CANCEL_OPTION) {
-				return true;
-			}
-		}
-		return false;
+		return UnsavedChangesCheck.mustStop(fileView, model != null && model.toBeSaved(), this::saveModel, msg);
 	}
 
 	/**
