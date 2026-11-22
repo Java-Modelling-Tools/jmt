@@ -1,5 +1,6 @@
 package jmt.fx;
 
+import java.net.URL;
 import java.util.List;
 
 import javafx.geometry.Insets;
@@ -7,7 +8,11 @@ import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Tooltip;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.util.Duration;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -19,8 +24,14 @@ import javafx.scene.layout.VBox;
  */
 public final class StartScreenView {
 
-	/** A button with a stable id (for tests and CSS), a label, a tooltip and what it does. */
-	public record Entry(String id, String label, String tooltip, Runnable action) {
+	/** ICON_SIZE is the Swing screen's 40 px tool icon. */
+	static final int ICON_SIZE = 40;
+
+	/** A button with a stable id (for tests and CSS), a label, a tooltip, what it does and an optional icon. */
+	public record Entry(String id, String label, String tooltip, Runnable action, URL icon) {
+		public Entry(String id, String label, String tooltip, Runnable action) {
+			this(id, label, tooltip, action, null);
+		}
 	}
 
 	private StartScreenView() {
@@ -38,6 +49,7 @@ public final class StartScreenView {
 
 		VBox root = new VBox(10, heading, new HBox(20, left, spacer, right));
 		root.setPadding(new Insets(20));
+		root.getStylesheets().add(StartScreenView.class.getResource("startscreen.css").toExternalForm());
 		return root;
 	}
 
@@ -48,7 +60,15 @@ public final class StartScreenView {
 			Button b = new Button(e.label());
 			b.setId(e.id());
 			b.setMaxWidth(Double.MAX_VALUE);
-			b.setTooltip(new Tooltip(e.tooltip()));
+			b.getStyleClass().add("start-button");
+			Tooltip tip = new Tooltip(e.tooltip());
+			tip.setShowDelay(Duration.millis(300)); // same delays as the Swing screen
+			tip.setShowDuration(Duration.seconds(100));
+			b.setTooltip(tip);
+			if (e.icon() != null) {
+				b.setGraphic(new ImageView(new Image(e.icon().toExternalForm(), ICON_SIZE, ICON_SIZE, true, true)));
+				b.setContentDisplay(ContentDisplay.TOP);
+			}
 			b.setOnAction(ev -> e.action().run());
 			box.getChildren().add(b);
 		}

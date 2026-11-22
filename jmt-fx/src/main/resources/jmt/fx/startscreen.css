@@ -1,0 +1,12 @@
+/* Hover colours of the Swing start screen: normal buttons 181,189,214; Upgrade 46,181,226 at 73%, hover 168,233,255 */
+.start-button:hover {
+    -fx-background-color: rgb(181, 189, 214);
+}
+
+#upgrade {
+    -fx-background-color: rgba(46, 181, 226, 0.73);
+}
+
+#upgrade:hover {
+    -fx-background-color: rgb(168, 233, 255);
+}
