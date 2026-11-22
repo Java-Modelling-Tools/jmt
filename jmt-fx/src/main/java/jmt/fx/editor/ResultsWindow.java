@@ -5,7 +5,18 @@ import java.util.function.Function;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.Scene;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.scene.control.TableView;
 import javafx.stage.Stage;
 
@@ -18,17 +29,17 @@ final class ResultsWindow {
 	}
 
 	static Stage show(Stage owner, List<Measure> measures) {
-		TableView<Measure> table = new TableView<>();
-		table.setId("results");
-		table.getColumns().add(column("Performance index", 220, Measure::type));
-		table.getColumns().add(column("Station", 150, Measure::station));
-		table.getColumns().add(column("Class", 100, Measure::className));
-		table.getColumns().add(column("Mean", 110, m -> format(m.mean())));
-		table.getColumns().add(column("Lower limit", 110, m -> format(m.lower())));
-		table.getColumns().add(column("Upper limit", 110, m -> format(m.upper())));
-		table.getColumns().add(column("Reached", 70, m -> m.successful() ? "yes" : "no"));
-		table.getItems().addAll(measures);
-		javafx.scene.control.Button export = new javafx.scene.control.Button("Export CSV...");
+		return show(owner, measures, Double.NaN);
+	}
+
+	/** A tab per performance index with its description and a table of stations and classes, and a status bar, as in Swing. */
+	static Stage show(Stage owner, List<Measure> measures, double elapsedSeconds) {
+		TabPane tabs = new TabPane();
+		tabs.setId("results");
+		tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+		measures.stream().collect(java.util.stream.Collectors.groupingBy(Measure::type, java.util.LinkedHashMap::new, java.util.stream.Collectors.toList()))
+				.forEach((type, rows) -> tabs.getTabs().add(tab(type, rows)));
+		Button export = new Button("Export CSV...");
 		export.setId("export-csv");
 		Stage stage = new Stage();
 		export.setOnAction(e -> {
@@ -43,11 +54,57 @@ final class ResultsWindow {
 				}
 			}
 		});
+		Label status = new Label(Double.isNaN(elapsedSeconds) ? "Simulation Complete" : String.format("Simulation Complete (Time Elapsed: %.1fs)", elapsedSeconds));
+		status.setId("results-status");
+		status.setTextFill(Color.WHITE);
+		status.setMaxWidth(Double.MAX_VALUE);
+		status.setAlignment(Pos.CENTER);
+		HBox.setHgrow(status, Priority.ALWAYS);
+		HBox bar = new HBox(8, status, export);
+		bar.setStyle("-fx-background-color: #0000ff; -fx-padding: 4;");
 		stage.initOwner(owner);
 		stage.setTitle("JSIMgraph - simulation results (" + measures.size() + " indices)");
-		stage.setScene(new Scene(new javafx.scene.layout.BorderPane(table, null, null, new javafx.scene.layout.HBox(8, export), null), 900, 430));
+		stage.setScene(new Scene(new BorderPane(tabs, null, null, bar, null), 900, 480));
 		stage.show();
 		return stage;
+	}
+
+	private static Tab tab(String type, List<Measure> rows) {
+		Label title = new Label(type);
+		title.setStyle("-fx-font-size: 16; -fx-font-weight: bold;");
+		Label description = new Label(describe(type));
+		description.setWrapText(true);
+		TableView<Measure> table = new TableView<>();
+		table.getColumns().add(column("Station", 150, Measure::station));
+		table.getColumns().add(column("Class", 100, Measure::className));
+		table.getColumns().add(column("Average value", 120, m -> format(m.mean())));
+		table.getColumns().add(column("Conf.Int. half width", 130, m -> format((m.upper() - m.lower()) / 2)));
+		table.getColumns().add(column("Lower limit", 110, m -> format(m.lower())));
+		table.getColumns().add(column("Upper limit", 110, m -> format(m.upper())));
+		table.getColumns().add(column("Reached", 70, m -> m.successful() ? "yes" : "no"));
+		table.getItems().addAll(rows);
+		VBox.setVgrow(table, Priority.ALWAYS);
+		VBox box = new VBox(6, title, description, table);
+		box.setPadding(new Insets(6));
+		Tab t = new Tab(type, box);
+		t.setClosable(false);
+		return t;
+	}
+
+	/** The one-line explanations of the Swing results window; unknown indices get none. */
+	static String describe(String type) {
+		return switch (type) {
+			case "Number of Customers" -> "Average number of customers in each selected station, for each selected class.";
+			case "Queue Length" -> "Average number of customers waiting in the queue of each selected station, for each selected class.";
+			case "Response Time" -> "Average time a customer spends at each selected station, queueing and in service.";
+			case "Residence Time" -> "Average total time a customer spends at each selected station during one cycle, over all its visits.";
+			case "Waiting Time" -> "Average time a customer waits in the queue of each selected station before service.";
+			case "Utilization" -> "Average utilization for each selected class at each selected station. For multi-server stations this is the average utilization of each server.";
+			case "Throughput" -> "Average rate of customers leaving each selected station, for each selected class.";
+			case "Arrival Rate" -> "Average rate of customers arriving at each selected station, for each selected class.";
+			case "Drop Rate" -> "Average rate of customers rejected by each selected station because it is full.";
+			default -> "";
+		};
 	}
 
 	private static TableColumn<Measure, String> column(String title, double width, Function<Measure, String> value) {

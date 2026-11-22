@@ -247,9 +247,11 @@ public final class GraphEditorWindow {
 		cancelled = false;
 		stage.getScene().setCursor(javafx.scene.Cursor.WAIT);
 		GraphDocument d = doc;
+		long started = System.nanoTime();
 		Thread t = new Thread(() -> {
 			try {
 				var result = simulator.run(d, maxSeconds);
+				elapsed = (System.nanoTime() - started) / 1e9;
 				javafx.application.Platform.runLater(() -> finishSimulation(result, null));
 			} catch (Exception e) {
 				javafx.application.Platform.runLater(() -> finishSimulation(null, e));
@@ -271,10 +273,11 @@ public final class GraphEditorWindow {
 			a.showAndWait();
 		} else {
 			lastResults = result;
-			ResultsWindow.show(stage, result);
+			ResultsWindow.show(stage, result, elapsed);
 		}
 	}
 
+	private volatile double elapsed = Double.NaN;
 	private int maxSeconds = 120;
 	private volatile boolean cancelled;
 
