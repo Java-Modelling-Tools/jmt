@@ -28,26 +28,32 @@ public final class GraphEditorPane extends BorderPane {
 		});
 
 		ToggleGroup tools = new ToggleGroup();
-		ToggleButton select = tool(tools, "tool-select", "Select", state::useSelect);
-		ToggleButton connect = tool(tools, "tool-connect", "Connect", state::useConnect);
+		ToggleButton select = Icons.apply(tool(tools, "tool-select", "Select", state::useSelect), "Select", "Select");
+		ToggleButton connect = Icons.apply(tool(tools, "tool-connect", "Connect", state::useConnect), "Link", "Draw a connection between two stations");
 		select.setSelected(true);
-		ToolBar bar = new ToolBar(select, connect, new Separator());
-		for (String type : doc.stationTypes()) {
-			bar.getItems().add(tool(tools, "add-" + type, type, () -> state.useAdd(type)));
+		ToolBar bar = new ToolBar(select, new Separator());
+		// the Swing editor's order; types it does not offer (the terminal) are left out
+		java.util.List<String> order = java.util.List.of("Source", "Sink", "Router", "Delay", "Server", "Queue", "Fork", "Join", "Scaler", "Semaphore", "Logger",
+				"ClassSwitch", "Place", "Transition");
+		java.util.List<String> types = new java.util.ArrayList<>(doc.stationTypes());
+		types.removeIf(t -> !order.contains(t));
+		types.sort(java.util.Comparator.comparingInt(order::indexOf));
+		for (String type : types) {
+			bar.getItems().add(Icons.apply(tool(tools, "add-" + type, type, () -> state.useAdd(type)), iconFor(type), "Insert a new " + type));
 		}
-		Button delete = new Button("Delete");
+		Button delete = Icons.apply(new Button("Delete"), "Delete2", "Delete");
 		delete.setId("delete");
 		delete.setOnAction(e -> {
 			state.deleteSelection();
 			canvas.refresh();
 		});
-		Button undo = new Button("Undo");
+		Button undo = Icons.apply(new Button("Undo"), "Undo", "Undo");
 		undo.setId("undo");
 		undo.setOnAction(e -> undo());
-		Button redo = new Button("Redo");
+		Button redo = Icons.apply(new Button("Redo"), "Redo", "Redo");
 		redo.setId("redo");
 		redo.setOnAction(e -> redo());
-		Button duplicate = new Button("Duplicate");
+		Button duplicate = Icons.apply(new Button("Duplicate"), "Copy", "Duplicate the selected station");
 		duplicate.setId("duplicate");
 		duplicate.setOnAction(e -> duplicate());
 		Button zoomIn = new Button("Zoom +");
@@ -59,7 +65,7 @@ public final class GraphEditorPane extends BorderPane {
 		Button zoomReset = new Button("100%");
 		zoomReset.setId("zoom-reset");
 		zoomReset.setOnAction(e -> zoom(1));
-		bar.getItems().addAll(new Separator(), undo, redo, new Separator(), duplicate, delete, new Separator(), zoomOut, zoomReset, zoomIn);
+		bar.getItems().addAll(connect, new Separator(), undo, redo, new Separator(), duplicate, delete, new Separator(), zoomOut, zoomReset, zoomIn);
 
 		// after a station is placed the state falls back to Select: keep the toggle in step
 		canvas.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_RELEASED, e -> {
@@ -72,6 +78,17 @@ public final class GraphEditorPane extends BorderPane {
 		setCenter(new ScrollPane(new javafx.scene.Group(canvas)));
 		BorderPane.setMargin(status, new Insets(4, 8, 4, 8));
 		setBottom(status);
+	}
+
+	/** The Swing icon of a station type; the queue station is drawn with the "Server" image. */
+	private static String iconFor(String type) {
+		return type.equals("Queue") ? "Server" : type;
+	}
+
+	/** Deletes the selection (the toolbar and menu share this). */
+	public void deleteSelection() {
+		state.deleteSelection();
+		canvas.refresh();
 	}
 
 	private ToggleButton tool(ToggleGroup g, String id, String text, Runnable activate) {

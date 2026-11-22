@@ -55,7 +55,7 @@ class GraphEditorWindowTest {
 
 	@Test
 	void opensOnANewUntitledDocument(FxRobot r) {
-		assertEquals("JSIMgraph (JavaFX preview) - untitled", title(r));
+		assertEquals("JSIMgraph - untitled", title(r));
 	}
 
 	@Test
@@ -71,6 +71,6 @@ class GraphEditorWindowTest {
 		r.clickOn("#add-Server");
 		var canvas = r.lookup("#canvas").query();
 		r.clickOn(canvas.localToScreen(200, 200));
-		assertEquals("JSIMgraph (JavaFX preview) - untitled *", title(r));
+		assertEquals("JSIMgraph - untitled *", title(r));
 	}
 }

@@ -69,13 +69,12 @@ final class GraphCanvas extends Canvas {
 		GraphicsContext g = getGraphicsContext2D();
 		g.setFill(Color.WHITE);
 		g.fillRect(0, 0, getWidth(), getHeight());
-		g.setStroke(Color.rgb(235, 235, 235));
-		g.setLineWidth(1);
+		// the Swing editor shows a dotted grid
+		g.setFill(Color.rgb(205, 205, 205));
 		for (double x = 0; x < getWidth(); x += GRID) {
-			g.strokeLine(x + 0.5, 0, x + 0.5, getHeight());
-		}
-		for (double y = 0; y < getHeight(); y += GRID) {
-			g.strokeLine(0, y + 0.5, getWidth(), y + 0.5);
+			for (double y = 0; y < getHeight(); y += GRID) {
+				g.fillRect(x, y, 1, 1);
+			}
 		}
 		for (Connection c : doc.connections()) {
 			double[] l = state.edgeLine(c);

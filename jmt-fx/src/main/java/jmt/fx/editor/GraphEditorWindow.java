@@ -10,6 +10,11 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.Button;
+import javafx.scene.control.Separator;
+import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.ToolBar;
+import javafx.scene.layout.VBox;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
@@ -43,7 +48,7 @@ public final class GraphEditorWindow {
 	public static Stage show(DocumentService service, SimulationService simulator) {
 		Stage stage = new Stage();
 		GraphEditorWindow w = new GraphEditorWindow(service, simulator, stage);
-		w.root.setTop(w.menuBar());
+		w.root.setTop(new VBox(w.menuBar(), w.topBar()));
 		w.setDocument(service.create());
 		stage.setScene(new Scene(w.root, 1000, 700));
 		stage.setOnCloseRequest(e -> {
@@ -55,42 +60,131 @@ public final class GraphEditorWindow {
 		return stage;
 	}
 
+	private java.util.List<SimulationService.Measure> lastResults;
+	private boolean hasCopy;
+
 	private MenuBar menuBar() {
-		MenuItem neu = item("New", KeyCode.N, this::newDocument);
-		MenuItem open = item("Open...", KeyCode.O, this::open);
-		MenuItem save = item("Save", KeyCode.S, this::save);
-		MenuItem saveAs = item("Save As...", null, this::saveAs);
-		MenuItem close = item("Close", KeyCode.W, () -> {
-			if (confirmDiscard()) {
-				stage.close();
-			}
-		});
 		Menu file = new Menu("File");
-		file.getItems().addAll(neu, open, save, saveAs, close);
+		file.getItems().addAll(item("New", KeyCode.N, this::newDocument), item("Open", KeyCode.O, this::open), item("Save", KeyCode.S, this::save),
+				item("Save As...", null, this::saveAs), item("Close", KeyCode.W, this::closeModel), new SeparatorMenuItem(), item("Exit", null, this::closeModel));
 		Menu edit = new Menu("Edit");
-		edit.getItems().addAll(item("Undo", KeyCode.Z, () -> pane.undo()), item("Redo", KeyCode.Y, () -> pane.redo()),
-				item("Duplicate station", KeyCode.D, () -> pane.duplicate()));
-		Menu model = new Menu("Model");
-		model.getItems().add(item("Add open class...", null, this::addClass));
-		model.getItems().add(item("Edit class...", null, () -> {
+		edit.getItems().addAll(item("Undo", KeyCode.Z, () -> pane.undo()), item("Redo", KeyCode.Y, () -> pane.redo()), new SeparatorMenuItem(),
+				item("Cut", KeyCode.X, this::cut), item("Copy", KeyCode.C, this::copy), item("Paste", KeyCode.V, this::paste),
+				item("Delete", null, () -> pane.deleteSelection()));
+		Menu define = new Menu("Define");
+		define.getItems().addAll(item("Customer Classes...", null, () -> {
 			ParamDialogs.chooseClass(doc);
 			updateTitle();
-		}));
-		MenuBar bar = new MenuBar(file, edit, model);
+		}), item("Add Open Class...", null, this::addClass), simulationItem("Performance Indices..."), simulationItem("Simulation Parameters..."),
+				unavailable("What-if Analysis..."), new SeparatorMenuItem(), unavailable("Default Parameters..."));
+		MenuBar bar = new MenuBar(file, edit, define);
 		if (simulator != null) {
-			Menu sim = new Menu("Simulate");
-			sim.getItems().add(item("Settings...", null, () -> {
-				maxSeconds = SimulationDialog.show(doc, maxSeconds);
-				updateTitle();
-			}));
-			sim.getItems().add(item("Run simulation", KeyCode.R, this::simulate));
-			sim.getItems().add(item("Stop simulation", null, () -> {
+			Menu solve = new Menu("Solve");
+			solve.getItems().addAll(item("Start Simulation", null, this::simulate), unavailable("Pause Simulation"), item("Stop Simulation", null, () -> {
 				cancelled = true;
 				simulator.cancel();
-			}));
-			bar.getMenus().add(sim);
+			}), new SeparatorMenuItem(), unavailable("Export to JMVA..."), new SeparatorMenuItem(), item("Show Results", null, this::showResults));
+			bar.getMenus().add(solve);
 		}
+		Menu help = new Menu("Help");
+		help.getItems().addAll(item("JSIMgraph Help", null, () -> info("JSIMgraph", "Draw the network with the toolbar, double-click a station or a class to set its parameters, "
+				+ "then choose Solve > Start Simulation.")), new SeparatorMenuItem(), item("About JSIMgraph", null, () -> info("About JSIMgraph", "JSIMgraph, part of Java Modelling Tools.")));
+		bar.getMenus().add(help);
 		return bar;
+	}
+
+	private MenuItem simulationItem(String text) {
+		MenuItem m = item(text, null, () -> {
+			maxSeconds = SimulationDialog.show(doc, maxSeconds);
+			updateTitle();
+		});
+		return m;
+	}
+
+	private static MenuItem unavailable(String text) {
+		MenuItem m = new MenuItem(text);
+		m.setDisable(true);
+		return m;
+	}
+
+	private void info(String title, String text) {
+		Alert a = new Alert(Alert.AlertType.INFORMATION, text);
+		a.setTitle(title);
+		a.setHeaderText(null);
+		a.showAndWait();
+	}
+
+	private void closeModel() {
+		if (confirmDiscard()) {
+			stage.close();
+		}
+	}
+
+	private void copy() {
+		hasCopy = pane.state().selectedStation() != null;
+	}
+
+	private void cut() {
+		copy();
+		pane.deleteSelection();
+	}
+
+	/** A copy is a new station with the parameters of the copied one. */
+	private void paste() {
+		if (hasCopy && pane.state().selectedStation() != null) {
+			pane.duplicate();
+		}
+	}
+
+	private void showResults() {
+		if (lastResults == null) {
+			info("Results", "No simulation has been run yet.");
+		} else {
+			ResultsWindow.show(stage, lastResults);
+		}
+	}
+
+	/** The icon toolbar above the drawing tools, as in the Swing editor. */
+	private ToolBar topBar() {
+		ToolBar bar = new ToolBar(icon("New", "Create a new model", this::newDocument), icon("Open", "Open a saved model", this::open),
+				icon("Save", "Save this model", this::save), new Separator(), icon("Cut", "Cut", this::cut), icon("Copy", "Copy", this::copy),
+				icon("Paste", "Paste", this::paste), icon("Delete2", "Delete", () -> pane.deleteSelection()), new Separator(),
+				icon("Class", "Define customer classes", () -> {
+					ParamDialogs.chooseClass(doc);
+					updateTitle();
+				}), icon("Measure", "Define performance indices", () -> {
+					maxSeconds = SimulationDialog.show(doc, maxSeconds);
+					updateTitle();
+				}), icon("SimParam", "Define simulation parameters", () -> {
+					maxSeconds = SimulationDialog.show(doc, maxSeconds);
+					updateTitle();
+				}));
+		bar.getItems().addAll(disabled("Whatif", "Define What-if analysis parameters (not in this preview)"), new Separator(),
+				disabled("toJMVA", "Export current model to JMVA (not in this preview)"));
+		if (simulator != null) {
+			bar.getItems().addAll(new Separator(), icon("Sim", "Start simulation", this::simulate), disabled("Pause", "Pause simulation (not in this preview)"),
+					icon("Stop", "Stop simulation", () -> {
+						cancelled = true;
+						simulator.cancel();
+					}), icon("Results", "Show simulation results", this::showResults));
+		}
+		bar.getItems().addAll(new Separator(), disabled("Options", "Define default parameters (not in this preview)"),
+				icon("Help", "Show JSIMgraph help", () -> info("JSIMgraph", "Draw the network with the toolbar, double-click a station or a class to set its parameters, "
+						+ "then start the simulation.")));
+		return bar;
+	}
+
+	private static Button icon(String name, String tip, Runnable r) {
+		Button b = Icons.apply(new Button(name), name, tip);
+		b.setOnAction(e -> r.run());
+		return b;
+	}
+
+	private static Button disabled(String name, String tip) {
+		Button b = icon(name, tip, () -> {
+		});
+		b.setDisable(true);
+		return b;
 	}
 
 	private static MenuItem item(String text, KeyCode key, Runnable r) {
@@ -112,7 +206,7 @@ public final class GraphEditorWindow {
 
 	private void updateTitle() {
 		String name = doc.file() == null ? "untitled" : doc.file().getName();
-		stage.setTitle("JSIMgraph (JavaFX preview) - " + name + (doc.isDirty() ? " *" : ""));
+		stage.setTitle("JSIMgraph - " + name + (doc.isDirty() ? " *" : ""));
 	}
 
 	private void addClass() {
@@ -176,6 +270,7 @@ public final class GraphEditorWindow {
 			a.setHeaderText("The simulation could not be run");
 			a.showAndWait();
 		} else {
+			lastResults = result;
 			ResultsWindow.show(stage, result);
 		}
 	}

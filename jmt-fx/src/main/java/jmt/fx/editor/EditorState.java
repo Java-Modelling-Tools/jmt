@@ -99,6 +99,18 @@ public final class EditorState {
 		double ax = a.x() + StationShapes.width(a.type()) / 2, ay = a.y() + StationShapes.height(a.type()) / 2;
 		double bx = b.x() + StationShapes.width(b.type()) / 2, by = b.y() + StationShapes.height(b.type()) / 2;
 		double[] p1 = clip(ax, ay, bx, by, a), p2 = clip(bx, by, ax, ay, b);
+		// two stations connected both ways: draw the two arrows side by side, not on top of each other
+		boolean both = false;
+		for (Connection o : doc.connections()) {
+			both |= o.from().equals(c.to()) && o.to().equals(c.from());
+		}
+		if (both) {
+			double dx = p2[0] - p1[0], dy = p2[1] - p1[1], len = Math.hypot(dx, dy);
+			if (len > 0) {
+				double ox = -dy / len * 7, oy = dx / len * 7;
+				return new double[] { p1[0] + ox, p1[1] + oy, p2[0] + ox, p2[1] + oy };
+			}
+		}
 		return new double[] { p1[0], p1[1], p2[0], p2[1] };
 	}
 
