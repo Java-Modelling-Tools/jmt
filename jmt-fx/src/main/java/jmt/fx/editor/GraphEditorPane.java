@@ -41,7 +41,13 @@ public final class GraphEditorPane extends BorderPane {
 			state.deleteSelection();
 			canvas.refresh();
 		});
-		bar.getItems().addAll(new Separator(), delete);
+		Button undo = new Button("Undo");
+		undo.setId("undo");
+		undo.setOnAction(e -> undo());
+		Button redo = new Button("Redo");
+		redo.setId("redo");
+		redo.setOnAction(e -> redo());
+		bar.getItems().addAll(new Separator(), undo, redo, new Separator(), delete);
 
 		// after a station is placed the state falls back to Select: keep the toggle in step
 		canvas.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_RELEASED, e -> {
@@ -69,6 +75,16 @@ public final class GraphEditorPane extends BorderPane {
 			}
 		});
 		return b;
+	}
+
+	public void undo() {
+		state.undo();
+		canvas.refresh();
+	}
+
+	public void redo() {
+		state.redo();
+		canvas.refresh();
 	}
 
 	public EditorState state() {

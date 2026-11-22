@@ -183,9 +183,38 @@ public final class EditorState {
 
 	public void release() {
 		dragging = null;
+		doc.endGesture();
 	}
 
 	// ---- commands
+
+	public void rename(Object key, String name) {
+		if (name != null && !name.isBlank()) {
+			doc.renameStation(key, name.trim());
+		}
+	}
+
+	public void undo() {
+		if (doc.canUndo()) {
+			doc.undo();
+			clearSelection();
+		}
+	}
+
+	public void redo() {
+		if (doc.canRedo()) {
+			doc.redo();
+			clearSelection();
+		}
+	}
+
+	/** Keys may be reissued by undo, so nothing stays selected. */
+	private void clearSelection() {
+		selectedStation = null;
+		selectedEdge = null;
+		connectFrom = null;
+		dragging = null;
+	}
 
 	/** Deletes the selected station (with its connections) or connection. */
 	public void deleteSelection() {

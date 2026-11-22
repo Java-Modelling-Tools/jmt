@@ -32,6 +32,26 @@ public interface GraphDocument {
 
 	void deleteStation(Object key);
 
+	/** Renames a station; the model may adjust the name to keep it unique. */
+	void renameStation(Object key, String name);
+
+	/** Defines an open class with exponential arrivals; a model needs at least one class to be simulated. */
+	void addOpenClass(String name, double arrivalRate);
+
+	List<String> classNames();
+
+	/** Called when a mouse gesture ends, so that a drag counts as one undoable change. */
+	void endGesture();
+
+	boolean canUndo();
+
+	boolean canRedo();
+
+	/** Undoes the last change. Station keys may change, so callers must drop any key they hold. */
+	void undo();
+
+	void redo();
+
 	boolean isDirty();
 
 	/** The file this document was opened from or last saved to; null for a new one. */

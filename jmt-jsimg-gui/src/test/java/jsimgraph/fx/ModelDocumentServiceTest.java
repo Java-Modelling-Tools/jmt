@@ -142,4 +142,38 @@ class ModelDocumentServiceTest {
 		assertNotNull(e.getMessage());
 		assertFalse(e.getMessage().isBlank());
 	}
+
+	@Test
+	void renameAndUndoRedoRoundTrip() throws IOException {
+		GraphDocument d = service.open(EXAMPLE);
+		int n = d.stations().size();
+		Object key = d.stations().get(0).key();
+		d.renameStation(key, "Renamed");
+		assertTrue(d.stations().stream().anyMatch(s -> s.name().equals("Renamed")));
+		d.deleteStation(d.stations().get(0).key());
+		assertEquals(n - 1, d.stations().size());
+		assertTrue(d.canUndo());
+		d.undo();
+		assertEquals(n, d.stations().size());
+		assertTrue(d.stations().stream().anyMatch(s -> s.name().equals("Renamed")));
+		d.undo();
+		assertFalse(d.stations().stream().anyMatch(s -> s.name().equals("Renamed")));
+		assertTrue(d.canRedo());
+		d.redo();
+		assertTrue(d.stations().stream().anyMatch(s -> s.name().equals("Renamed")));
+	}
+
+	@Test
+	void aScratchNetworkWithAClassSimulates() throws Exception {
+		GraphDocument d = service.create();
+		Object src = d.addStation("Source", 10, 10);
+		Object srv = d.addStation("Server", 150, 10);
+		Object snk = d.addStation("Sink", 300, 10);
+		assertTrue(d.connect(src, srv));
+		assertTrue(d.connect(srv, snk));
+		d.addOpenClass("Class1", 0.5);
+		assertEquals(List.of("Class1"), d.classNames());
+		var measures = new ModelSimulationService().run(d, 5);
+		assertTrue(measures.stream().anyMatch(m -> m.type().equals("Number of Customers")), measures.toString());
+	}
 }

@@ -154,4 +154,40 @@ class EditorStateTest {
 		assertEquals(5, EditorState.distanceToSegment(5, 5, 0, 0, 10, 0), 1e-9);
 		assertEquals(5, EditorState.distanceToSegment(13, 4, 0, 0, 10, 0), 1e-9);
 	}
+
+	@Test
+	void releasingTheMouseEndsTheGesture() {
+		st.press(110, 110);
+		st.release();
+		assertEquals(1, doc.gestures);
+	}
+
+	@Test
+	void renameTrimsAndIgnoresBlankNames() {
+		st.rename(src, "  Arrivals ");
+		assertEquals("Arrivals", doc.stations().get(0).name());
+		st.rename(src, "   ");
+		st.rename(src, null);
+		assertEquals("Arrivals", doc.stations().get(0).name());
+	}
+
+	@Test
+	void undoRestoresTheDocumentAndDropsTheSelection() {
+		st.press(110, 110);
+		st.release();
+		doc.checkpoint();
+		doc.moveStation(src, 500, 500);
+		st.undo();
+		assertEquals(100, doc.stations().get(0).x(), 0);
+		assertNull(st.selectedStation());
+		st.redo();
+		assertEquals(500, doc.stations().get(0).x(), 0);
+	}
+
+	@Test
+	void undoWithNothingToUndoKeepsTheSelection() {
+		st.press(110, 110);
+		st.undo();
+		assertEquals(src, st.selectedStation());
+	}
 }

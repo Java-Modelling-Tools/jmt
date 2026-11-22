@@ -10,6 +10,10 @@ class FakeDocument implements GraphDocument {
 	final List<Station> stations = new ArrayList<>();
 	final List<Connection> connections = new ArrayList<>();
 	boolean dirty;
+	final List<String> classes = new ArrayList<>();
+	final List<List<Station>> undoStations = new ArrayList<>();
+	final List<List<Station>> redoStations = new ArrayList<>();
+	int gestures;
 	private int next = 1;
 
 	Object add(String type, double x, double y) {
@@ -72,6 +76,62 @@ class FakeDocument implements GraphDocument {
 		stations.removeIf(s -> s.key().equals(key));
 		connections.removeIf(c -> c.from().equals(key) || c.to().equals(key));
 		dirty = true;
+	}
+
+	@Override
+	public void renameStation(Object key, String name) {
+		for (int i = 0; i < stations.size(); i++) {
+			Station s = stations.get(i);
+			if (s.key().equals(key)) {
+				stations.set(i, new Station(key, name, s.type(), s.x(), s.y()));
+				dirty = true;
+			}
+		}
+	}
+
+	@Override
+	public void addOpenClass(String name, double arrivalRate) {
+		classes.add(name);
+		dirty = true;
+	}
+
+	@Override
+	public List<String> classNames() {
+		return List.copyOf(classes);
+	}
+
+	@Override
+	public void endGesture() {
+		gestures++;
+	}
+
+	/** Test hook: remember the current stations as the state to undo to. */
+	void checkpoint() {
+		undoStations.add(List.copyOf(stations));
+	}
+
+	@Override
+	public boolean canUndo() {
+		return !undoStations.isEmpty();
+	}
+
+	@Override
+	public boolean canRedo() {
+		return !redoStations.isEmpty();
+	}
+
+	@Override
+	public void undo() {
+		redoStations.add(List.copyOf(stations));
+		stations.clear();
+		stations.addAll(undoStations.remove(undoStations.size() - 1));
+	}
+
+	@Override
+	public void redo() {
+		undoStations.add(List.copyOf(stations));
+		stations.clear();
+		stations.addAll(redoStations.remove(redoStations.size() - 1));
 	}
 
 	@Override

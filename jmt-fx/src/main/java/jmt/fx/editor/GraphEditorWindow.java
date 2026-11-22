@@ -21,19 +21,28 @@ import javafx.stage.Stage;
 public final class GraphEditorWindow {
 
 	private final DocumentService service;
+	private final SimulationService simulator;
 	private final Stage stage;
+	private GraphEditorPane pane;
+	private boolean simulating;
 	private final BorderPane root = new BorderPane();
 	private GraphDocument doc;
 
-	private GraphEditorWindow(DocumentService service, Stage stage) {
+	private GraphEditorWindow(DocumentService service, SimulationService simulator, Stage stage) {
 		this.service = service;
+		this.simulator = simulator;
 		this.stage = stage;
 	}
 
-	/** Opens a window on a new empty document. */
+	/** Opens a window on a new empty document, without a Simulate menu. */
 	public static Stage show(DocumentService service) {
+		return show(service, null);
+	}
+
+	/** Opens a window on a new empty document; {@code simulator} may be null. */
+	public static Stage show(DocumentService service, SimulationService simulator) {
 		Stage stage = new Stage();
-		GraphEditorWindow w = new GraphEditorWindow(service, stage);
+		GraphEditorWindow w = new GraphEditorWindow(service, simulator, stage);
 		w.root.setTop(w.menuBar());
 		w.setDocument(service.create());
 		stage.setScene(new Scene(w.root, 1000, 700));
@@ -58,7 +67,17 @@ public final class GraphEditorWindow {
 		});
 		Menu file = new Menu("File");
 		file.getItems().addAll(neu, open, save, saveAs, close);
-		return new MenuBar(file);
+		Menu edit = new Menu("Edit");
+		edit.getItems().addAll(item("Undo", KeyCode.Z, () -> pane.undo()), item("Redo", KeyCode.Y, () -> pane.redo()));
+		Menu model = new Menu("Model");
+		model.getItems().add(item("Add open class...", null, this::addClass));
+		MenuBar bar = new MenuBar(file, edit, model);
+		if (simulator != null) {
+			Menu sim = new Menu("Simulate");
+			sim.getItems().add(item("Run simulation", KeyCode.R, this::simulate));
+			bar.getMenus().add(sim);
+		}
+		return bar;
 	}
 
 	private static MenuItem item(String text, KeyCode key, Runnable r) {
@@ -73,7 +92,8 @@ public final class GraphEditorWindow {
 
 	private void setDocument(GraphDocument d) {
 		doc = d;
-		root.setCenter(new GraphEditorPane(d, this::updateTitle));
+		pane = new GraphEditorPane(d, this::updateTitle);
+		root.setCenter(pane);
 		updateTitle();
 	}
 
@@ -81,6 +101,69 @@ public final class GraphEditorWindow {
 		String name = doc.file() == null ? "untitled" : doc.file().getName();
 		stage.setTitle("JSIMgraph (JavaFX preview) - " + name + (doc.isDirty() ? " *" : ""));
 	}
+
+	private void addClass() {
+		javafx.scene.control.TextInputDialog name = new javafx.scene.control.TextInputDialog("Class" + (doc.classNames().size() + 1));
+		name.setTitle("Add open class");
+		name.setHeaderText(null);
+		name.setContentText("Class name:");
+		Optional<String> n = name.showAndWait();
+		if (n.isEmpty() || n.get().isBlank()) {
+			return;
+		}
+		javafx.scene.control.TextInputDialog rate = new javafx.scene.control.TextInputDialog("1.0");
+		rate.setTitle("Add open class");
+		rate.setHeaderText(null);
+		rate.setContentText("Arrival rate (jobs per time unit):");
+		Optional<String> r = rate.showAndWait();
+		if (r.isEmpty()) {
+			return;
+		}
+		try {
+			double lambda = Double.parseDouble(r.get().trim());
+			if (lambda <= 0) {
+				throw new NumberFormatException();
+			}
+			doc.addOpenClass(n.get().trim(), lambda);
+			updateTitle();
+		} catch (NumberFormatException e) {
+			new Alert(Alert.AlertType.ERROR, "The arrival rate must be a positive number.").showAndWait();
+		}
+	}
+
+	/** Runs the simulation on a background thread and shows the performance indices when it ends. */
+	private void simulate() {
+		if (simulating) {
+			return;
+		}
+		simulating = true;
+		stage.getScene().setCursor(javafx.scene.Cursor.WAIT);
+		GraphDocument d = doc;
+		Thread t = new Thread(() -> {
+			try {
+				var result = simulator.run(d, SIMULATION_MAX_SECONDS);
+				javafx.application.Platform.runLater(() -> finishSimulation(result, null));
+			} catch (Exception e) {
+				javafx.application.Platform.runLater(() -> finishSimulation(null, e));
+			}
+		}, "jsimgraph-fx-simulation");
+		t.setDaemon(true);
+		t.start();
+	}
+
+	private void finishSimulation(java.util.List<SimulationService.Measure> result, Exception error) {
+		simulating = false;
+		stage.getScene().setCursor(javafx.scene.Cursor.DEFAULT);
+		if (error != null) {
+			Alert a = new Alert(Alert.AlertType.ERROR, error.getMessage() == null ? error.toString() : error.getMessage());
+			a.setHeaderText("The simulation could not be run");
+			a.showAndWait();
+		} else {
+			ResultsWindow.show(stage, result);
+		}
+	}
+
+	private static final int SIMULATION_MAX_SECONDS = 120;
 
 	private void newDocument() {
 		if (confirmDiscard()) {

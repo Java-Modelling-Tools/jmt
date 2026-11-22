@@ -26,6 +26,9 @@ final class GraphCanvas extends Canvas {
 		setId("canvas");
 		setOnMousePressed(e -> {
 			state.press(e.getX(), e.getY());
+			if (e.getClickCount() == 2 && state.tool() == EditorState.Tool.SELECT && state.selectedStation() != null) {
+				askName(state.selectedStation());
+			}
 			refresh();
 		});
 		setOnMouseDragged(e -> {
@@ -37,6 +40,18 @@ final class GraphCanvas extends Canvas {
 			refresh();
 		});
 		refresh();
+	}
+
+	private void askName(Object key) {
+		for (Station s : doc.stations()) {
+			if (s.key().equals(key)) {
+				javafx.scene.control.TextInputDialog d = new javafx.scene.control.TextInputDialog(s.name());
+				d.setTitle("Rename station");
+				d.setHeaderText(null);
+				d.setContentText("Name:");
+				d.showAndWait().ifPresent(n -> state.rename(key, n));
+			}
+		}
 	}
 
 	/** Redraws, grows the canvas to hold every station, and tells the owner that the document may have changed. */

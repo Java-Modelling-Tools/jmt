@@ -1,10 +1,18 @@
 package jsimgraph.fx;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.ArrayList;
 import java.util.List;
 
 import common.CommonConstants;
+import common.distributions.Exponential;
+import common.xml.HeadlessModelFileView;
+import common.xml.ModelLoader;
+import common.xml.XMLArchiver;
 import jmt.fx.editor.GraphDocument;
 import jsimgraph.definitions.JMTPoint;
 import jsimgraph.definitions.JSimGraphModel;
@@ -19,9 +27,13 @@ public final class ModelGraphDocument implements GraphDocument {
 			CommonConstants.STATION_TYPE_LOGGER, CommonConstants.STATION_TYPE_CLASSSWITCH, CommonConstants.STATION_TYPE_SEMAPHORE,
 			CommonConstants.STATION_TYPE_SCALER, CommonConstants.STATION_TYPE_PLACE, CommonConstants.STATION_TYPE_TRANSITION);
 
-	final JSimGraphModel model;
+	/** Replaced on undo/redo, which reload the model from a snapshot. */
+	JSimGraphModel model;
 	private File file;
 	private boolean dirty;
+	private final Deque<byte[]> undoStack = new ArrayDeque<>();
+	private final Deque<byte[]> redoStack = new ArrayDeque<>();
+	private boolean inGesture;
 
 	ModelGraphDocument(JSimGraphModel model, File file) {
 		this.model = model;
@@ -68,6 +80,7 @@ public final class ModelGraphDocument implements GraphDocument {
 
 	@Override
 	public Object addStation(String type, double x, double y) {
+		checkpoint();
 		Object key = model.addStation(type);
 		model.setStationPosition(key, new JMTPoint(x, y, false));
 		dirty = true;
@@ -78,6 +91,10 @@ public final class ModelGraphDocument implements GraphDocument {
 	public void moveStation(Object key, double x, double y) {
 		JMTPoint old = model.getStationPosition(key);
 		if (old.getX() != x || old.getY() != y) {
+			if (!inGesture) {
+				checkpoint();
+				inGesture = true;
+			}
 			model.setStationPosition(key, new JMTPoint(x, y, old.isRotate(), old.getAngle()));
 			dirty = true;
 		}
@@ -88,6 +105,7 @@ public final class ModelGraphDocument implements GraphDocument {
 		if (model.areConnected(from, to)) {
 			return true;
 		}
+		checkpoint();
 		boolean ok = model.setConnected(from, to, true);
 		dirty |= ok;
 		return ok;
@@ -95,14 +113,113 @@ public final class ModelGraphDocument implements GraphDocument {
 
 	@Override
 	public void disconnect(Object from, Object to) {
+		checkpoint();
 		model.setConnected(from, to, false);
 		dirty = true;
 	}
 
 	@Override
 	public void deleteStation(Object key) {
+		checkpoint();
 		model.deleteStation(key);
 		dirty = true;
+	}
+
+	@Override
+	public void renameStation(Object key, String name) {
+		checkpoint();
+		model.setStationName(key, name);
+		dirty = true;
+	}
+
+	@Override
+	public void addOpenClass(String name, double arrivalRate) {
+		checkpoint();
+		Exponential e = new Exponential();
+		e.setMean(1 / arrivalRate);
+		model.addClass(name, CommonConstants.CLASS_TYPE_OPEN, 0, 0.0, null, e);
+		dirty = true;
+	}
+
+	@Override
+	public List<String> classNames() {
+		List<String> out = new ArrayList<>();
+		for (Object k : model.getClassKeys()) {
+			out.add(model.getClassName(k));
+		}
+		return out;
+	}
+
+	@Override
+	public void endGesture() {
+		inGesture = false;
+	}
+
+	@Override
+	public boolean canUndo() {
+		return !undoStack.isEmpty();
+	}
+
+	@Override
+	public boolean canRedo() {
+		return !redoStack.isEmpty();
+	}
+
+	@Override
+	public void undo() {
+		if (!undoStack.isEmpty()) {
+			redoStack.push(snapshot());
+			restore(undoStack.pop());
+		}
+	}
+
+	@Override
+	public void redo() {
+		if (!redoStack.isEmpty()) {
+			undoStack.push(snapshot());
+			restore(redoStack.pop());
+		}
+	}
+
+	/** Saves the state before a change; a new change forgets the redo history. */
+	private void checkpoint() {
+		undoStack.push(snapshot());
+		redoStack.clear();
+	}
+
+	private byte[] snapshot() {
+		try {
+			File f = File.createTempFile("jmt-undo", ".jsimg");
+			try {
+				XMLArchiver.saveModel(f, model);
+				return Files.readAllBytes(f.toPath());
+			} finally {
+				f.delete();
+			}
+		} catch (IOException e) {
+			throw new IllegalStateException("Cannot snapshot the model", e);
+		}
+	}
+
+	private void restore(byte[] bytes) {
+		try {
+			File f = File.createTempFile("jmt-undo", ".jsimg");
+			try {
+				Files.write(f.toPath(), bytes);
+				JSimGraphModel m = new JSimGraphModel(null);
+				ModelLoader loader = new ModelLoader(ModelLoader.JMODEL, ModelLoader.JMODEL_SAVE, new HeadlessModelFileView());
+				int state = loader.loadModel(m, null, f);
+				if (state != ModelLoader.SUCCESS && state != ModelLoader.WARNING) {
+					throw new IllegalStateException("Cannot restore the model: " + loader.getFailureMotivation());
+				}
+				model = m;
+				dirty = true;
+			} finally {
+				f.delete();
+			}
+		} catch (IOException e) {
+			throw new IllegalStateException("Cannot restore the model", e);
+		}
 	}
 
 	@Override
