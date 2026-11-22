@@ -39,8 +39,4 @@ public class FxStartScreen extends Application {
 		stage.setScene(new Scene(StartScreenView.create("JMT - Java Modelling Tools v." + version, links, tools)));
 		stage.show();
 	}
-
-	public static void main(String[] args) {
-		launch(args);
-	}
 }
