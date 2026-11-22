@@ -49,7 +49,7 @@ final class HullView {
 		JabaResults r = m.getResults();
 		CheckBox onlyBottlenecks = new CheckBox("Show only the potential bottleneck stations");
 		onlyBottlenecks.setId("only-bottlenecks");
-		Canvas canvas = new Canvas(640, 420);
+		Canvas canvas = new Canvas(760, 420);
 		canvas.setId("hull2d");
 		boolean[] hidden = new boolean[r.getPoints().size()];
 		Hull2D h = new Hull2D(canvas, m, r, hidden, onlyBottlenecks, move);
