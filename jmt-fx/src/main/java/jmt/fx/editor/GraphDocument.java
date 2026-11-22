@@ -129,6 +129,42 @@ public interface GraphDocument {
 		throw new UnsupportedOperationException();
 	}
 
+	/** The station scheduling policies offered for a station (Swing's "Station queue policy"); empty when the station has none. */
+	default List<String> schedulingPolicies(Object station) {
+		return List.of();
+	}
+
+	default String schedulingPolicy(Object station) {
+		return null;
+	}
+
+	/** The per-class queue policies allowed under a station scheduling policy. */
+	default List<String> classPolicies(Object station, String schedulingPolicy) {
+		return List.of();
+	}
+
+	/** Changes the scheduling policy; every class gets a policy valid under it (the first allowed one when its current one is not). */
+	default void setSchedulingPolicy(Object station, String policy) {
+		throw new UnsupportedOperationException();
+	}
+
+	default String classPolicy(Object station, String className) {
+		return null;
+	}
+
+	default void setClassPolicy(Object station, String className, String policy) {
+		throw new UnsupportedOperationException();
+	}
+
+	/** Priority of a class (0 = highest); used by the "(Priority)" scheduling policies. */
+	default int classPriority(String className) {
+		return 0;
+	}
+
+	default void setClassPriority(String className, int priority) {
+		throw new UnsupportedOperationException();
+	}
+
 	/** @return null when the distribution is valid, else why not */
 	default String checkDistribution(Dist dist) {
 		return null;

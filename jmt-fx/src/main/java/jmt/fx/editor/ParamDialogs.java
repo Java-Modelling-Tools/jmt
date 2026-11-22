@@ -82,6 +82,18 @@ final class ParamDialogs {
 		throw new IllegalArgumentException(what + " must be a positive whole number.");
 	}
 
+	private static int nonNegativeInt(String text, String what) {
+		try {
+			int v = Integer.parseInt(text.trim());
+			if (v >= 0) {
+				return v;
+			}
+		} catch (NumberFormatException e) {
+			// falls through to the message
+		}
+		throw new IllegalArgumentException(what + " must be an integer, 0 or more.");
+	}
+
 	private static int capacity(String text) {
 		try {
 			int v = Integer.parseInt(text.trim());
@@ -110,6 +122,43 @@ final class ParamDialogs {
 			policy.setValue(p.policy());
 			policy.setId("param-policy");
 			queueGrid.addRow(qr++, new Label("Station queue policy"), policy);
+		}
+		ChoiceBox<String> scheduling = null;
+		java.util.Map<String, ChoiceBox<String>> classPolicy = new java.util.LinkedHashMap<>();
+		java.util.Map<String, TextField> priority = new java.util.LinkedHashMap<>();
+		if (!doc.schedulingPolicies(s.key()).isEmpty() && doc.schedulingPolicy(s.key()) != null) {
+			scheduling = new ChoiceBox<>(FXCollections.observableArrayList(doc.schedulingPolicies(s.key())));
+			scheduling.setValue(doc.schedulingPolicy(s.key()));
+			scheduling.setId("param-scheduling");
+			policy = null; // the per-class policies below replace the plain FCFS/LCFS/RAND choice
+			queueGrid.getChildren().clear();
+			qr = 0;
+			if (cap != null) {
+				queueGrid.addRow(qr++, new Label("Max no. customers, queue + service (-1 = infinite)"), cap);
+			}
+			queueGrid.addRow(qr++, new Label("Station queue policy"), scheduling);
+			for (GraphDocument.ClassMean m : p.service()) {
+				ChoiceBox<String> cp = new ChoiceBox<>();
+				cp.setId("param-classpolicy-" + m.className());
+				classPolicy.put(m.className(), cp);
+				TextField pr = new TextField(String.valueOf(doc.classPriority(m.className())));
+				pr.setId("param-priority-" + m.className());
+				pr.setPrefColumnCount(4);
+				priority.put(m.className(), pr);
+				queueGrid.addRow(qr++, new Label("Queue policy, " + m.className()), cp, new Label("Priority"), pr);
+			}
+			final ChoiceBox<String> sched = scheduling;
+			Runnable refill = () -> {
+				for (var e : classPolicy.entrySet()) {
+					List<String> allowed = doc.classPolicies(s.key(), sched.getValue());
+					String keep = e.getValue().getValue() != null ? e.getValue().getValue() : doc.classPolicy(s.key(), e.getKey());
+					e.getValue().setItems(FXCollections.observableArrayList(allowed));
+					e.getValue().setValue(allowed.contains(keep) ? keep : allowed.get(0));
+				}
+				priority.values().forEach(f -> f.setDisable(!sched.getValue().endsWith("(Priority)")));
+			};
+			sched.valueProperty().addListener((o, a, b) -> refill.run());
+			refill.run();
 		}
 		List<TextField> means = new ArrayList<>();
 		java.util.Map<String, GraphDocument.Dist> pendingService = new java.util.HashMap<>();

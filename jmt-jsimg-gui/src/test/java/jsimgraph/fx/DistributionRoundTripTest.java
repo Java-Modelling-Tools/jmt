@@ -36,4 +36,20 @@ class DistributionRoundTripTest {
 		doc.setArrivalDistribution("c", doc.newDistribution("Deterministic"));
 		assertEquals("Deterministic", doc.arrivalDistribution("c").kind());
 	}
+
+	@Test
+	void schedulingPolicyAndPrioritiesRoundTrip() {
+		GraphDocument doc = new ModelDocumentService().create();
+		doc.addOpenClass("c", 1.0);
+		Object q = doc.addStation(common.CommonConstants.STATION_TYPE_SERVER, 100, 100);
+		String ps = common.CommonConstants.STATION_QUEUE_STRATEGY_PSSERVER_PRIORITY;
+		assertTrue(doc.schedulingPolicies(q).contains(ps));
+		doc.setSchedulingPolicy(q, ps);
+		assertEquals(ps, doc.schedulingPolicy(q));
+		assertEquals("PS", doc.classPolicy(q, "c"));
+		doc.setClassPolicy(q, "c", "GPS");
+		doc.setClassPriority("c", 2);
+		assertEquals("GPS", doc.classPolicy(q, "c"));
+		assertEquals(2, doc.classPriority("c"));
+	}
 }

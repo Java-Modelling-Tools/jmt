@@ -556,4 +556,89 @@ public final class ModelGraphDocument implements GraphDocument {
 		model.setClassDistribution(classKey(className), d);
 		dirty = true;
 	}
+
+	private static final List<String> SERVER_SCHEDULING = List.of(CommonConstants.STATION_QUEUE_STRATEGY_NON_PREEMPTIVE,
+			CommonConstants.STATION_QUEUE_STRATEGY_NON_PREEMPTIVE_PRIORITY, CommonConstants.STATION_QUEUE_STRATEGY_PREEMPTIVE,
+			CommonConstants.STATION_QUEUE_STRATEGY_PREEMPTIVE_PRIORITY, CommonConstants.STATION_QUEUE_STRATEGY_PSSERVER,
+			CommonConstants.STATION_QUEUE_STRATEGY_PSSERVER_PRIORITY);
+
+	@Override
+	public List<String> schedulingPolicies(Object station) {
+		return model.getStationType(station).equals(CommonConstants.STATION_TYPE_SERVER) ? SERVER_SCHEDULING : List.of();
+	}
+
+	@Override
+	public String schedulingPolicy(Object station) {
+		String p = model.getStationQueueStrategy(station);
+		return SERVER_SCHEDULING.contains(p) ? p : null;
+	}
+
+	@Override
+	public List<String> classPolicies(Object station, String scheduling) {
+		return switch (scheduling) {
+			case CommonConstants.STATION_QUEUE_STRATEGY_PSSERVER, CommonConstants.STATION_QUEUE_STRATEGY_PSSERVER_PRIORITY -> List.of(
+					CommonConstants.QUEUE_STRATEGY_PS, CommonConstants.QUEUE_STRATEGY_DPS, CommonConstants.QUEUE_STRATEGY_GPS, CommonConstants.QUEUE_STRATEGY_QBPS);
+			case CommonConstants.STATION_QUEUE_STRATEGY_PREEMPTIVE -> List.of(CommonConstants.QUEUE_STRATEGY_FCFS_PR,
+					CommonConstants.QUEUE_STRATEGY_LCFS_PR, CommonConstants.QUEUE_STRATEGY_SRPT, CommonConstants.QUEUE_STRATEGY_EDF);
+			case CommonConstants.STATION_QUEUE_STRATEGY_PREEMPTIVE_PRIORITY -> List.of(CommonConstants.QUEUE_STRATEGY_FCFS_PR,
+					CommonConstants.QUEUE_STRATEGY_LCFS_PR, CommonConstants.QUEUE_STRATEGY_SRPT, CommonConstants.QUEUE_STRATEGY_EDF,
+					CommonConstants.QUEUE_STRATEGY_TBS);
+			default -> List.of(CommonConstants.QUEUE_STRATEGY_FCFS, CommonConstants.QUEUE_STRATEGY_LCFS, CommonConstants.QUEUE_STRATEGY_RAND,
+					CommonConstants.QUEUE_STRATEGY_SJF, CommonConstants.QUEUE_STRATEGY_LJF, CommonConstants.QUEUE_STRATEGY_SEPT,
+					CommonConstants.QUEUE_STRATEGY_LEPT, CommonConstants.QUEUE_STRATEGY_EDD);
+		};
+	}
+
+	@Override
+	public void setSchedulingPolicy(Object station, String policy) {
+		if (policy.equals(schedulingPolicy(station))) {
+			return;
+		}
+		checkpoint();
+		model.setStationQueueStrategy(station, policy);
+		List<String> allowed = classPolicies(station, policy);
+		boolean plainPs = policy.equals(CommonConstants.STATION_QUEUE_STRATEGY_PSSERVER);
+		for (Object c : model.getClassKeys()) {
+			if (!allowed.contains(model.getQueueStrategy(station, c))) {
+				model.setQueueStrategy(station, c, allowed.get(0));
+				if (!plainPs) {
+					model.setServiceWeight(station, c, common.Defaults.getAsDouble("serviceWeight"));
+				}
+			}
+			model.updateBalkingParameter(station, c, policy);
+		}
+		dirty = true;
+	}
+
+	@Override
+	public String classPolicy(Object station, String className) {
+		return model.getQueueStrategy(station, classKey(className));
+	}
+
+	@Override
+	public void setClassPolicy(Object station, String className, String policy) {
+		Object c = classKey(className);
+		if (policy.equals(model.getQueueStrategy(station, c))) {
+			return;
+		}
+		checkpoint();
+		model.setQueueStrategy(station, c, policy);
+		dirty = true;
+	}
+
+	@Override
+	public int classPriority(String className) {
+		Integer p = model.getClassPriority(classKey(className));
+		return p == null ? 0 : p;
+	}
+
+	@Override
+	public void setClassPriority(String className, int priority) {
+		if (priority == classPriority(className)) {
+			return;
+		}
+		checkpoint();
+		model.setClassPriority(classKey(className), priority);
+		dirty = true;
+	}
 }
