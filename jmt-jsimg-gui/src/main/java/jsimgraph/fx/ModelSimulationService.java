@@ -25,6 +25,16 @@ import simDispatcher.DispatcherJSIMschema;
 /** Runs the JMT simulation engine on a document, the way {@code jmt.commandline.Jmt sim} does. */
 public final class ModelSimulationService implements SimulationService {
 
+	private volatile DispatcherJSIMschema running;
+
+	@Override
+	public void cancel() {
+		DispatcherJSIMschema d = running;
+		if (d != null) {
+			d.killSimulation();
+		}
+	}
+
 	@Override
 	public List<Measure> run(GraphDocument document, int maxSeconds) throws Exception {
 		ModelGraphDocument d = (ModelGraphDocument) document;
@@ -62,6 +72,7 @@ public final class ModelSimulationService implements SimulationService {
 
 			DispatcherJSIMschema dispatcher = new DispatcherJSIMschema(sim);
 			dispatcher.setTerminalSimulation(true);
+			running = dispatcher;
 			dispatcher.setSimulationMaxDuration(maxSeconds * 1000L);
 			if (!dispatcher.solveModel()) {
 				throw new IllegalStateException("The simulation did not complete");
@@ -73,6 +84,7 @@ public final class ModelSimulationService implements SimulationService {
 		} catch (Exception e) {
 			throw new IllegalStateException("The model cannot be simulated: " + (e.getMessage() != null ? e.getMessage() : e), e);
 		} finally {
+			running = null;
 			added.forEach(d.model::removeMeasure);
 			archive.delete();
 			sim.delete();

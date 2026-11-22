@@ -84,6 +84,10 @@ public final class GraphEditorWindow {
 				updateTitle();
 			}));
 			sim.getItems().add(item("Run simulation", KeyCode.R, this::simulate));
+			sim.getItems().add(item("Stop simulation", null, () -> {
+				cancelled = true;
+				simulator.cancel();
+			}));
 			bar.getMenus().add(sim);
 		}
 		return bar;
@@ -146,6 +150,7 @@ public final class GraphEditorWindow {
 			return;
 		}
 		simulating = true;
+		cancelled = false;
 		stage.getScene().setCursor(javafx.scene.Cursor.WAIT);
 		GraphDocument d = doc;
 		Thread t = new Thread(() -> {
@@ -163,6 +168,9 @@ public final class GraphEditorWindow {
 	private void finishSimulation(java.util.List<SimulationService.Measure> result, Exception error) {
 		simulating = false;
 		stage.getScene().setCursor(javafx.scene.Cursor.DEFAULT);
+		if (cancelled) {
+			return;
+		}
 		if (error != null) {
 			Alert a = new Alert(Alert.AlertType.ERROR, error.getMessage() == null ? error.toString() : error.getMessage());
 			a.setHeaderText("The simulation could not be run");
@@ -173,6 +181,7 @@ public final class GraphEditorWindow {
 	}
 
 	private int maxSeconds = 120;
+	private volatile boolean cancelled;
 
 	private void newDocument() {
 		if (confirmDiscard()) {

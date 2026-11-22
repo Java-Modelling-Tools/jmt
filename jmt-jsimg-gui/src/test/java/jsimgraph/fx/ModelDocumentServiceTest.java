@@ -264,4 +264,26 @@ class ModelDocumentServiceTest {
 		assertEquals(d.indices(), back.indices());
 		assertEquals(new GraphDocument.SimSettings(false, 42), back.simSettings());
 	}
+
+	@Test
+	void aRunningSimulationCanBeCancelled() throws Exception {
+		GraphDocument d = service.open(EXAMPLE);
+		ModelSimulationService sim = new ModelSimulationService();
+		Thread stopper = new Thread(() -> {
+			try {
+				Thread.sleep(1500);
+			} catch (InterruptedException e) {
+				return;
+			}
+			sim.cancel();
+		});
+		stopper.start();
+		long t0 = System.currentTimeMillis();
+		try {
+			sim.run(d, 60);
+		} catch (IllegalStateException expected) {
+			// cancelled before the precision was reached
+		}
+		assertTrue(System.currentTimeMillis() - t0 < 30_000, "returned long before the 60 s cap");
+	}
 }

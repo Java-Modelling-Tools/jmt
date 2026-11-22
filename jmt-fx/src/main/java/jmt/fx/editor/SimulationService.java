@@ -14,4 +14,8 @@ public interface SimulationService {
 	 * @throws Exception with a message the user can read, e.g. when the model is incomplete
 	 */
 	List<Measure> run(GraphDocument document, int maxSeconds) throws Exception;
+
+	/** Stops a running {@link #run} from another thread; that call then fails with an exception. Does nothing when idle. */
+	default void cancel() {
+	}
 }
