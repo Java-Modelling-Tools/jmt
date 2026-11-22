@@ -111,9 +111,36 @@ class GraphEditorPaneTest {
 			seen.add(d.classes().get(0).rate());
 			return java.util.List.of();
 		};
-		var steps = WhatIf.run(doc, sim, 1, new WhatIf.Setup(true, 100, 150, 3));
+		var steps = WhatIf.run(doc, sim, 1, new WhatIf.Setup(true, WhatIf.Type.ARRIVAL, 100, 150, 3, "", ""));
 		assertEquals(java.util.List.of(1.0, 1.25, 1.5), seen);
 		assertEquals(3, steps.size());
 		assertEquals(1.0, doc.classes().get(0).rate(), 1e-9);
+	}
+
+	@Test
+	void whatIfOnOneClassLeavesTheOthersAlone() throws Exception {
+		FakeDocument doc = new FakeDocument();
+		doc.addOpenClass("a", 1.0);
+		doc.addOpenClass("b", 1.0);
+		java.util.List<java.util.List<Double>> seen = new java.util.ArrayList<>();
+		SimulationService sim = (d, max) -> {
+			seen.add(d.classes().stream().map(GraphDocument.ClassParams::rate).toList());
+			return java.util.List.of();
+		};
+		WhatIf.run(doc, sim, 1, new WhatIf.Setup(true, WhatIf.Type.ARRIVAL, 100, 200, 2, "b", ""));
+		assertEquals(java.util.List.of(java.util.List.of(1.0, 1.0), java.util.List.of(1.0, 2.0)), seen);
+	}
+
+	@Test
+	void whatIfResultsRenderWithConfidenceBars(FxRobot r) throws Exception {
+		var steps = java.util.List.of(
+				new WhatIf.Step(100, java.util.List.of(new SimulationService.Measure("Response Time", "Q", "c", 2, 1.5, 2.5, true))),
+				new WhatIf.Step(150, java.util.List.of(new SimulationService.Measure("Response Time", "Q", "c", 3, 2.5, 3.5, false))));
+		java.util.concurrent.atomic.AtomicReference<javafx.stage.Stage> st = new java.util.concurrent.atomic.AtomicReference<>();
+		r.interact(() -> st.set(WhatIf.show(null, steps, WhatIf.Setup.OFF)));
+		javafx.application.Platform.runLater(() -> {
+		});
+		assertEquals(1, ((javafx.scene.control.TabPane) st.get().getScene().getRoot()).getTabs().size());
+		r.interact(() -> st.get().close());
 	}
 }

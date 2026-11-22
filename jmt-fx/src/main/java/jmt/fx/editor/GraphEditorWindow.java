@@ -253,7 +253,7 @@ public final class GraphEditorWindow {
 			try {
 				if (w.enabled()) {
 					var steps = WhatIf.run(d, simulator, maxSeconds, w);
-					javafx.application.Platform.runLater(() -> finishWhatIf(steps));
+					javafx.application.Platform.runLater(() -> finishWhatIf(steps, w));
 					return;
 				}
 				var result = simulator.run(d, maxSeconds);
@@ -289,12 +289,12 @@ public final class GraphEditorWindow {
 		whatIf = WhatIf.dialog(stage, doc, whatIf);
 	}
 
-	private void finishWhatIf(java.util.List<WhatIf.Step> steps) {
+	private void finishWhatIf(java.util.List<WhatIf.Step> steps, WhatIf.Setup setup) {
 		simulating = false;
 		stage.getScene().setCursor(javafx.scene.Cursor.DEFAULT);
 		updateTitle();
 		if (!cancelled) {
-			WhatIf.show(stage, steps);
+			WhatIf.show(stage, steps, setup);
 		}
 	}
 
