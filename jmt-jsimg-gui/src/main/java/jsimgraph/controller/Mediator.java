@@ -647,6 +647,45 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		return cellFactory;
 	}
 
+	/** Applies a decided state to the Swing action behind {@code a}; actions that were never created are skipped. */
+	private void setActionEnabled(ActionStates.EditorAction a, boolean enabled) {
+		javax.swing.Action action;
+		switch (a) {
+			case CLOSE_MODEL: action = closeModel; break;
+			case SAVE_MODEL: action = saveModel; break;
+			case SAVE_MODEL_AS: action = saveModelAs; break;
+			case EDIT_MEASURES: action = editMeasures; break;
+			case DEBUG_SOLVER: action = debugSolverAction; break;
+			case VISUAL_DEBUG_TRACER: action = visualDebugTracerAction; break;
+			case USE_TEMPLATE: action = useTemplate; break;
+			case SHOW_RESULTS: action = showResults; break;
+			case CUT: action = actionCut; break;
+			case COPY: action = actionCopy; break;
+			case PASTE: action = actionPaste; break;
+			case DELETE: action = actionDelete; break;
+			case SNAP_TO_GRID: action = actionSnapToGrid; break;
+			case ADD_BLOCKING_REGION: action = addBlockingRegion; break;
+			case SET_CONNECT: action = setConnect; break;
+			case SET_BEZIER_CONNECT: action = setBezierConnect; break;
+			case SET_SELECT: action = setSelect; break;
+			case ROTATE: action = actionRotate; break;
+			case SET_RIGHT: action = actionSetRight; break;
+			case EDIT_USER_CLASSES: action = editUserClasses; break;
+			case SWITCH_TO_EXACT_SOLVER: action = switchToExactSolver; break;
+			case SIMULATE: action = simulate; break;
+			case EDIT_SIM_PARAMS: action = editSimParams; break;
+			case EDIT_PA_PARAMS: action = editPAParams; break;
+			case TAKE_SCREENSHOT: action = takeScreenShot; break;
+			case SOLVE_ANALYTIC: action = solveAnalitic; break;
+			case SOLVE_APPROX: action = solveApp; break;
+			case SERVER_COMPATIBILITIES: action = serverCompatibilities; break;
+			default: throw new IllegalArgumentException(a.name());
+		}
+		if (action != null) {
+			action.setEnabled(enabled);
+		}
+	}
+
 	public void newModel() {
 		if (checkForSave("<html>Save changes before creating a new model?</html>")) {
 			return;
@@ -678,13 +717,6 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		model = new JSimGraphModel(this);
 
 		mainWindow.setGraph(graph);
-		closeModel.setEnabled(true);
-		saveModel.setEnabled(true);
-		saveModelAs.setEnabled(true);
-		editMeasures.setEnabled(true);
-		debugSolverAction.setEnabled(true);
-		visualDebugTracerAction.setEnabled(true);
-		useTemplate.setEnabled(true);
 
 		// Show only insert options on ComponentBar
 		componentBar.clearButtonGroupSelection(0);
@@ -693,38 +725,12 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 
 		// Disables show results button and measure definition, until simulation
 		showResults.setSelected(false);
-		showResults.setEnabled(false);
 		if (resultsWindow != null) {
 			resultsWindow.dispose();
 		}
 		resultsWindow = null;
-
-		// Disables cut/copy/delete (leave paste enabled as clipboard is not flushed)
-		enableCutAction(false);
-		enableCopyAction(false);
-		enableDeleteAction(false);
-
-		// Enable snap to grid
-		enableSnapToGridAction(true);
-
-		// Disables creation of blocking region
-		enableAddBlockingRegion(false);
-		setConnect.setEnabled(false);
-		setBezierConnect.setEnabled(false);
-		setSelect.setEnabled(false);
-		actionRotate.setEnabled(false);
-		actionSetRight.setEnabled(false);
-
-		// Enable the action to perform editing user classes
-		editUserClasses.setEnabled(true);
-		switchToExactSolver.setEnabled(true);
-		// Enables the button to start simulation
-		simulate.setEnabled(true);
-		debugSolverAction.setEnabled(true);
-		visualDebugTracerAction.setEnabled(true);
-		editSimParams.setEnabled(true);
-		editPAParams.setEnabled(true);
-		takeScreenShot.setEnabled(true);
+		// After the component bar: enabling its button group turns some of these back on
+		ActionStates.whenModelCreated(this::setActionEnabled);
 		openedArchive = null;
 		fileView.titleChanged(null);
 		// Free same resources by forcing a garbage collection
@@ -798,48 +804,12 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 
 		mainWindow.removeGraph();
 		graph = null;
-		closeModel.setEnabled(false);
-		saveModel.setEnabled(false);
-		editMeasures.setEnabled(false);
-		saveModelAs.setEnabled(false);
 		componentBar.clearButtonGroupSelection(0);
 		componentBar.enableButtonGroup(0, false);
-		setConnect.setEnabled(false);
-		setBezierConnect.setEnabled(false);
-		actionCut.setEnabled(false);
-		actionCopy.setEnabled(false);
-		actionPaste.setEnabled(false);
-		actionDelete.setEnabled(false);
-		actionRotate.setEnabled(false);
-		actionSetRight.setEnabled(false);
-		actionSnapToGrid.setEnabled(false);
-
-		setSelect.setEnabled(false);
-		simulate.setEnabled(false);
-		debugSolverAction.setEnabled(false);
-		visualDebugTracerAction.setEnabled(false);
 		toggleDebug(false);
 		LoggerStateManager.clearAllowedEvents();
-		solveAnalitic.setEnabled(false);
-		solveApp.setEnabled(false);
-		editUserClasses.setEnabled(false);
-		editMeasures.setEnabled(false);
-		switchToExactSolver.setEnabled(false);
-		// Disables the button to start simulation
-		simulate.setEnabled(false);
-		editSimParams.setEnabled(false);
-
-		useTemplate.setEnabled(false);
-
-		if (serverCompatibilities != null) {
-			serverCompatibilities.setEnabled(false);
-		}
-
-		editPAParams.setEnabled(false);
-		takeScreenShot.setEnabled(false);
-		// Disables show results button and measure definition
 		showResults.setSelected(false);
-		showResults.setEnabled(false);
+		ActionStates.whenModelClosed(this::setActionEnabled);
 		if (resultsWindow != null) {
 			resultsWindow.dispose();
 		}
