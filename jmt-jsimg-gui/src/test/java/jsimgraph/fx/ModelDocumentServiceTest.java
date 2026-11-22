@@ -242,4 +242,26 @@ class ModelDocumentServiceTest {
 		assertEquals(0.3, got.targets().get(0).probability(), 1e-9);
 		assertFalse(new ModelSimulationService().run(d, 5).isEmpty());
 	}
+
+	@Test
+	void chosenIndicesAndSeedAreUsedAndSaved() throws Exception {
+		GraphDocument d = service.create();
+		Object src = d.addStation("Source", 10, 10);
+		Object srv = d.addStation("Server", 150, 10);
+		Object snk = d.addStation("Sink", 300, 10);
+		d.connect(src, srv);
+		d.connect(srv, snk);
+		d.addOpenClass("Class1", 0.5);
+		String name = d.stations().stream().filter(s -> s.type().equals("Server")).findFirst().get().name();
+		d.setIndices(List.of(new GraphDocument.Index("Utilization", name, "Class1"), new GraphDocument.Index("System Throughput", "", "")));
+		d.setSimSettings(new GraphDocument.SimSettings(false, 42));
+		var ms = new ModelSimulationService().run(d, 5);
+		assertTrue(ms.stream().anyMatch(m -> m.type().equals("Utilization")), ms.toString());
+		assertTrue(ms.stream().noneMatch(m -> m.type().equals("Number of Customers")), ms.toString());
+		File f = new File(tmp, "m.jsimg");
+		service.save(d, f);
+		GraphDocument back = service.open(f);
+		assertEquals(d.indices(), back.indices());
+		assertEquals(new GraphDocument.SimSettings(false, 42), back.simSettings());
+	}
 }

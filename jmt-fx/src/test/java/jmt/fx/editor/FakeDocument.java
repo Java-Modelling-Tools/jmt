@@ -177,4 +177,24 @@ class FakeDocument implements GraphDocument {
 	public void setRouting(Object key, Routing routing) {
 		dirty = true;
 	}
+
+	@Override
+	public List<Index> indices() {
+		return List.of();
+	}
+
+	@Override
+	public void setIndices(List<Index> indices) {
+		dirty = true;
+	}
+
+	@Override
+	public SimSettings simSettings() {
+		return new SimSettings(true, 0);
+	}
+
+	@Override
+	public void setSimSettings(SimSettings settings) {
+		dirty = true;
+	}
 }

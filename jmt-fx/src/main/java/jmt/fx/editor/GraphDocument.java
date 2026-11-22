@@ -82,6 +82,24 @@ public interface GraphDocument {
 	/** @param index position in {@link #classes()} */
 	void setClass(int index, ClassParams params);
 
+	/** A performance index to estimate: {@code station} is empty for network-wide indices, {@code className} empty for all classes. */
+	record Index(String type, String station, String className) {
+	}
+
+	List<String> INDEX_TYPES = List.of("Number of Customers", "Queue Time", "Response Time", "Residence Time", "Throughput", "Utilization",
+			"Arrival Rate", "Drop Rate", "System Number of Customers", "System Response Time", "System Throughput");
+
+	List<Index> indices();
+
+	void setIndices(List<Index> indices);
+
+	record SimSettings(boolean randomSeed, long seed) {
+	}
+
+	SimSettings simSettings();
+
+	void setSimSettings(SimSettings settings);
+
 	/** Called when a mouse gesture ends, so that a drag counts as one undoable change. */
 	void endGesture();
 

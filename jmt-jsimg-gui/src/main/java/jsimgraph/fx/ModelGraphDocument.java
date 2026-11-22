@@ -290,6 +290,67 @@ public final class ModelGraphDocument implements GraphDocument {
 		dirty = true;
 	}
 
+	private Object stationByName(String name) {
+		for (Object k : model.getStationKeys()) {
+			if (model.getStationName(k).equals(name)) {
+				return k;
+			}
+		}
+		return null;
+	}
+
+	private Object classByName(String name) {
+		for (Object k : model.getClassKeys()) {
+			if (model.getClassName(k).equals(name)) {
+				return k;
+			}
+		}
+		return null;
+	}
+
+	@Override
+	public List<Index> indices() {
+		List<Index> out = new ArrayList<>();
+		for (Object m : model.getMeasureKeys()) {
+			Object st = model.getMeasureStation(m), c = model.getMeasureClass(m);
+			out.add(new Index(model.getMeasureType(m), st == null ? "" : model.getStationName(st), c == null ? "" : model.getClassName(c)));
+		}
+		return out;
+	}
+
+	@Override
+	public void setIndices(List<Index> indices) {
+		if (indices.equals(indices())) {
+			return;
+		}
+		checkpoint();
+		for (Object m : new ArrayList<>(model.getMeasureKeys())) {
+			model.removeMeasure(m);
+		}
+		for (Index i : indices) {
+			model.addMeasure(i.type(), stationByName(i.station()), classByName(i.className()));
+		}
+		dirty = true;
+	}
+
+	@Override
+	public SimSettings simSettings() {
+		Long seed = model.getSimulationSeed();
+		Boolean random = model.getUseRandomSeed();
+		return new SimSettings(random == null || random, seed == null ? 0 : seed);
+	}
+
+	@Override
+	public void setSimSettings(SimSettings s) {
+		if (s.equals(simSettings())) {
+			return;
+		}
+		checkpoint();
+		model.setUseRandomSeed(s.randomSeed());
+		model.setSimulationSeed(s.seed());
+		dirty = true;
+	}
+
 	@Override
 	public List<String> classNames() {
 		List<String> out = new ArrayList<>();

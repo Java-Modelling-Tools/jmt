@@ -78,6 +78,10 @@ public final class GraphEditorWindow {
 		MenuBar bar = new MenuBar(file, edit, model);
 		if (simulator != null) {
 			Menu sim = new Menu("Simulate");
+			sim.getItems().add(item("Settings...", null, () -> {
+				maxSeconds = SimulationDialog.show(doc, maxSeconds);
+				updateTitle();
+			}));
 			sim.getItems().add(item("Run simulation", KeyCode.R, this::simulate));
 			bar.getMenus().add(sim);
 		}
@@ -145,7 +149,7 @@ public final class GraphEditorWindow {
 		GraphDocument d = doc;
 		Thread t = new Thread(() -> {
 			try {
-				var result = simulator.run(d, SIMULATION_MAX_SECONDS);
+				var result = simulator.run(d, maxSeconds);
 				javafx.application.Platform.runLater(() -> finishSimulation(result, null));
 			} catch (Exception e) {
 				javafx.application.Platform.runLater(() -> finishSimulation(null, e));
@@ -167,7 +171,7 @@ public final class GraphEditorWindow {
 		}
 	}
 
-	private static final int SIMULATION_MAX_SECONDS = 120;
+	private int maxSeconds = 120;
 
 	private void newDocument() {
 		if (confirmDiscard()) {
