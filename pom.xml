@@ -13,6 +13,9 @@
       <!-- Layer 1: shared GUI framework + JSIM shared model -->
       <module>jmt-gui</module>
 
+      <!-- Layer 1: JavaFX shared components and the headless JavaFX test stack -->
+      <module>jmt-fx</module>
+
       <!-- Layer 2: file serialization (readers/writers for all JMT model formats) -->
       <module>jmt-file-handler</module>
 
@@ -47,6 +50,10 @@
     </modules>
     <properties>
     <izpack.version>5.2.4</izpack.version>
+    <openjfx.version>25.0.5</openjfx.version>
+    <testfx.version>4.0.18</testfx.version>
+    <!-- newest published Monocle; check it still works when openjfx.version changes -->
+    <monocle.version>21.0.2</monocle.version>
     <!-- 0.8.10 cannot instrument JDK 23+ class files (major version 67): the agent
          throws "Unsupported class file major version" for every JDK internal class
          it sees. 0.8.13 covers up to JDK 24. -->
