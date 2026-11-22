@@ -186,7 +186,7 @@
                   <outputDirectory>${maven.multiModuleProjectDirectory}/target</outputDirectory>
                   <transformers>
                     <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                      <mainClass>common.startScreen.GraphStartScreen</mainClass>
+                      <mainClass>common.startScreen.FxStartScreenLauncher</mainClass>
                     </transformer>
                   </transformers>
                   <dependencyReducedPomLocation>${basedir}/target/dependency-reduced-pom.xml</dependencyReducedPomLocation>

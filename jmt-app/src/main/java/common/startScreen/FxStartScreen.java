@@ -34,6 +34,8 @@ public class FxStartScreen extends Application {
 
 	@Override
 	public void start(Stage stage) {
+		// the Swing tools started from here report errors through this, as GraphStartScreen.main sets up
+		jmt.common.ErrorReporters.set(new jmt.framework.gui.SwingErrorReporter());
 		String version = GlobalSettings.getSetting(GlobalSettings.VERSION);
 		List<Entry> links = List.of(
 				new Entry("introEng", "Introduction to JMT", "Open the introduction (PDF)",
