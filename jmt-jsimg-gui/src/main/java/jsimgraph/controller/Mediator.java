@@ -691,27 +691,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 			return;
 		}
 		resetMouseState();
-		graph = new JmtJGraph(this);
-		graph.setModel(new DefaultGraphModel());
-
-		graph.getGraphLayoutCache().setFactory(new JmtDefaultCellViewFactory(this) {
-			private static final long serialVersionUID = 1L;
-
-			protected EdgeView createEdgeView(Object cell) {
-				return new JmtEdgeView(cell, mediator);
-			}
-		});
-
-		// Sets the cloneable flag to 'false'
-		graph.setCloneable(false);
-		graph.setGridSize(20);
-		graph.setGridVisible(true);
-
-		graph.addMouseListener(mouseListener);
-		graph.addMouseMotionListener(mouseListener);
-
-		undoProxy.discardAllEdits();
-		graph.getModel().addUndoableEditListener(undoProxy);
+		graph = CanvasSetup.create(this, mouseListener, undoProxy);
 
 		// Instantiates a new JMODELModel data structure to store the entire model
 		model = new JSimGraphModel(this);
@@ -799,8 +779,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		resetMouseState();
 
 		// clear undo history
-		graph.getModel().removeUndoableEditListener(undoProxy);
-		undoProxy.discardAllEdits();
+		CanvasSetup.detach(graph, undoProxy);
 
 		mainWindow.removeGraph();
 		graph = null;
