@@ -1834,12 +1834,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 			}
 
 			// Avoids negative starting point
-			if (bounds.getX() < 20) {
-				bounds.setLocation(20, (int) bounds.getY());
-			}
-			if (bounds.getY() < 0) {
-				bounds.setLocation((int) bounds.getX(), 0);
-			}
+			PlacementGeometry.clampToCanvas(bounds);
 
 			Object[] overlapping = graph.getDescendants(graph.getRoots(bounds2));
 
@@ -1863,16 +1858,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 
 					// Puts last to last corner of overlapping cells
 					if (overlapping[j] instanceof JmtCell && overlapping[j] != cell && inGroup) {
-						Rectangle2D b2 = GraphConstants.getBounds(((JmtCell) overlapping[j]).getAttributes());
-						if (b2.intersects(bounds)) {
-							if (b2.getMaxX() > last.getX()) {
-								last.setLocation(b2.getMaxX(), last.getY());
-							}
-							if (b2.getMaxY() > last.getY()) {
-								last.setLocation(last.getX(), b2.getMaxY());
-							}
-						}
-						last.setLocation(new Point((int) (last.getX() + .5), (int) (last.getY() + .5)));
+						PlacementGeometry.pushPast(last, GraphConstants.getBounds(((JmtCell) overlapping[j]).getAttributes()), bounds);
 					}
 
 					int numberOfChild = cell.getChildCount();
@@ -1900,58 +1886,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 								GraphConstants.getBounds(((SourceCell) cell).getAttributes()))) {
 							if (((JmtEdge) overlapping[j]).getSource() != cell.getChildAt(0)) {
 								ArrayList<Point2D> intersectionPoints = ((JmtEdge) overlapping[j]).getIntersectionVertexPoint();
-								Point2D tmp = (intersectionPoints.get(0));
-								Rectangle2D cellBound = GraphConstants.getBounds(((SourceCell) cell).getAttributes());
-								double vertexMaxX = (int) cellBound.getMaxX();
-								double vertexMaxY = (int) cellBound.getMaxY();
-								double vertexHeight = (int) cellBound.getHeight();
-								double vertexWidth = (int) cellBound.getWidth();
-								boolean upperSideIntersaction = ((JmtEdge) overlapping[j]).getUpperSideIntersaction();
-								boolean lowerSideIntersaction = ((JmtEdge) overlapping[j]).getLowerSideIntersaction();
-								boolean leftSideIntersaction = ((JmtEdge) overlapping[j]).getLeftSideIntersaction();
-								boolean rightSideIntersaction = ((JmtEdge) overlapping[j]).getRightSideIntersaction();
-								if (upperSideIntersaction && lowerSideIntersaction) {
-									int valoreIntermedio = ((int) vertexMaxX - (int) (vertexWidth / 2));
-									if ((int) tmp.getX() < valoreIntermedio) {
-										Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp,
-												false, false, true, false);
-										bounds.setLocation(newPosition);
-									} else {
-										Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp,
-												false, false, false, true);
-										bounds.setLocation(newPosition);
-									}
-								} else if (leftSideIntersaction && rightSideIntersaction) {
-									int valoreIntermedio = ((int) vertexMaxY - (int) (vertexHeight / 2));
-									if ((int) tmp.getY() < valoreIntermedio) {
-										Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp,
-												false, true, false, false);
-										Point newPosition2 = new Point(newPosition.x, newPosition.y + sp);
-										bounds.setLocation(newPosition2);
-										sp = sp + 2;
-									} else {
-										Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp,
-												true, false, false, false);
-										bounds.setLocation(newPosition);
-									}
-								} else if (upperSideIntersaction && rightSideIntersaction) {
-									Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp, false,
-											false, false, true);
-									bounds.setLocation(newPosition);
-								} else if (upperSideIntersaction && leftSideIntersaction) {
-									Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp, false,
-											false, true, false);
-									bounds.setLocation(newPosition);
-								} else if (lowerSideIntersaction && rightSideIntersaction) {
-									Point2D tmp1 = (intersectionPoints.get(1));
-									Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp1, false,
-											false, false, true);
-									bounds.setLocation(newPosition);
-								} else if (lowerSideIntersaction && leftSideIntersaction) {
-									Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp, false,
-											false, true, false);
-									bounds.setLocation(newPosition);
-								}
+								relocateAwayFromEdge((JmtEdge) overlapping[j], cell, bounds, intersectionPoints, 2);
 								access = true;
 							}
 						}
@@ -1961,58 +1896,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 								if (((JmtEdge) overlapping[j]).intersects((EdgeView) (graph.getGraphLayoutCache()).getMapping(overlapping[j], false),
 										GraphConstants.getBounds(((SinkCell) cell).getAttributes()))) {
 									ArrayList<Point2D> intersectionPoints = ((JmtEdge) overlapping[j]).getIntersectionVertexPoint();
-									Point2D tmp = (intersectionPoints.get(0));
-									Rectangle2D cellBound = GraphConstants.getBounds(((SinkCell) cell).getAttributes());
-									double vertexMaxX = (int) cellBound.getMaxX();
-									double vertexMaxY = (int) cellBound.getMaxY();
-									double vertexHeight = (int) cellBound.getHeight();
-									double vertexWidth = (int) cellBound.getWidth();
-									boolean upperSideIntersaction = ((JmtEdge) overlapping[j]).getUpperSideIntersaction();
-									boolean lowerSideIntersaction = ((JmtEdge) overlapping[j]).getLowerSideIntersaction();
-									boolean leftSideIntersaction = ((JmtEdge) overlapping[j]).getLeftSideIntersaction();
-									boolean rightSideIntersaction = ((JmtEdge) overlapping[j]).getRightSideIntersaction();
-									if (upperSideIntersaction && lowerSideIntersaction) {
-										int valoreIntermedio = ((int) vertexMaxX - (int) (vertexWidth / 2));
-										if ((int) tmp.getX() < valoreIntermedio) {
-											Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp,
-													false, false, true, false);
-											bounds.setLocation(newPosition);
-										} else {
-											Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp,
-													false, false, false, true);
-											bounds.setLocation(newPosition);
-										}
-									} else if (leftSideIntersaction && rightSideIntersaction) {
-										int valoreIntermedio = ((int) vertexMaxY - (int) (vertexHeight / 2));
-										if ((int) tmp.getY() < valoreIntermedio) {
-											Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp,
-													false, true, false, false);
-											Point newPosition2 = new Point(newPosition.x, newPosition.y + sp);
-											bounds.setLocation(newPosition2);
-											sp = sp + 3;
-										} else {
-											Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp,
-													true, false, false, false);
-											bounds.setLocation(newPosition);
-										}
-									} else if (upperSideIntersaction && rightSideIntersaction) {
-										Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp,
-												false, false, false, true);
-										bounds.setLocation(newPosition);
-									} else if (upperSideIntersaction && leftSideIntersaction) {
-										Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp,
-												false, false, true, false);
-										bounds.setLocation(newPosition);
-									} else if (lowerSideIntersaction && rightSideIntersaction) {
-										Point2D tmp1 = (intersectionPoints.get(1));
-										Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp1,
-												false, false, false, true);
-										bounds.setLocation(newPosition);
-									} else if (lowerSideIntersaction && leftSideIntersaction) {
-										Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp,
-												false, false, true, false);
-										bounds.setLocation(newPosition);
-									}
+									relocateAwayFromEdge((JmtEdge) overlapping[j], cell, bounds, intersectionPoints, 3);
 									access2 = true;
 								}
 							}
@@ -2034,58 +1918,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 									resetOverLapping = 0;
 									return;
 								} else {
-									Point2D tmp = (intersectionPoints.get(0));
-									Rectangle2D cellBound = GraphConstants.getBounds(cell.getAttributes());
-									double vertexMaxX = (int) cellBound.getMaxX();
-									double vertexMaxY = (int) cellBound.getMaxY();
-									double vertexHeight = (int) cellBound.getHeight();
-									double vertexWidth = (int) cellBound.getWidth();
-									boolean upperSideIntersaction = ((JmtEdge) overlapping[j]).getUpperSideIntersaction();
-									boolean lowerSideIntersaction = ((JmtEdge) overlapping[j]).getLowerSideIntersaction();
-									boolean leftSideIntersaction = ((JmtEdge) overlapping[j]).getLeftSideIntersaction();
-									boolean rightSideIntersaction = ((JmtEdge) overlapping[j]).getRightSideIntersaction();
-									if (upperSideIntersaction && lowerSideIntersaction) {
-										int valoreIntermedio = ((int) vertexMaxX - (int) (vertexWidth / 2));
-										if ((int) tmp.getX() < valoreIntermedio) {
-											Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp,
-													false, false, true, false);
-											bounds.setLocation(newPosition);
-										} else {
-											Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp,
-													false, false, false, true);
-											bounds.setLocation(newPosition);
-										}
-									} else if (leftSideIntersaction && rightSideIntersaction) {
-										int valoreIntermedio = ((int) vertexMaxY - (int) (vertexHeight / 2));
-										if ((int) tmp.getY() < valoreIntermedio) {
-											Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp,
-													false, true, false, false);
-											Point newPosition2 = new Point(newPosition.x, newPosition.y + sp);
-											bounds.setLocation(newPosition2);
-											sp = sp + 3;
-										} else {
-											Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp,
-													true, false, false, false);
-											bounds.setLocation(newPosition);
-										}
-									} else if (upperSideIntersaction && rightSideIntersaction) {
-										Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp,
-												false, false, false, true);
-										bounds.setLocation(newPosition);
-									} else if (upperSideIntersaction && leftSideIntersaction) {
-										Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp,
-												false, false, true, false);
-										bounds.setLocation(newPosition);
-									} else if (lowerSideIntersaction && rightSideIntersaction) {
-										Point2D tmp1 = (intersectionPoints.get(1));
-										Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp1,
-												false, false, false, true);
-										bounds.setLocation(newPosition);
-									} else if (lowerSideIntersaction && leftSideIntersaction) {
-										Point newPosition = (this.overlapping).findFreePosition(((JmtEdge) overlapping[j]), cell, cellBound, tmp,
-												false, false, true, false);
-										bounds.setLocation(newPosition);
-									}
+									relocateAwayFromEdge((JmtEdge) overlapping[j], cell, bounds, intersectionPoints, 3);
 								}
 							}
 						}
@@ -2106,12 +1939,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 			}
 
 			// Avoids negative starting point
-			if (bounds.getX() < 20) {
-				bounds.setLocation(20, (int) bounds.getY());
-			}
-			if (bounds.getY() < 0) {
-				bounds.setLocation((int) bounds.getX(), 0);
-			}
+			PlacementGeometry.clampToCanvas(bounds);
 			Object[] overlapping = graph.getDescendants(graph.getRoots(bounds));
 
 			if (overlapping == null) {
@@ -2123,16 +1951,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 				Point2D last = (Point2D) zero.clone();
 				for (Object element : overlapping) {
 					if (element instanceof JmtCell && element != cell && inGroup) {
-						Rectangle2D b2 = GraphConstants.getBounds(((JmtCell) element).getAttributes());
-						if (b2.intersects(bounds)) {
-							if (b2.getMaxX() > last.getX()) {
-								last.setLocation(b2.getMaxX(), last.getY());
-							}
-							if (b2.getMaxY() > last.getY()) {
-								last.setLocation(last.getX(), b2.getMaxY());
-							}
-							last.setLocation(new Point((int) (last.getX() + .5), (int) (last.getY() + .5)));
-						}
+						PlacementGeometry.pushPast(last, GraphConstants.getBounds(((JmtCell) element).getAttributes()), bounds);
 					}
 					if (!inGroup && element instanceof JmtCell && element != cell) {
 						last.setLocation(new Point((int) (last.getX() + .5), (int) (last.getY() + .5)));
@@ -2150,6 +1969,46 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 			}
 
 			GraphConstants.setBounds(cell.getAttributes(), bounds);
+		}
+	}
+
+	/**
+	 * Moves {@code bounds} off an edge that crosses the cell being placed, towards the free side
+	 * implied by which sides of the cell the edge crosses.
+	 * @param spStep how much the vertical-stagger counter {@code sp} grows when the edge crosses left and right
+	 */
+	private void relocateAwayFromEdge(JmtEdge edge, JmtCell cell, Rectangle bounds,
+			ArrayList<Point2D> intersectionPoints, int spStep) {
+		Rectangle2D cellBound = GraphConstants.getBounds(cell.getAttributes());
+		Point2D tmp = intersectionPoints.get(0);
+		double vertexMaxX = (int) cellBound.getMaxX();
+		double vertexMaxY = (int) cellBound.getMaxY();
+		double vertexHeight = (int) cellBound.getHeight();
+		double vertexWidth = (int) cellBound.getWidth();
+		boolean upper = edge.getUpperSideIntersaction();
+		boolean lower = edge.getLowerSideIntersaction();
+		boolean left = edge.getLeftSideIntersaction();
+		boolean right = edge.getRightSideIntersaction();
+		if (upper && lower) {
+			int middle = ((int) vertexMaxX - (int) (vertexWidth / 2));
+			bounds.setLocation(overlapping.findFreePosition(edge, cell, cellBound, tmp, false, false, (int) tmp.getX() < middle, (int) tmp.getX() >= middle));
+		} else if (left && right) {
+			int middle = ((int) vertexMaxY - (int) (vertexHeight / 2));
+			if ((int) tmp.getY() < middle) {
+				Point p = overlapping.findFreePosition(edge, cell, cellBound, tmp, false, true, false, false);
+				bounds.setLocation(new Point(p.x, p.y + sp));
+				sp = sp + spStep;
+			} else {
+				bounds.setLocation(overlapping.findFreePosition(edge, cell, cellBound, tmp, true, false, false, false));
+			}
+		} else if (upper && right) {
+			bounds.setLocation(overlapping.findFreePosition(edge, cell, cellBound, tmp, false, false, false, true));
+		} else if (upper && left) {
+			bounds.setLocation(overlapping.findFreePosition(edge, cell, cellBound, tmp, false, false, true, false));
+		} else if (lower && right) {
+			bounds.setLocation(overlapping.findFreePosition(edge, cell, cellBound, intersectionPoints.get(1), false, false, false, true));
+		} else if (lower && left) {
+			bounds.setLocation(overlapping.findFreePosition(edge, cell, cellBound, tmp, false, false, true, false));
 		}
 	}
 
