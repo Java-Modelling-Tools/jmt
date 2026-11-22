@@ -30,12 +30,13 @@ final class ChartMenu {
 			chart.setScaleX(scale[0]);
 			chart.setScaleY(scale[0]);
 			// a scaled node keeps its layout box, so move it to keep the top-left corner in place
-			var b = chart.getLayoutBounds();
-			chart.setTranslateX((scale[0] - 1) * b.getWidth() / 2);
-			chart.setTranslateY((scale[0] - 1) * b.getHeight() / 2);
-			holder.setMinSize(b.getWidth() * scale[0], b.getHeight() * scale[0]);
-			holder.setPrefSize(b.getWidth() * scale[0], b.getHeight() * scale[0]);
+			double w = chart.prefWidth(-1), h = chart.prefHeight(-1);
+			chart.setTranslateX((scale[0] - 1) * w / 2);
+			chart.setTranslateY((scale[0] - 1) * h / 2);
+			holder.setMinSize(w * scale[0], h * scale[0]);
+			holder.setPrefSize(w * scale[0], h * scale[0]);
 		};
+		apply.run();
 		MenuItem restore = new MenuItem("Original view"), in = new MenuItem("Zoom in"), out = new MenuItem("Zoom out"), save = new MenuItem("Save as...");
 		restore.setOnAction(e -> {
 			scale[0] = 1;

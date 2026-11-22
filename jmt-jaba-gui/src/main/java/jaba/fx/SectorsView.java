@@ -25,7 +25,11 @@ final class SectorsView {
 
 	/** Two classes: x is the share of class 2, y the share of class 1; each sector is a segment. */
 	static javafx.scene.Node sectors2D(Vector<Object> sectors, String[] names) {
-		double w = 520, h = 360, left = 60, bottom = 40, top = 20, right = 150;
+		return sectors2D(sectors, names, 520, 360);
+	}
+
+	static javafx.scene.Node sectors2D(Vector<Object> sectors, String[] names, double w, double h) {
+		double left = 60, bottom = 40, top = 20, right = 150;
 		double unit = Math.min(w - left - right, h - bottom - top);
 		Canvas c = new Canvas(w, h);
 		c.setId("sectors2d");
@@ -43,7 +47,7 @@ final class SectorsView {
 		g.setFill(Color.BLACK);
 		g.fillText("1.000", x0 + unit - 15, y0 + 15);
 		g.fillText("1.000", x0 - 40, y0 - unit + 4);
-		double labelX = x0 + unit + 20, lastY = h;
+		double labelX = x0 + unit + 20, lastY = h, lastLabel = x0 + 30;
 		for (Object o : sectors) {
 			FinalSect2D s = (FinalSect2D) o;
 			double ax = x0 + s.getBeta11() * unit, ay = y0 - s.getBeta1() * unit;
@@ -58,7 +62,10 @@ final class SectorsView {
 			g.strokeLine(bx, by, bx, y0);
 			g.setLineDashes(null);
 			g.setFill(Color.BLACK);
-			g.fillText(String.format("%.3f", s.getBeta22()), bx - 14, y0 + 15);
+			if (bx - lastLabel > 34) {
+				g.fillText(String.format("%.3f", s.getBeta22()), bx - 14, y0 + 15);
+				lastLabel = bx;
+			}
 			g.fillText(String.format("%.3f", s.getBeta1()), x0 - 42, ay + 4);
 			double my = (ay + by) / 2, ty = Math.min(my, lastY - 14 * s.countStation());
 			for (int i = 0; i < s.countStation(); i++) {
@@ -90,8 +97,13 @@ final class SectorsView {
 
 	/** Three classes: each point of the triangle is a mix of the three classes (percentages sum to 100). */
 	static javafx.scene.Node sectors3D(Vector<Object> sectors, String[] names) {
+		return sectors3D(sectors, names, 330);
+	}
+
+	/** @param height height of the triangle in pixels */
+	static javafx.scene.Node sectors3D(Vector<Object> sectors, String[] names, double height) {
 		double r3 = Math.sqrt(3);
-		double height = 330, left = 40, bottom = 40, w = left + r3 * height + 190, h = height + bottom + 40;
+		double left = 40, bottom = 40, w = left + r3 * height + 190, h = height + bottom + 40;
 		Canvas c = new Canvas(w, h);
 		c.setId("sectors3d");
 		GraphicsContext g = c.getGraphicsContext2D();
@@ -167,7 +179,11 @@ final class SectorsView {
 
 	/** Two classes: utilization (0..1) of each station as the share of class 1 in the population goes from 0 to 1. */
 	static javafx.scene.Node utilization(java.util.ArrayList<jaba.DPoint>[] util, String[] stations, String className) {
-		double w = 520, h = 300, left = 50, bottom = 40, top = 15, right = 140;
+		return utilization(util, stations, className, 520, 300);
+	}
+
+	static javafx.scene.Node utilization(java.util.ArrayList<jaba.DPoint>[] util, String[] stations, String className, double w, double h) {
+		double left = 50, bottom = 40, top = 15, right = 140;
 		Canvas c = new Canvas(w, h);
 		c.setId("utilization");
 		GraphicsContext g = c.getGraphicsContext2D();

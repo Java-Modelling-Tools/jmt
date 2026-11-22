@@ -46,15 +46,19 @@ final class HullView {
 
 	/** @param move called with (station index, {x, y}) when the user drags a station to new demands */
 	static Node hull2D(JabaModel m, BiConsumer<Integer, double[]> move) {
+		return hull2D(m, move, 760, 420);
+	}
+
+	static Node hull2D(JabaModel m, BiConsumer<Integer, double[]> move, double w, double h) {
 		JabaResults r = m.getResults();
 		CheckBox onlyBottlenecks = new CheckBox("Show only the potential bottleneck stations");
 		onlyBottlenecks.setId("only-bottlenecks");
-		Canvas canvas = new Canvas(760, 420);
+		Canvas canvas = new Canvas(w, h);
 		canvas.setId("hull2d");
 		boolean[] hidden = new boolean[r.getPoints().size()];
-		Hull2D h = new Hull2D(canvas, m, r, hidden, onlyBottlenecks, move);
-		onlyBottlenecks.setOnAction(e -> h.draw());
-		h.draw();
+		Hull2D view = new Hull2D(canvas, m, r, hidden, onlyBottlenecks, move);
+		onlyBottlenecks.setOnAction(e -> view.draw());
+		view.draw();
 		Label help = new Label("Drag a station to change its demands and solve again. Drag a box on empty space (left button) to hide the labels "
 				+ "inside it, with the right button to show them again.");
 		help.setWrapText(true);
@@ -62,7 +66,7 @@ final class HullView {
 	}
 
 	private static final class Hull2D {
-		static final double LEFT = 60, BOTTOM = 30, RIGHT = 150, TOP = 20;
+		static final double LEFT = 60, BOTTOM = 30, RIGHT = 200, TOP = 20;
 		final Canvas c;
 		final JabaModel m;
 		final JabaResults r;
@@ -213,8 +217,9 @@ final class HullView {
 			g.strokeLine(X(0), Y(0), X(xMax) + 10, Y(0));
 			g.strokeLine(X(0), Y(0), X(0), Y(yMax) - 10);
 			g.setFill(Color.BLACK);
-			for (int i = 0; i <= 10; i++) {
-				g.fillText(String.format("%.2f", i * xMax / 10), X(i * xMax / 10) - 12, Y(0) + 15);
+			int ticks = Math.max(2, Math.min(10, (int) ((c.getWidth() - LEFT - RIGHT) / 60)));
+			for (int i = 0; i <= ticks; i++) {
+				g.fillText(String.format("%.2f", i * xMax / ticks), X(i * xMax / ticks) - 12, Y(0) + 15);
 			}
 			for (int i = 1; i <= 5; i++) {
 				g.fillText(String.format("%.2f", i * yMax / 5), 8, Y(i * yMax / 5) + 4);
@@ -254,6 +259,10 @@ final class HullView {
 	// ---- three classes
 
 	static Node hull3D(JabaModel m) {
+		return hull3D(m, 520, 420);
+	}
+
+	static Node hull3D(JabaModel m, double w, double h) {
 		JabaResults r = m.getResults();
 		List<HullFace> faces = r.getFaces();
 		Map<HullVertex, Integer> index = new LinkedHashMap<>();
@@ -274,7 +283,7 @@ final class HullView {
 		lo[1] = Math.min(lo[1], 0);
 		lo[2] = Math.min(lo[2], 0);
 		double span = Math.max(1e-9, Math.max(hi[0] - lo[0], Math.max(hi[1] - lo[1], hi[2] - lo[2])));
-		double size = 300, k = size / span;
+		double size = Math.min(w, h) * 0.7, k = size / span;
 		double[] mid = { (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2 };
 
 		Group solid = new Group();
@@ -326,18 +335,19 @@ final class HullView {
 		world.getTransforms().addAll(rx, ry);
 		double[] zoom = { 1 };
 		Group root = new Group(world);
-		SubScene sub = new SubScene(root, 520, 420, true, SceneAntialiasing.BALANCED);
+		SubScene sub = new SubScene(root, w, h, true, SceneAntialiasing.BALANCED);
 		sub.setId("hull3d");
 		sub.setFill(Color.WHITE);
 		PerspectiveCamera cam = new PerspectiveCamera(true);
 		cam.setNearClip(1);
 		cam.setFarClip(5000);
 		// 784 = half the height over tan(15 degrees): the plane z=0 is drawn at scale 1
-		cam.setTranslateX(260);
-		cam.setTranslateY(210);
-		cam.setTranslateZ(-784);
-		world.setTranslateX(260);
-		world.setTranslateY(210);
+		double dist = (h / 2) / Math.tan(Math.toRadians(15));
+		cam.setTranslateX(w / 2);
+		cam.setTranslateY(h / 2);
+		cam.setTranslateZ(-dist);
+		world.setTranslateX(w / 2);
+		world.setTranslateY(h / 2);
 		sub.setCamera(cam);
 		Pane labels = new Pane();
 		labels.setMouseTransparent(true);
@@ -349,10 +359,10 @@ final class HullView {
 			labels.getChildren().add(l);
 		}
 		Pane stack = new Pane(sub, labels);
-		stack.setMinSize(520, 420);
-		stack.setPrefSize(520, 420);
-		stack.setMaxSize(520, 420);
-		labels.setPrefSize(520, 420);
+		stack.setMinSize(w, h);
+		stack.setPrefSize(w, h);
+		stack.setMaxSize(w, h);
+		labels.setPrefSize(w, h);
 		CheckBox showLabels = new CheckBox("View labels");
 		showLabels.setSelected(true);
 		CheckBox onlyBottlenecks = new CheckBox("Show only bottlenecks");
@@ -379,7 +389,7 @@ final class HullView {
 			for (Map.Entry<Label, Sphere> e : tags.entrySet()) {
 				javafx.geometry.Point3D sc = e.getValue().localToScene(javafx.geometry.Point3D.ZERO);
 				double d = -cam.getTranslateZ(), f = d / (d + sc.getZ());
-				javafx.geometry.Point2D p = new javafx.geometry.Point2D(260 + (sc.getX() - 260) * f, 210 + (sc.getY() - 210) * f);
+				javafx.geometry.Point2D p = new javafx.geometry.Point2D(w / 2 + (sc.getX() - w / 2) * f, h / 2 + (sc.getY() - h / 2) * f);
 				e.getKey().setVisible(showLabels.isSelected() && e.getValue().isVisible() && p != null);
 				if (p != null) {
 					e.getKey().setLayoutX(p.getX() + 6);
@@ -401,7 +411,7 @@ final class HullView {
 		});
 		sub.setOnScroll(e -> {
 			zoom[0] = Math.max(0.3, Math.min(4, zoom[0] * (e.getDeltaY() > 0 ? 1.1 : 0.9)));
-			cam.setTranslateZ(-784 / zoom[0]);
+			cam.setTranslateZ(-dist / zoom[0]);
 			refresh.run();
 		});
 		mode.setOnAction(e -> refresh.run());

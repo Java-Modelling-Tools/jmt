@@ -31,6 +31,8 @@ import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.control.Spinner;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.FileChooser;
@@ -39,14 +41,21 @@ import javafx.stage.Stage;
 import jaba.JabaModel;
 import jaba.JabaResults;
 
-/** JavaFX JABA: edit the service demands of a closed network with two or three classes and compute its saturation sectors. */
+/** JavaFX JABA, laid out like the Swing wizard: menus, toolbar, a tab per step and Back / Next / Solve / Exit buttons. */
 public final class JabaWindow {
+
+	static final String[] TAB_TITLES = { "Classes", "Stations", "Service Demands", "Comment", "Saturation Sectors - Graph", "Convex Hull - Graph",
+			"Utilization - Graph", "All in one", "Saturation Sectors - Text" };
+	private static final String HINT = "Right-click on the graph to export or zoom it.";
 
 	private final Stage stage;
 	private final BorderPane root = new BorderPane();
 	private final TabPane tabs = new TabPane();
+	private final Button back = new Button("< Back"), next = new Button("Next >"), solveButton = new Button("Solve"), exit = new Button("Exit");
 	private JabaSession session;
 	private boolean solving;
+	/** Service times and visits are entered instead of service demands. */
+	private boolean timesAndVisits;
 
 	public static Stage show() {
 		return new JabaWindow(JabaSession.create()).stage;
@@ -55,10 +64,29 @@ public final class JabaWindow {
 	JabaWindow(JabaSession session) {
 		this.session = session;
 		stage = new Stage();
-		stage.setScene(new Scene(root, 900, 600));
-		root.setTop(menuBar());
-		root.setCenter(tabs);
+		stage.setScene(new Scene(root, 1100, 720));
 		tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+		tabs.setSide(javafx.geometry.Side.TOP);
+		VBox top = new VBox(menuBar(), toolBar());
+		root.setTop(top);
+		root.setCenter(tabs);
+		solveButton.setId("solve");
+		back.setId("back");
+		next.setId("next");
+		exit.setId("exit");
+		solveButton.setOnAction(e -> solve());
+		back.setOnAction(e -> tabs.getSelectionModel().selectPrevious());
+		next.setOnAction(e -> tabs.getSelectionModel().selectNext());
+		exit.setOnAction(e -> {
+			if (confirmDiscard()) {
+				stage.close();
+			}
+		});
+		HBox buttons = new HBox(8, back, next, solveButton, exit);
+		buttons.setAlignment(javafx.geometry.Pos.CENTER);
+		buttons.setPadding(new Insets(6));
+		root.setBottom(buttons);
+		tabs.getSelectionModel().selectedIndexProperty().addListener((o, a, b) -> updateNav());
 		rebuild();
 		stage.setOnCloseRequest(e -> {
 			if (!confirmDiscard()) {
@@ -72,41 +100,140 @@ public final class JabaWindow {
 		return session.model();
 	}
 
+	private boolean solved() {
+		JabaModel m = m();
+		return m.hasResults() && m.areResultsOK() && m.getResults() != null && m.getResults().getSaturationSectors() != null
+				&& !m.getResults().getSaturationSectors().isEmpty();
+	}
+
+	private void updateNav() {
+		int i = tabs.getSelectionModel().getSelectedIndex();
+		back.setDisable(i <= 0);
+		next.setDisable(i >= tabs.getTabs().size() - 1);
+	}
+
+	/** A tab whose content is built when it is first shown, so results that are not looked at cost nothing. */
+	private Tab lazy(String title, java.util.function.Supplier<javafx.scene.Node> content) {
+		Tab t = new Tab(title);
+		t.setId("tab-" + title.toLowerCase().replace(" - ", "-").replace(' ', '-'));
+		Runnable fill = () -> {
+			if (t.getContent() == null) {
+				t.setContent(content.get());
+			}
+		};
+		t.setUserData(fill);
+		t.selectedProperty().addListener((o, a, sel) -> {
+			if (sel) {
+				fill.run();
+			}
+		});
+		return t;
+	}
+
 	private void rebuild() {
 		int selected = Math.max(0, tabs.getSelectionModel().getSelectedIndex());
-		tabs.getTabs().setAll(tab("Description", description()), tab("Classes", classes()), tab("Stations", stations()),
-				tab("Service times", matrix("Service time", (s, c) -> m().getServiceTimes()[s][c][0], this::setServiceTime)),
-				tab("Visits", matrix("Visits", (s, c) -> m().getVisits()[s][c], this::setVisit)), tab("Solution", new javafx.scene.control.ScrollPane(solution())));
-		tabs.getSelectionModel().select(Math.min(selected, tabs.getTabs().size() - 1));
+		List<Tab> list = new ArrayList<>();
+		list.add(lazy("Classes", this::classes));
+		list.add(lazy("Stations", this::stations));
+		if (timesAndVisits) {
+			list.add(lazy("Service Times", () -> inputTab("Service Times", DESC_TIMES, "Service Demands", true,
+					matrix("Service time", (s, c) -> m().getServiceTimes()[s][c][0], this::setServiceTime))));
+			list.add(lazy("Visits", () -> inputTab("Visits", DESC_VISITS, "Service Demands", true,
+					matrix("Visits", (s, c) -> m().getVisits()[s][c], this::setVisit))));
+		} else {
+			list.add(lazy("Service Demands", () -> inputTab("Service Demands", DESC_DEMANDS, "Service Times and Visits", false,
+					matrix("Service demand", (s, c) -> m().getServiceTimes()[s][c][0] * m().getVisits()[s][c], this::setDemand))));
+		}
+		list.add(lazy("Comment", this::description));
+		list.add(lazy("Saturation Sectors - Graph", this::sectorsTab));
+		list.add(lazy("Convex Hull - Graph", this::hullTab));
+		list.add(lazy("Utilization - Graph", this::utilizationTab));
+		list.add(lazy("All in one", this::allInOne));
+		list.add(lazy("Saturation Sectors - Text", this::textTab));
+		tabs.getTabs().setAll(list);
+		show(Math.min(selected, list.size() - 1));
+		updateNav();
 		updateTitle();
 	}
 
-	private static Tab tab(String title, javafx.scene.Node content) {
-		Tab t = new Tab(title, content);
-		t.setId("tab-" + title.toLowerCase().replace(' ', '-'));
-		return t;
+	/** Selects a tab and makes sure its content exists (a tab that was already selected is not announced again). */
+	private void show(int index) {
+		tabs.getSelectionModel().select(index);
+		Tab t = tabs.getTabs().get(index);
+		if (t.getUserData() instanceof Runnable fill) {
+			fill.run();
+		}
 	}
 
 	private void updateTitle() {
 		String name = session.file() == null ? "untitled" : session.file().getName();
-		stage.setTitle("JABA (JavaFX preview) - " + name + (session.isDirty() ? " *" : ""));
+		stage.setTitle("JABA - " + name + (session.isDirty() ? " *" : ""));
 	}
 
-	private javafx.scene.Node description() {
-		TextArea area = new TextArea(m().getDescription());
-		area.setId("description");
-		area.textProperty().addListener((o, a, b) -> {
-			m().setDescription(b);
-			updateTitle();
-		});
-		return area;
+	private static final String DESC_DEMANDS = "Input service demands of each station for each class. If you wish to input service times and visits instead of "
+			+ "service demands, press \"Service Times and Visits\".";
+	private static final String DESC_TIMES = "Input service times of each station for each class.";
+	private static final String DESC_VISITS = "Average number of visits to each station for each class.";
+
+	// ---- menus and toolbar
+
+	private MenuBar menuBar() {
+		Menu file = new Menu("File");
+		file.getItems().addAll(item("New", KeyCode.N, () -> {
+			if (confirmDiscard()) {
+				session = JabaSession.create();
+				rebuild();
+			}
+		}), item("Open...", KeyCode.O, this::open), item("Save", KeyCode.S, this::save), item("Save As...", null, this::saveAs),
+				new javafx.scene.control.SeparatorMenuItem(), item("Export results...", null, this::exportResults), new javafx.scene.control.SeparatorMenuItem(),
+				item("Exit", KeyCode.W, () -> {
+					if (confirmDiscard()) {
+						stage.close();
+					}
+				}));
+		Menu action = new Menu("Action");
+		action.getItems().addAll(item("Solve", KeyCode.R, this::solve), item("Randomize", null, () -> edit(() -> m().randomizeModelData())));
+		Menu help = new Menu("Help");
+		help.getItems().add(item("About JABA", null, () -> new Alert(Alert.AlertType.INFORMATION,
+				"JABA finds the bottlenecks of a closed network with two or three customer classes: the saturation sectors, the convex hull of the "
+						+ "service demands and the utilization of each station.").showAndWait()));
+		return new MenuBar(file, action, help);
 	}
 
-	// ---- tables
+	private javafx.scene.Node toolBar() {
+		javafx.scene.control.ToolBar bar = new javafx.scene.control.ToolBar(icon("New", "New model", () -> {
+			if (confirmDiscard()) {
+				session = JabaSession.create();
+				rebuild();
+			}
+		}), icon("Open", "Open model", this::open), icon("Save", "Save model", this::save), new javafx.scene.control.Separator(),
+				icon("Sim", "Solve the model", this::solve), icon("Dice", "Randomize service demands", () -> edit(() -> m().randomizeModelData())),
+				new javafx.scene.control.Separator(), icon("Help", "About JABA", () -> new Alert(Alert.AlertType.INFORMATION,
+						"JABA finds the bottlenecks of a closed network with two or three customer classes.").showAndWait()));
+		return bar;
+	}
+
+	private static Button icon(String name, String tip, Runnable r) {
+		Button b = new Button();
+		var url = JabaWindow.class.getResource("/common/" + name + ".png");
+		if (url != null) {
+			javafx.scene.image.ImageView v = new javafx.scene.image.ImageView(new javafx.scene.image.Image(url.toExternalForm(), 32, 32, true, true));
+			b.setGraphic(v);
+		} else {
+			b.setText(name);
+		}
+		b.setTooltip(new javafx.scene.control.Tooltip(tip));
+		b.setId("tool-" + name.toLowerCase());
+		b.setOnAction(e -> r.run());
+		return b;
+	}
+
+	// ---- input tabs
 
 	private static TableColumn<Integer, String> column(String title, double width, java.util.function.Function<Integer, String> value) {
 		TableColumn<Integer, String> c = new TableColumn<>(title);
 		c.setPrefWidth(width);
+		c.setSortable(false);
 		c.setCellValueFactory(cell -> new SimpleStringProperty(value.apply(cell.getValue())));
 		return c;
 	}
@@ -114,6 +241,7 @@ public final class JabaWindow {
 	private static TableView<Integer> rows(int n) {
 		TableView<Integer> t = new TableView<>();
 		t.setEditable(true);
+		t.getStyleClass().add("jaba-table");
 		for (int i = 0; i < n; i++) {
 			t.getItems().add(i);
 		}
@@ -137,6 +265,60 @@ public final class JabaWindow {
 		rebuild();
 	}
 
+	private static Label heading(String title, String text) {
+		Label l = new Label(title);
+		l.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
+		return l;
+	}
+
+	private static Label text(String s) {
+		Label l = new Label(s);
+		l.setWrapText(true);
+		return l;
+	}
+
+	/** The row-number column of the Swing tables. */
+	private static TableColumn<Integer, String> numberColumn() {
+		TableColumn<Integer, String> c = column("*", 36, i -> String.valueOf(i + 1));
+		c.setStyle("-fx-alignment: CENTER;");
+		return c;
+	}
+
+	/** The column with the delete button of each row. */
+	private TableColumn<Integer, Void> deleteColumn(java.util.function.IntConsumer delete, boolean allowed) {
+		TableColumn<Integer, Void> c = new TableColumn<>("");
+		c.setPrefWidth(36);
+		c.setSortable(false);
+		c.setCellFactory(col -> new javafx.scene.control.TableCell<>() {
+			private final Button b = new Button("\u2715");
+			{
+				b.setDisable(!allowed);
+				b.setOnAction(e -> delete.accept(getIndex()));
+			}
+
+			@Override
+			protected void updateItem(Void v, boolean empty) {
+				super.updateItem(v, empty);
+				setGraphic(empty ? null : b);
+			}
+		});
+		return c;
+	}
+
+	private javafx.scene.Node numberRow(String label, int min, int max, int value, java.util.function.IntConsumer resize) {
+		Spinner<Integer> sp = new Spinner<>(min, max, value);
+		sp.setPrefWidth(70);
+		sp.setId("number");
+		sp.valueProperty().addListener((o, a, b) -> {
+			if (!b.equals(a)) {
+				resize.accept(b);
+			}
+		});
+		HBox h = new HBox(6, new Label(label), sp);
+		h.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
+		return h;
+	}
+
 	private javafx.scene.Node classes() {
 		JabaModel m = m();
 		TableView<Integer> t = rows(m.getClasses());
@@ -148,8 +330,16 @@ public final class JabaWindow {
 			names[e.getRowValue()] = e.getNewValue().trim();
 			m.setClassNames(names);
 		}));
+		TableColumn<Integer, String> type = column("Type (Closed)", 110, i -> "closed");
+		t.getColumns().add(numberColumn());
 		t.getColumns().add(name);
-		Button add = button("add-class", "Add class (max 3)", () -> {
+		t.getColumns().add(type);
+		t.getColumns().add(deleteColumn(i -> {
+			if (m.getClasses() > 2) {
+				edit(() -> m.deleteClass(i));
+			}
+		}, m.getClasses() > 2));
+		Runnable add = () -> {
 			if (m.getClasses() < 3) {
 				edit(() -> {
 					m.resize(m.getStations(), m.getClasses() + 1);
@@ -158,14 +348,27 @@ public final class JabaWindow {
 					m.setClassNames(names);
 				});
 			}
-		});
-		Button remove = button("remove-class", "Remove selected (min 2)", () -> {
-			Integer i = t.getSelectionModel().getSelectedItem();
-			if (i != null && m.getClasses() > 2) {
-				edit(() -> m.deleteClass(i));
+		};
+		Button newClass = button("add-class", "New Class", add);
+		newClass.setDisable(m.getClasses() >= 3);
+		VBox box = new VBox(10, numberRow("Number (Max=3):", 2, 3, m.getClasses(), n -> {
+			while (m.getClasses() < n) {
+				add.run();
 			}
-		});
-		return new VBox(6, new Label("JABA works on two or three customer classes."), t, new HBox(6, add, remove));
+			while (m.getClasses() > n) {
+				edit(() -> m.deleteClass(m.getClasses() - 1));
+			}
+		}), heading("Classes characteristics", ""), text("Number, customized name and type of classes. JABA works on closed networks with two or three "
+				+ "customer classes. You can add classes one by one or define the total number at once."), alignRight(newClass), t);
+		box.setPadding(new Insets(10));
+		VBox.setVgrow(t, javafx.scene.layout.Priority.ALWAYS);
+		return box;
+	}
+
+	private static javafx.scene.Node alignRight(javafx.scene.Node n) {
+		HBox h = new HBox(n);
+		h.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
+		return h;
 	}
 
 	private javafx.scene.Node stations() {
@@ -179,20 +382,65 @@ public final class JabaWindow {
 			names[e.getRowValue()] = e.getNewValue().trim();
 			m.setStationNames(names);
 		}));
+		t.getColumns().add(numberColumn());
 		t.getColumns().add(name);
-		Button add = button("add-station", "Add station", () -> edit(() -> {
+		t.getColumns().add(column("Type", 160, i -> "Load Independent"));
+		t.getColumns().add(deleteColumn(i -> {
+			if (m.getStations() > 1) {
+				edit(() -> m.deleteStation(i));
+			}
+		}, m.getStations() > 1));
+		Runnable add = () -> edit(() -> {
 			m.resize(m.getStations() + 1, m.getClasses());
 			String[] names = m.getStationNames().clone();
 			names[names.length - 1] = "Station" + names.length;
 			m.setStationNames(names);
-		}));
-		Button remove = button("remove-station", "Remove selected", () -> {
-			Integer i = t.getSelectionModel().getSelectedItem();
-			if (i != null && m.getStations() > 1) {
-				edit(() -> m.deleteStation(i));
-			}
 		});
-		return new VBox(6, t, new HBox(6, add, remove));
+		VBox box = new VBox(10, numberRow("Number:", 1, 100, m.getStations(), n -> {
+			while (m.getStations() < n) {
+				add.run();
+			}
+			while (m.getStations() > n) {
+				edit(() -> m.deleteStation(m.getStations() - 1));
+			}
+		}), heading("Stations characteristics", ""), text("Number, customized name and type of stations. You can add stations one by one or define "
+				+ "the total number at once."), alignRight(button("add-station", "New Station", add)), t);
+		box.setPadding(new Insets(10));
+		VBox.setVgrow(t, javafx.scene.layout.Priority.ALWAYS);
+		return box;
+	}
+
+	/** The Swing layout of the demand tabs: a description column with a switch button, and the table. */
+	private javafx.scene.Node inputTab(String title, String description, String switchLabel, boolean toDemands, javafx.scene.Node table) {
+		Label d = text(description);
+		d.setPrefWidth(250);
+		Button sw = button("switch-input", switchLabel, () -> {
+			timesAndVisits = !toDemands;
+			rebuild();
+		});
+		VBox left = new VBox(8, heading(title, ""), d);
+		BorderPane side = new BorderPane();
+		side.setTop(left);
+		side.setBottom(sw);
+		side.setPadding(new Insets(10));
+		side.setPrefWidth(280);
+		BorderPane p = new BorderPane(table);
+		p.setLeft(side);
+		BorderPane.setMargin(table, new Insets(10));
+		return p;
+	}
+
+	private javafx.scene.Node description() {
+		TextArea area = new TextArea(m().getDescription());
+		area.setId("description");
+		area.textProperty().addListener((o, a, b) -> {
+			m().setDescription(b);
+			updateTitle();
+		});
+		VBox box = new VBox(8, heading("Comment", ""), text("Input an optional short comment."), area);
+		box.setPadding(new Insets(10));
+		VBox.setVgrow(area, javafx.scene.layout.Priority.ALWAYS);
+		return box;
 	}
 
 	private void setServiceTime(int[] sc, double v) {
@@ -225,6 +473,17 @@ public final class JabaWindow {
 		solve();
 	}
 
+	/** Sets a service demand the way the Swing panel does: one visit and the demand as service time. */
+	private void setDemand(int[] sc, double v) {
+		setServiceTime(sc, v);
+		double[][] vs = m().getVisits().clone();
+		for (int i = 0; i < vs.length; i++) {
+			vs[i] = vs[i].clone();
+		}
+		vs[sc[0]][sc[1]] = 1;
+		m().setVisits(vs);
+	}
+
 	private void setVisit(int[] sc, double v) {
 		double[][] vs = m().getVisits().clone();
 		for (int i = 0; i < vs.length; i++) {
@@ -247,25 +506,26 @@ public final class JabaWindow {
 	}
 
 	private static String format(double v) {
-		return Double.isNaN(v) || Double.isInfinite(v) ? "-" : String.format("%.6g", v);
+		return Double.isNaN(v) || Double.isInfinite(v) ? "-" : String.format("%.3f", v);
 	}
 
 	private javafx.scene.Node matrix(String title, BiFunction<Integer, Integer, Double> get, BiConsumer<int[], Double> setter) {
 		JabaModel m = m();
 		TableView<Integer> t = rows(m.getStations());
 		t.setId("grid-" + title.toLowerCase().replace(' ', '-'));
-		t.getColumns().add(column("Station", 160, i -> m.getStationNames()[i]));
+		t.getColumns().add(column("*", 160, i -> m.getStationNames()[i]));
 		for (int c = 0; c < m.getClasses(); c++) {
 			int cc = c;
 			TableColumn<Integer, String> col = column(m.getClassNames()[c], 110, i -> format(get.apply(i, cc)));
+			col.setStyle("-fx-alignment: CENTER;");
 			col.setCellFactory(TextFieldTableCell.forTableColumn());
 			col.setOnEditCommit(e -> edit(() -> setter.accept(new int[] { e.getRowValue(), cc }, nonNegative(e.getNewValue()))));
 			t.getColumns().add(col);
 		}
-		return new VBox(6, new Label(title + " of each class at each station (double-click a cell to edit). The solver uses service time x visits."), t);
+		return t;
 	}
 
-	// ---- solution
+	// ---- results
 
 	/** The solver reports each sector as small HTML; this turns it into plain lines. */
 	static String plain(Object sector) {
@@ -280,40 +540,107 @@ public final class JabaWindow {
 		return b.toString();
 	}
 
-	private javafx.scene.Node solution() {
-		JabaModel m = m();
-		VBox box = new VBox(8, button("solve", "Solve", this::solve));
-		box.setPadding(new Insets(8));
-		if (!m.hasResults() || !m.areResultsOK() || m.getResults() == null) {
-			box.getChildren().add(new Label("No results yet: press Solve."));
-			return box;
+	private javafx.scene.Node notSolved(String what) {
+		Label l = new Label(what + " will be here displayed once you solve the model.");
+		l.setId("not-solved");
+		StackPane p = new StackPane(l);
+		StackPane.setAlignment(l, javafx.geometry.Pos.TOP_CENTER);
+		p.setStyle("-fx-background-color: white; -fx-border-color: lightgray;");
+		p.setPadding(new Insets(8));
+		BorderPane bp = new BorderPane(p);
+		bp.setPadding(new Insets(10));
+		return bp;
+	}
+
+	private static javafx.scene.Node framed(javafx.scene.Node chart, String hint) {
+		VBox box = new VBox(6, new javafx.scene.control.ScrollPane(center(chart)), text(hint));
+		box.setPadding(new Insets(10));
+		VBox.setVgrow(box.getChildren().get(0), javafx.scene.layout.Priority.ALWAYS);
+		((javafx.scene.control.ScrollPane) box.getChildren().get(0)).setFitToWidth(true);
+		return box;
+	}
+
+	private static javafx.scene.Node center(javafx.scene.Node n) {
+		HBox h = new HBox(n);
+		h.setAlignment(javafx.geometry.Pos.TOP_CENTER);
+		h.setStyle("-fx-background-color: white;");
+		return h;
+	}
+
+	private javafx.scene.Node sectorsTab() {
+		if (!solved()) {
+			return notSolved("Saturation Sectors");
 		}
+		JabaModel m = m();
+		java.util.Vector<Object> sec = m.getResults().getSaturationSectors();
+		return framed(SectorsView.is2D(sec) ? SectorsView.sectors2D(sec, m.getClassNames(), 760, 540) : SectorsView.sectors3D(sec, m.getClassNames(), 440), HINT);
+	}
+
+	private javafx.scene.Node hullTab() {
+		if (!solved()) {
+			return notSolved("Convex Hull");
+		}
+		JabaModel m = m();
 		JabaResults r = m.getResults();
-		TextArea text = new TextArea(sectorsText(r));
+		if (m.getClasses() == 2 && r.getAllConvex() != null) {
+			return framed(HullView.hull2D(m, this::moveStation, 820, 520), HINT);
+		}
+		if (m.getClasses() == 3 && r.getFaces() != null && !r.getFaces().isEmpty()) {
+			return framed(HullView.hull3D(m, 640, 520), HINT);
+		}
+		return notSolved("Convex Hull");
+	}
+
+	private javafx.scene.Node utilizationTab() {
+		if (!solved()) {
+			return notSolved("Utilization");
+		}
+		JabaModel m = m();
+		if (m.getClasses() != 2 || m.getResults().getUtilization() == null) {
+			return notSolved("Utilization (available for two classes)");
+		}
+		return framed(SectorsView.utilization(m.getResults().getUtilization(), m.getStationNames(), m.getClassNames()[0], 820, 520), HINT);
+	}
+
+	private javafx.scene.Node allInOne() {
+		if (!solved()) {
+			return notSolved("Graphs");
+		}
+		JabaModel m = m();
+		JabaResults r = m.getResults();
+		java.util.Vector<Object> sec = r.getSaturationSectors();
+		javafx.scene.layout.GridPane g = new javafx.scene.layout.GridPane();
+		g.setHgap(8);
+		g.setVgap(8);
+		g.setPadding(new Insets(10));
+		if (m.getClasses() == 2) {
+			g.add(SectorsView.sectors2D(sec, m.getClassNames(), 520, 340), 0, 0);
+			if (r.getAllConvex() != null) {
+				g.add(HullView.hull2D(m, this::moveStation, 560, 340), 1, 0);
+			}
+			if (r.getUtilization() != null) {
+				g.add(SectorsView.utilization(r.getUtilization(), m.getStationNames(), m.getClassNames()[0], 520, 300), 0, 1);
+			}
+		} else {
+			g.add(SectorsView.sectors3D(sec, m.getClassNames(), 300), 0, 0);
+			if (r.getFaces() != null && !r.getFaces().isEmpty()) {
+				g.add(HullView.hull3D(m, 520, 420), 1, 0);
+			}
+		}
+		javafx.scene.control.ScrollPane sp = new javafx.scene.control.ScrollPane(g);
+		return sp;
+	}
+
+	private javafx.scene.Node textTab() {
+		if (!solved()) {
+			return notSolved("Saturation Sectors");
+		}
+		TextArea text = new TextArea(sectorsText(m().getResults()));
 		text.setId("sectors");
 		text.setEditable(false);
-		text.setPrefRowCount(12);
-		box.getChildren().addAll(new Label("Saturation sectors: the mixes of customers (fractions of the population per class) that saturate each station"), text);
-		java.util.Vector<Object> sec = r.getSaturationSectors();
-		if (sec != null && !sec.isEmpty() && (m.getClasses() == 2 || m.getClasses() == 3)) {
-			boolean two = SectorsView.is2D(sec);
-			box.getChildren().addAll(new Label(two ? "Saturation sectors (two classes)" : "Saturation sectors (three classes: each point is a mix of the classes)"),
-					two ? SectorsView.sectors2D(sec, m.getClassNames()) : SectorsView.sectors3D(sec, m.getClassNames()));
-		}
-		if (m.getClasses() == 2 && r.getUtilization() != null) {
-			box.getChildren().addAll(new Label("Utilization of each station as the population mix changes"),
-					SectorsView.utilization(r.getUtilization(), m.getStationNames(), m.getClassNames()[0]));
-		}
-		if (m.getClasses() == 2 && r.getConvex() != null && r.getAllConvex() != null) {
-			box.getChildren().addAll(new Label("Convex hull of the service demands"), HullView.hull2D(m, this::moveStation));
-		} else if (m.getClasses() == 3 && r.getFaces() != null && !r.getFaces().isEmpty()) {
-			box.getChildren().addAll(new Label("Convex hull of the service demands"), HullView.hull3D(m));
-		}
-		if (m.getClasses() == 2 && r.getConvex() != null) {
-			box.getChildren().addAll(new Label("Service demands of the stations (x: " + m.getClassNames()[0] + ", y: " + m.getClassNames()[1]
-					+ ") and their convex hull (red)"), ChartMenu.wrap(plot(m, r)));
-		}
-		return box;
+		BorderPane bp = new BorderPane(text);
+		bp.setPadding(new Insets(10));
+		return bp;
 	}
 
 	private static Canvas plot(JabaModel m, JabaResults r) {
@@ -377,7 +704,9 @@ public final class JabaWindow {
 					a.showAndWait();
 				}
 				rebuild();
-				tabs.getSelectionModel().select(tabs.getTabs().size() - 1);
+				if (solved()) {
+					show(4);
+				}
 			});
 		}, "jaba-fx-solver");
 		t.setDaemon(true);
@@ -385,25 +714,6 @@ public final class JabaWindow {
 	}
 
 	// ---- files
-
-	private MenuBar menuBar() {
-		Menu file = new Menu("File");
-		file.getItems().addAll(item("New", KeyCode.N, () -> {
-			if (confirmDiscard()) {
-				session = JabaSession.create();
-				rebuild();
-			}
-		}), item("Open...", KeyCode.O, this::open), item("Save", KeyCode.S, this::save), item("Save As...", null, this::saveAs),
-				item("Close", KeyCode.W, () -> {
-					if (confirmDiscard()) {
-						stage.close();
-					}
-				}));
-		Menu model = new Menu("Model");
-		model.getItems().addAll(item("Solve", KeyCode.R, this::solve), item("Randomize", null, () -> edit(() -> m().randomizeModelData())),
-				item("Export results...", null, this::exportResults));
-		return new MenuBar(file, model);
-	}
 
 	private static MenuItem item(String text, KeyCode key, Runnable r) {
 		MenuItem mi = new MenuItem(text);

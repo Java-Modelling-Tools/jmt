@@ -31,20 +31,24 @@ class JabaWindowTest {
 
 	@Test
 	void solveShowsTheSectorsAndThePlot(FxRobot r) throws Exception {
-		assertEquals(List.of("Description", "Classes", "Stations", "Service times", "Visits", "Solution"), window.tabTitles());
+		assertEquals(List.of("Classes", "Stations", "Service Demands", "Comment", "Saturation Sectors - Graph", "Convex Hull - Graph", "Utilization - Graph", "All in one", "Saturation Sectors - Text"), window.tabTitles());
 		r.clickOn("#tab-stations");
 		assertEquals(3, r.lookup("#stations").queryAs(TableView.class).getItems().size());
-		r.clickOn("#tab-solution");
 		r.clickOn("#solve");
 		for (int i = 0; i < 100 && !session.model().hasResults(); i++) {
 			Thread.sleep(100);
 		}
 		WaitForAsyncUtils.waitForFxEvents();
-		assertTrue(r.lookup("#sectors").queryAs(TextArea.class).getText().contains("Server1 Server3"));
-		assertTrue(r.lookup("#plot").tryQuery().isPresent(), "two-class models get a plot");
 		assertTrue(r.lookup("#sectors2d").tryQuery().isPresent(), "two-class models get the sector chart");
-		assertTrue(r.lookup("#utilization").tryQuery().isPresent(), "and the utilization chart");
+		r.clickOn("#tab-convex-hull-graph");
 		assertTrue(r.lookup("#hull2d").tryQuery().isPresent(), "and the convex hull");
+		r.clickOn("#tab-utilization-graph");
+		assertTrue(r.lookup("#utilization").tryQuery().isPresent(), "and the utilization chart");
+		r.clickOn("#tab-saturation-sectors-text");
+		assertTrue(r.lookup("#sectors").queryAs(TextArea.class).getText().contains("Server1 Server3"));
+		r.clickOn("#tab-all-in-one");
+		assertTrue(r.lookup("#sectors2d").tryQuery().isPresent());
+		r.clickOn("#tab-saturation-sectors-graph");
 		File png = File.createTempFile("jaba-chart", ".png");
 		png.deleteOnExit();
 		javafx.application.Platform.runLater(() -> {
@@ -69,8 +73,8 @@ class JabaWindowTest {
 
 	@Test
 	void editingACellByTypingChangesTheModel(FxRobot r) {
-		r.clickOn("#tab-service-times");
-		TableView<?> t = r.lookup("#grid-service-time").queryAs(TableView.class);
+		r.clickOn("#tab-service-demands");
+		TableView<?> t = r.lookup("#grid-service-demand").queryAs(TableView.class);
 		double before = session.model().getServiceTimes()[0][0][0];
 		r.doubleClickOn(r.lookup(".table-row-cell").nth(0).lookup(".table-cell").nth(1).queryAs(javafx.scene.Node.class));
 		r.write("7.5");
@@ -90,17 +94,17 @@ class JabaWindowTest {
 			}
 			window = new JabaWindow(session);
 		});
-		r.clickOn("#tab-solution");
 		r.clickOn("#solve");
 		for (int i = 0; i < 100 && !session.model().hasResults(); i++) {
 			Thread.sleep(100);
 		}
 		WaitForAsyncUtils.waitForFxEvents();
 		assertTrue(r.lookup("#sectors3d").tryQuery().isPresent());
+		r.clickOn("#tab-convex-hull-graph");
 		assertTrue(r.lookup("#hull3d").tryQuery().isPresent(), "three-class models get the 3D hull");
 		WaitForAsyncUtils.waitForFxEvents();
 		var tags = r.lookup(".label").queryAllAs(javafx.scene.control.Label.class).stream().filter(l -> l.getParent() instanceof javafx.scene.layout.Pane && !l.getText().isEmpty() && l.getLayoutX() != 0)
-				.filter(l -> l.getLayoutX() > 20 && l.getLayoutX() < 520 && l.getLayoutY() > 0 && l.getLayoutY() < 420).toList();
+				.filter(l -> l.getLayoutX() > 20 && l.getLayoutX() < 640 && l.getLayoutY() > 0 && l.getLayoutY() < 520).toList();
 		assertTrue(tags.size() >= 3, "the station labels are projected onto the 3D view");
 	}
 }
