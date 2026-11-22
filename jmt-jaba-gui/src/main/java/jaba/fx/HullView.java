@@ -58,7 +58,7 @@ final class HullView {
 		Label help = new Label("Drag a station to change its demands and solve again. Drag a box on empty space (left button) to hide the labels "
 				+ "inside it, with the right button to show them again.");
 		help.setWrapText(true);
-		return new VBox(6, onlyBottlenecks, canvas, help);
+		return new VBox(6, onlyBottlenecks, ChartMenu.wrap(canvas), help);
 	}
 
 	private static final class Hull2D {
@@ -415,6 +415,11 @@ final class HullView {
 		options.setPadding(new Insets(8));
 		options.setPrefWidth(230);
 		((Label) options.getChildren().get(options.getChildren().size() - 1)).setWrapText(true);
+		stack.setOnContextMenuRequested(e -> {
+			javafx.scene.control.MenuItem save = new javafx.scene.control.MenuItem("Save as...");
+			save.setOnAction(a -> ChartMenu.save(stack));
+			new javafx.scene.control.ContextMenu(save).show(stack, e.getScreenX(), e.getScreenY());
+		});
 		return new HBox(8, stack, options);
 	}
 

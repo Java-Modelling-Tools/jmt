@@ -45,6 +45,17 @@ class JabaWindowTest {
 		assertTrue(r.lookup("#sectors2d").tryQuery().isPresent(), "two-class models get the sector chart");
 		assertTrue(r.lookup("#utilization").tryQuery().isPresent(), "and the utilization chart");
 		assertTrue(r.lookup("#hull2d").tryQuery().isPresent(), "and the convex hull");
+		File png = File.createTempFile("jaba-chart", ".png");
+		png.deleteOnExit();
+		javafx.application.Platform.runLater(() -> {
+			try {
+				ChartMenu.write(r.lookup("#sectors2d").query(), png);
+			} catch (Exception e) {
+				throw new RuntimeException(e);
+			}
+		});
+		WaitForAsyncUtils.waitForFxEvents();
+		assertTrue(png.length() > 1000, "the chart can be saved as a png");
 	}
 
 	@Test

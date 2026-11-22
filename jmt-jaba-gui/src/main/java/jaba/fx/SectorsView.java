@@ -24,7 +24,7 @@ final class SectorsView {
 	}
 
 	/** Two classes: x is the share of class 2, y the share of class 1; each sector is a segment. */
-	static Canvas sectors2D(Vector<Object> sectors, String[] names) {
+	static javafx.scene.Node sectors2D(Vector<Object> sectors, String[] names) {
 		double w = 520, h = 360, left = 60, bottom = 40, top = 20, right = 150;
 		double unit = Math.min(w - left - right, h - bottom - top);
 		Canvas c = new Canvas(w, h);
@@ -68,11 +68,28 @@ final class SectorsView {
 			g.strokeLine((ax + bx) / 2 + 3, my, labelX - 4, ty);
 			lastY = ty;
 		}
-		return c;
+		// hovering near the 100% line shows the coordinates, like the Swing tooltip
+		Canvas tip = new Canvas(w, h);
+		tip.setOnMouseMoved(e -> {
+			GraphicsContext t = tip.getGraphicsContext2D();
+			t.clearRect(0, 0, w, h);
+			double gx = (e.getX() - x0) / unit, gy = (y0 - e.getY()) / unit;
+			if (gx >= 0 && gx <= 1.02 && gy >= 0 && gy <= 1.02 && Math.abs(gx + gy - 1) * unit < 16) {
+				String text = String.format("%.3f, %.3f", gx, gy);
+				t.setFill(Color.rgb(255, 255, 200));
+				t.fillRect(e.getX() + 8, e.getY() - 16, text.length() * 6.5, 16);
+				t.setFill(Color.BLACK);
+				t.fillText(text, e.getX() + 10, e.getY() - 4);
+			}
+		});
+		tip.setOnMouseExited(e -> tip.getGraphicsContext2D().clearRect(0, 0, w, h));
+		javafx.scene.layout.StackPane stack = new javafx.scene.layout.StackPane(c, tip);
+		stack.setMaxSize(w, h);
+		return ChartMenu.wrap(stack);
 	}
 
 	/** Three classes: each point of the triangle is a mix of the three classes (percentages sum to 100). */
-	static Canvas sectors3D(Vector<Object> sectors, String[] names) {
+	static javafx.scene.Node sectors3D(Vector<Object> sectors, String[] names) {
 		double r3 = Math.sqrt(3);
 		double height = 330, left = 40, bottom = 40, w = left + r3 * height + 190, h = height + bottom + 40;
 		Canvas c = new Canvas(w, h);
@@ -141,7 +158,7 @@ final class SectorsView {
 		g.fillText(names[0] + " % (bottom-left corner)", ox + 60, oy + 20);
 		g.fillText(names[1] + " % (bottom-right corner)", ox + r3 * height - 60, oy + 20);
 		g.fillText(names[2] + " % (top corner)", ox + r3 / 2 * height, oy - height - 8);
-		return c;
+		return ChartMenu.wrap(c);
 	}
 
 	static boolean is2D(List<?> sectors) {
@@ -149,7 +166,7 @@ final class SectorsView {
 	}
 
 	/** Two classes: utilization (0..1) of each station as the share of class 1 in the population goes from 0 to 1. */
-	static Canvas utilization(java.util.ArrayList<jaba.DPoint>[] util, String[] stations, String className) {
+	static javafx.scene.Node utilization(java.util.ArrayList<jaba.DPoint>[] util, String[] stations, String className) {
 		double w = 520, h = 300, left = 50, bottom = 40, top = 15, right = 140;
 		Canvas c = new Canvas(w, h);
 		c.setId("utilization");
@@ -176,6 +193,6 @@ final class SectorsView {
 			g.setFill(palette[s % palette.length]);
 			g.fillText(stations[s], left + pw + 10, top + 14 * (s + 1));
 		}
-		return c;
+		return ChartMenu.wrap(c);
 	}
 }

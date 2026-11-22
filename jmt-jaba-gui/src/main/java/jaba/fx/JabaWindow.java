@@ -311,7 +311,7 @@ public final class JabaWindow {
 		}
 		if (m.getClasses() == 2 && r.getConvex() != null) {
 			box.getChildren().addAll(new Label("Service demands of the stations (x: " + m.getClassNames()[0] + ", y: " + m.getClassNames()[1]
-					+ ") and their convex hull (red)"), plot(m, r));
+					+ ") and their convex hull (red)"), ChartMenu.wrap(plot(m, r)));
 		}
 		return box;
 	}
