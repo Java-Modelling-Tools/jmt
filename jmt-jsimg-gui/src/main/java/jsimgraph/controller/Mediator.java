@@ -185,6 +185,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 
 	/** Dialogs and title updates of the new/open/save/close actions. */
 	private FileActionsView fileView;
+	private SimulationView simulationView;
 
 	private BezierModificationToolsPanel bezierEditingToolBox;
 	private BezierConnectionHelperBar bezierConnectionHelperBar;
@@ -199,6 +200,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	public Mediator(final JmtJGraph graph, JSIMGraphMain mainWindow) {
 		this.mainWindow = mainWindow;
 		fileView = new SwingFileActionsView(mainWindow, this::showErrorMessage);
+		simulationView = new SwingSimulationView(this::dialogParent);
 		dialogFactory = new DialogFactory(mainWindow);
 		cellFactory = new CellFactory(this);
 		customizableDialogFactory = new CustomizableDialogFactory(mainWindow);
@@ -2015,6 +2017,21 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		return false;
 	}
 
+	/** True when the model has loggers or verbose measures, so a run writes CSV logs. */
+	private boolean hasLoggingOutput() {
+		for (Object measureKey : model.getMeasureKeys()) {
+			if (model.getMeasureLog(measureKey)) {
+				return true;
+			}
+		}
+		return !model.getStationKeysLogger().isEmpty();
+	}
+
+	/** The window a confirm dialog should sit on: the results window when it has focus, else the main window. */
+	private Component dialogParent() {
+		return resultsWindow != null && resultsWindow.isFocused() ? resultsWindow : mainWindow;
+	}
+
 	/**
 	 * Generates the xml to send to simulation engine.
 	 *
@@ -2027,54 +2044,10 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		//if (animationHolder != null ) animationHolder.stop();
 		// If simulation is not in pause state
 		if (!stopSimulation.isEnabled()) {
-			// Asks for confirmation before overwriting previous simulation data
-			if (model.containsSimulationResults()) {
-				// Finds frame to show confirm dialog
-				Component parent = mainWindow;
-				if (resultsWindow != null && resultsWindow.isFocused()) {
-					parent = resultsWindow;
-				}
-
-				int resultValue = JOptionPane.showConfirmDialog(parent, "This operation will overwrite old simulation results. "
-						+ "Continue anyway?", "JMT - Warning", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-				if (resultValue == JOptionPane.NO_OPTION) {
-					return;
-				}
-			}
-			// Asks for confirmation before overwriting previous log files
-			if (Integer.parseInt(model.getLoggingGlbParameter("autoAppend")) == LoggerParameters.LOGGER_AR_ASK) {
-				// Checks if the model has any loggers or verbose measures
-				boolean hasVerboseMeasures = false;
-				Vector<Object> measureKeys = model.getMeasureKeys();
-				for (Object measureKey : measureKeys) {
-					if (model.getMeasureLog(measureKey)) {
-						hasVerboseMeasures = true;
-						break;
-					}
-				}
-				if (!model.getStationKeysLogger().isEmpty() || hasVerboseMeasures) {
-					// Checks if any log files already exist
-					File logDirectory = new File(MacroReplacer.replace(model.getLoggingGlbParameter("path")));
-					File[] logFiles = logDirectory.listFiles(new FilenameFilter() {
-						@Override
-						public boolean accept(File dir, String name) {
-							return name.endsWith(".csv");
-						}
-					});
-					if (logFiles != null && logFiles.length > 0) {
-						// Finds frame to show confirm dialog
-						Component parent = mainWindow;
-						if (resultsWindow != null && resultsWindow.isFocused()) {
-							parent = resultsWindow;
-						}
-
-						int resultValue = JOptionPane.showConfirmDialog(parent, "This operation may modify CSV file(s) in the following path: "
-								+ logDirectory.getAbsolutePath() + ". Continue anyway?", "JMT - Warning", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-						if (resultValue == JOptionPane.NO_OPTION) {
-							return;
-						}
-					}
-				}
+			boolean askAboutLogs = Integer.parseInt(model.getLoggingGlbParameter("autoAppend")) == LoggerParameters.LOGGER_AR_ASK;
+			if (!SimulationPreflight.userAgrees(simulationView, model.containsSimulationResults(), askAboutLogs, this::hasLoggingOutput,
+					() -> new File(MacroReplacer.replace(model.getLoggingGlbParameter("path"))))) {
+				return;
 			}
 			// Corrects eventual problems on preloading for closed classes
 			model.manageJobs();
