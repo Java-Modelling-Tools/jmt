@@ -33,7 +33,7 @@ class JmvaWindowTest {
 
 	@Test
 	void tabsShowTheModelAndSolveFillsTheSolution(FxRobot r) throws Exception {
-		assertEquals(List.of("Description", "Classes", "Stations", "Service times", "Visits", "Solution"), window.tabTitles());
+		assertEquals(List.of("Description", "Classes", "Stations", "Service times", "Service demands", "Visits", "Reference station", "What-if", "Solution", "Graphs"), window.tabTitles());
 		r.clickOn("#tab-classes");
 		assertEquals(2, r.lookup("#classes").queryAs(TableView.class).getItems().size());
 		r.clickOn("#tab-stations");
