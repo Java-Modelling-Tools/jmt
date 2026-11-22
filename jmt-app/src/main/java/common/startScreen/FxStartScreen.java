@@ -52,6 +52,8 @@ public class FxStartScreen extends Application {
 						() -> jmva.fx.JmvaWindow.show()),
 				new Entry("jabaFx", "JABA (JavaFX preview)", "Open the JavaFX JABA: find the bottleneck regions of a closed network",
 						() -> jaba.fx.JabaWindow.show()),
+				new Entry("jmchFx", "JMCH (JavaFX preview)", "Open the JavaFX JMCH: animated scheduling and routing policies, Markov chains",
+						() -> jmt.jmch.fx.JmchWindow.show()),
 				new Entry("onlineDoc", "Online Documentation", "Open the online documentation",
 						() -> BrowserLauncher.openURL("http://jmt.sf.net/Documentation.html")),
 				new Entry("about", "Credits", "About JMT", onSwing(() -> AboutDialogFactory.showJMT(null))),
