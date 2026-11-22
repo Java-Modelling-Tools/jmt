@@ -76,7 +76,7 @@ public final class JabaWindow {
 		int selected = Math.max(0, tabs.getSelectionModel().getSelectedIndex());
 		tabs.getTabs().setAll(tab("Description", description()), tab("Classes", classes()), tab("Stations", stations()),
 				tab("Service times", matrix("Service time", (s, c) -> m().getServiceTimes()[s][c][0], this::setServiceTime)),
-				tab("Visits", matrix("Visits", (s, c) -> m().getVisits()[s][c], this::setVisit)), tab("Solution", solution()));
+				tab("Visits", matrix("Visits", (s, c) -> m().getVisits()[s][c], this::setVisit)), tab("Solution", new javafx.scene.control.ScrollPane(solution())));
 		tabs.getSelectionModel().select(Math.min(selected, tabs.getTabs().size() - 1));
 		updateTitle();
 	}
@@ -277,6 +277,12 @@ public final class JabaWindow {
 		text.setEditable(false);
 		text.setPrefRowCount(12);
 		box.getChildren().addAll(new Label("Saturation sectors: the mixes of customers (fractions of the population per class) that saturate each station"), text);
+		java.util.Vector<Object> sec = r.getSaturationSectors();
+		if (sec != null && !sec.isEmpty() && (m.getClasses() == 2 || m.getClasses() == 3)) {
+			boolean two = SectorsView.is2D(sec);
+			box.getChildren().addAll(new Label(two ? "Saturation sectors (two classes)" : "Saturation sectors (three classes: each point is a mix of the classes)"),
+					two ? SectorsView.sectors2D(sec, m.getClassNames()) : SectorsView.sectors3D(sec, m.getClassNames()));
+		}
 		if (m.getClasses() == 2 && r.getConvex() != null) {
 			box.getChildren().addAll(new Label("Service demands of the stations (x: " + m.getClassNames()[0] + ", y: " + m.getClassNames()[1]
 					+ ") and their convex hull (red)"), plot(m, r));

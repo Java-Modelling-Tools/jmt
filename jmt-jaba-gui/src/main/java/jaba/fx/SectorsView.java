@@ -1,0 +1,150 @@
+package jaba.fx;
+
+import java.util.List;
+import java.util.Vector;
+
+import jaba.FinalSect2D;
+import jaba.Sector3D;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.paint.Color;
+import javafx.scene.text.TextAlignment;
+
+/** Draws the saturation sectors the way the Swing panels do: a staircase chart for 2 classes, a triangle for 3. */
+final class SectorsView {
+	private static final Color SINGLE = Color.rgb(255, 200, 0);
+	private static final Color DOUBLE = Color.rgb(255, 150, 75);
+	private static final Color MORE = Color.rgb(192, 0, 0);
+
+	private SectorsView() {
+	}
+
+	private static Color color(int stations) {
+		return stations > 2 ? MORE : stations == 2 ? DOUBLE : SINGLE;
+	}
+
+	/** Two classes: x is the share of class 2, y the share of class 1; each sector is a segment. */
+	static Canvas sectors2D(Vector<Object> sectors, String[] names) {
+		double w = 520, h = 360, left = 60, bottom = 40, top = 20, right = 150;
+		double unit = Math.min(w - left - right, h - bottom - top);
+		Canvas c = new Canvas(w, h);
+		c.setId("sectors2d");
+		GraphicsContext g = c.getGraphicsContext2D();
+		g.setFill(Color.WHITE);
+		g.fillRect(0, 0, w, h);
+		double x0 = left, y0 = h - bottom;
+		g.setStroke(Color.BLACK);
+		g.setLineWidth(1);
+		g.strokeLine(x0, y0, x0 + unit + 10, y0);
+		g.strokeLine(x0, y0, x0, y0 - unit - 10);
+		g.setFill(Color.GRAY);
+		g.fillText(names[1] + " %", x0 + unit - 10, y0 + 30);
+		g.fillText(names[0] + " %", x0 + 6, y0 - unit - 12);
+		g.setFill(Color.BLACK);
+		g.fillText("1.000", x0 + unit - 15, y0 + 15);
+		g.fillText("1.000", x0 - 40, y0 - unit + 4);
+		double labelX = x0 + unit + 20, lastY = h;
+		for (Object o : sectors) {
+			FinalSect2D s = (FinalSect2D) o;
+			double ax = x0 + s.getBeta11() * unit, ay = y0 - s.getBeta1() * unit;
+			double bx = x0 + s.getBeta22() * unit, by = y0 - s.getBeta2() * unit;
+			g.setStroke(color(s.countStation()));
+			g.setLineWidth(3);
+			g.strokeLine(ax, ay, bx, by);
+			g.setStroke(Color.GRAY);
+			g.setLineWidth(1);
+			g.setLineDashes(4);
+			g.strokeLine(bx, by, x0, by);
+			g.strokeLine(bx, by, bx, y0);
+			g.setLineDashes(null);
+			g.setFill(Color.BLACK);
+			g.fillText(String.format("%.3f", s.getBeta22()), bx - 14, y0 + 15);
+			g.fillText(String.format("%.3f", s.getBeta1()), x0 - 42, ay + 4);
+			double my = (ay + by) / 2, ty = Math.min(my, lastY - 14 * s.countStation());
+			for (int i = 0; i < s.countStation(); i++) {
+				g.fillText(s.getstation().get(i).getName(), labelX, ty + 14 * i);
+			}
+			g.setStroke(Color.BLACK);
+			g.strokeLine((ax + bx) / 2 + 3, my, labelX - 4, ty);
+			lastY = ty;
+		}
+		return c;
+	}
+
+	/** Three classes: each point of the triangle is a mix of the three classes (percentages sum to 100). */
+	static Canvas sectors3D(Vector<Object> sectors, String[] names) {
+		double r3 = Math.sqrt(3);
+		double height = 330, left = 40, bottom = 40, w = left + r3 * height + 190, h = height + bottom + 40;
+		Canvas c = new Canvas(w, h);
+		c.setId("sectors3d");
+		GraphicsContext g = c.getGraphicsContext2D();
+		g.setFill(Color.WHITE);
+		g.fillRect(0, 0, w, h);
+		double ox = left, oy = h - bottom;
+		g.setFill(SINGLE);
+		g.fillPolygon(new double[] { ox, ox + r3 / 2 * height, ox + r3 * height }, new double[] { oy, oy - height, oy }, 3);
+		java.util.List<Object[]> labels = new java.util.ArrayList<>();
+		for (Object o : sectors) {
+			Sector3D s = (Sector3D) o;
+			int n = s.CountPoint();
+			double[] xs = new double[n], ys = new double[n];
+			for (int j = 0; j < n; j++) {
+				xs[j] = ox + s.getx(j) * height;
+				ys[j] = oy - s.gety(j) * height;
+			}
+			// The Swing panel orders the corners with a Graham scan; sort by angle around the centroid instead.
+			Integer[] order = new Integer[n];
+			double cx = 0, cy = 0;
+			for (int j = 0; j < n; j++) {
+				order[j] = j;
+				cx += xs[j] / n;
+				cy += ys[j] / n;
+			}
+			double fx = cx, fy = cy;
+			java.util.Arrays.sort(order, java.util.Comparator.comparingDouble(j -> Math.atan2(ys[j] - fy, xs[j] - fx)));
+			double[] px = new double[n], py = new double[n];
+			for (int j = 0; j < n; j++) {
+				px[j] = xs[order[j]];
+				py[j] = ys[order[j]];
+			}
+			g.setFill(color(s.getType()));
+			g.fillPolygon(px, py, n);
+			if (s.getType() != 1) {
+				g.setStroke(Color.BLACK);
+				g.setLineWidth(1);
+				g.strokePolygon(px, py, n);
+			}
+			double[] ctr = s.getCentre();
+			labels.add(new Object[] { s.getName(), ox + ctr[0] * height, oy - ctr[1] * height, s.getType() });
+		}
+		labels.sort(java.util.Comparator.comparingDouble(l -> -(double) l[2]));
+		double lx = ox + r3 * height + 20, last = Double.NEGATIVE_INFINITY;
+		boolean skipSingle = labels.size() * 14 > height;
+		for (Object[] l : labels) {
+			int t = (int) l[3];
+			if (skipSingle && t == 1) {
+				continue;
+			}
+			double y = Math.max((double) l[2], last + 14);
+			g.setStroke(t == 1 ? Color.GRAY : t == 2 ? Color.CYAN : Color.BLUE);
+			g.setLineWidth(2);
+			g.strokeLine(lx - 4, y, (double) l[1], (double) l[2]);
+			g.setFill(Color.BLACK);
+			g.fillText((String) l[0], lx, y + 4);
+			last = y;
+		}
+		g.setStroke(Color.BLACK);
+		g.setLineWidth(1);
+		g.strokePolygon(new double[] { ox, ox + r3 / 2 * height, ox + r3 * height }, new double[] { oy, oy - height, oy }, 3);
+		g.setFill(Color.GRAY);
+		g.setTextAlign(TextAlignment.CENTER);
+		g.fillText(names[0] + " % (bottom-left corner)", ox + 60, oy + 20);
+		g.fillText(names[1] + " % (bottom-right corner)", ox + r3 * height - 60, oy + 20);
+		g.fillText(names[2] + " % (top corner)", ox + r3 / 2 * height, oy - height - 8);
+		return c;
+	}
+
+	static boolean is2D(List<?> sectors) {
+		return !sectors.isEmpty() && sectors.get(0) instanceof FinalSect2D;
+	}
+}

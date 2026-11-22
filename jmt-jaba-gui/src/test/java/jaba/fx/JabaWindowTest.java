@@ -42,6 +42,7 @@ class JabaWindowTest {
 		WaitForAsyncUtils.waitForFxEvents();
 		assertTrue(r.lookup("#sectors").queryAs(TextArea.class).getText().contains("Server1 Server3"));
 		assertTrue(r.lookup("#plot").tryQuery().isPresent(), "two-class models get a plot");
+		assertTrue(r.lookup("#sectors2d").tryQuery().isPresent(), "two-class models get the sector chart");
 	}
 
 	@Test
@@ -51,5 +52,37 @@ class JabaWindowTest {
 		assertEquals(3, session.model().getClasses());
 		r.clickOn("#add-class");
 		assertEquals(3, session.model().getClasses());
+	}
+
+	@Test
+	void editingACellByTypingChangesTheModel(FxRobot r) {
+		r.clickOn("#tab-service-times");
+		TableView<?> t = r.lookup("#grid-service-time").queryAs(TableView.class);
+		double before = session.model().getServiceTimes()[0][0][0];
+		r.doubleClickOn(r.lookup(".table-row-cell").nth(0).lookup(".table-cell").nth(1).queryAs(javafx.scene.Node.class));
+		r.write("7.5");
+		r.press(javafx.scene.input.KeyCode.ENTER).release(javafx.scene.input.KeyCode.ENTER);
+		WaitForAsyncUtils.waitForFxEvents();
+		assertEquals(7.5, session.model().getServiceTimes()[0][0][0], 1e-9, "was " + before);
+		assertTrue(t.getItems().size() > 0);
+	}
+
+	@Test
+	void threeClassModelsGetTheTriangle(FxRobot r) throws Exception {
+		r.interact(() -> {
+			try {
+				session = JabaSession.open(new File("../examples/jaba/3cl_3stat_1commonsat.jaba"));
+			} catch (Exception e) {
+				throw new RuntimeException(e);
+			}
+			window = new JabaWindow(session);
+		});
+		r.clickOn("#tab-solution");
+		r.clickOn("#solve");
+		for (int i = 0; i < 100 && !session.model().hasResults(); i++) {
+			Thread.sleep(100);
+		}
+		WaitForAsyncUtils.waitForFxEvents();
+		assertTrue(r.lookup("#sectors3d").tryQuery().isPresent());
 	}
 }
