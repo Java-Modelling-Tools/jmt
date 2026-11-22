@@ -7,6 +7,8 @@ import java.util.List;
 /** In-memory {@link GraphDocument}: refuses connections into a Source, like the real model. */
 class FakeDocument implements GraphDocument {
 
+	final java.util.Map<String, Double> rates = new java.util.HashMap<>();
+
 	final List<Station> stations = new ArrayList<>();
 	final List<Connection> connections = new ArrayList<>();
 	boolean dirty;
@@ -159,12 +161,13 @@ class FakeDocument implements GraphDocument {
 
 	@Override
 	public List<ClassParams> classes() {
-		return classes.stream().map(n -> new ClassParams(n, true, 1.0, 0)).toList();
+		return classes.stream().map(n -> new ClassParams(n, true, rates.getOrDefault(n, 1.0), 0)).toList();
 	}
 
 	@Override
 	public void setClass(int index, ClassParams params) {
 		classes.set(index, params.name());
+		rates.put(params.name(), params.rate());
 		dirty = true;
 	}
 

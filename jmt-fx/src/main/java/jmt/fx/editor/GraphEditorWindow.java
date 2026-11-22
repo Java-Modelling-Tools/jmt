@@ -76,7 +76,7 @@ public final class GraphEditorWindow {
 			ParamDialogs.chooseClass(doc);
 			updateTitle();
 		}), item("Add Open Class...", null, this::addClass), simulationItem("Performance Indices...", 2), simulationItem("Simulation Parameters...", 1),
-				unavailable("What-if Analysis..."), new SeparatorMenuItem(), unavailable("Default Parameters..."));
+				item("What-if Analysis...", null, this::whatIfDialog), new SeparatorMenuItem(), unavailable("Default Parameters..."));
 		MenuBar bar = new MenuBar(file, edit, define);
 		if (simulator != null) {
 			Menu solve = new Menu("Solve");
@@ -159,7 +159,7 @@ public final class GraphEditorWindow {
 					maxSeconds = SimulationDialog.show(doc, maxSeconds, 1);
 					updateTitle();
 				}));
-		bar.getItems().addAll(disabled("Whatif", "Define What-if analysis parameters (not in this preview)"), new Separator(),
+		bar.getItems().addAll(icon("Whatif", "Define What-if analysis parameters", this::whatIfDialog), new Separator(),
 				disabled("toJMVA", "Export current model to JMVA (not in this preview)"));
 		if (simulator != null) {
 			bar.getItems().addAll(new Separator(), icon("Sim", "Start simulation", this::simulate), disabled("Pause", "Pause simulation (not in this preview)"),
@@ -248,8 +248,14 @@ public final class GraphEditorWindow {
 		stage.getScene().setCursor(javafx.scene.Cursor.WAIT);
 		GraphDocument d = doc;
 		long started = System.nanoTime();
+		WhatIf.Setup w = whatIf;
 		Thread t = new Thread(() -> {
 			try {
+				if (w.enabled()) {
+					var steps = WhatIf.run(d, simulator, maxSeconds, w);
+					javafx.application.Platform.runLater(() -> finishWhatIf(steps));
+					return;
+				}
 				var result = simulator.run(d, maxSeconds);
 				elapsed = (System.nanoTime() - started) / 1e9;
 				javafx.application.Platform.runLater(() -> finishSimulation(result, null));
@@ -274,6 +280,21 @@ public final class GraphEditorWindow {
 		} else {
 			lastResults = result;
 			ResultsWindow.show(stage, result, elapsed);
+		}
+	}
+
+	private WhatIf.Setup whatIf = WhatIf.Setup.OFF;
+
+	private void whatIfDialog() {
+		whatIf = WhatIf.dialog(stage, doc, whatIf);
+	}
+
+	private void finishWhatIf(java.util.List<WhatIf.Step> steps) {
+		simulating = false;
+		stage.getScene().setCursor(javafx.scene.Cursor.DEFAULT);
+		updateTitle();
+		if (!cancelled) {
+			WhatIf.show(stage, steps);
 		}
 	}
 

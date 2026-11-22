@@ -101,4 +101,19 @@ class GraphEditorPaneTest {
 		String csv = ResultsWindow.toCsv(java.util.List.of(new SimulationService.Measure("Response Time", "A,B", "c", 1.5, 1, 2, true)));
 		assertEquals("index,station,class,mean,lower,upper,reached\nResponse Time,\"A,B\",c,1.5,1.0,2.0,true\n", csv);
 	}
+
+	@Test
+	void whatIfScalesArrivalRatesPerStepAndRestoresThem() throws Exception {
+		FakeDocument doc = new FakeDocument();
+		doc.addOpenClass("c", 2.0);
+		java.util.List<Double> seen = new java.util.ArrayList<>();
+		SimulationService sim = (d, max) -> {
+			seen.add(d.classes().get(0).rate());
+			return java.util.List.of();
+		};
+		var steps = WhatIf.run(doc, sim, 1, new WhatIf.Setup(true, 100, 150, 3));
+		assertEquals(java.util.List.of(1.0, 1.25, 1.5), seen);
+		assertEquals(3, steps.size());
+		assertEquals(1.0, doc.classes().get(0).rate(), 1e-9);
+	}
 }
