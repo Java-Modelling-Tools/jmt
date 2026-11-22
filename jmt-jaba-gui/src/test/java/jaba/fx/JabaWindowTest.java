@@ -43,6 +43,7 @@ class JabaWindowTest {
 		assertTrue(r.lookup("#sectors").queryAs(TextArea.class).getText().contains("Server1 Server3"));
 		assertTrue(r.lookup("#plot").tryQuery().isPresent(), "two-class models get a plot");
 		assertTrue(r.lookup("#sectors2d").tryQuery().isPresent(), "two-class models get the sector chart");
+		assertTrue(r.lookup("#utilization").tryQuery().isPresent(), "and the utilization chart");
 	}
 
 	@Test

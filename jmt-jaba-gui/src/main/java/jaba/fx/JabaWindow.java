@@ -283,6 +283,10 @@ public final class JabaWindow {
 			box.getChildren().addAll(new Label(two ? "Saturation sectors (two classes)" : "Saturation sectors (three classes: each point is a mix of the classes)"),
 					two ? SectorsView.sectors2D(sec, m.getClassNames()) : SectorsView.sectors3D(sec, m.getClassNames()));
 		}
+		if (m.getClasses() == 2 && r.getUtilization() != null) {
+			box.getChildren().addAll(new Label("Utilization of each station as the population mix changes"),
+					SectorsView.utilization(r.getUtilization(), m.getStationNames(), m.getClassNames()[0]));
+		}
 		if (m.getClasses() == 2 && r.getConvex() != null) {
 			box.getChildren().addAll(new Label("Service demands of the stations (x: " + m.getClassNames()[0] + ", y: " + m.getClassNames()[1]
 					+ ") and their convex hull (red)"), plot(m, r));
@@ -374,7 +378,8 @@ public final class JabaWindow {
 					}
 				}));
 		Menu model = new Menu("Model");
-		model.getItems().add(item("Solve", KeyCode.R, this::solve));
+		model.getItems().addAll(item("Solve", KeyCode.R, this::solve), item("Randomize", null, () -> edit(() -> m().randomizeModelData())),
+				item("Export results...", null, this::exportResults));
 		return new MenuBar(file, model);
 	}
 
@@ -430,6 +435,25 @@ public final class JabaWindow {
 		} catch (IOException e) {
 			new Alert(Alert.AlertType.ERROR, "Cannot save " + f.getName() + ": " + e.getMessage()).showAndWait();
 			return false;
+		}
+	}
+
+	private void exportResults() {
+		JabaModel m = m();
+		if (!m.hasResults() || !m.areResultsOK() || m.getResults() == null) {
+			new Alert(Alert.AlertType.INFORMATION, "Solve the model first.").showAndWait();
+			return;
+		}
+		FileChooser fc = new FileChooser();
+		fc.setTitle("Export results");
+		fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("Text", "*.txt"));
+		File f = fc.showSaveDialog(stage);
+		if (f != null) {
+			try {
+				java.nio.file.Files.writeString(f.toPath(), sectorsText(m.getResults()));
+			} catch (IOException e) {
+				new Alert(Alert.AlertType.ERROR, "Cannot write " + f.getName() + ": " + e.getMessage()).showAndWait();
+			}
 		}
 	}
 

@@ -147,4 +147,35 @@ final class SectorsView {
 	static boolean is2D(List<?> sectors) {
 		return !sectors.isEmpty() && sectors.get(0) instanceof FinalSect2D;
 	}
+
+	/** Two classes: utilization (0..1) of each station as the share of class 1 in the population goes from 0 to 1. */
+	static Canvas utilization(java.util.ArrayList<jaba.DPoint>[] util, String[] stations, String className) {
+		double w = 520, h = 300, left = 50, bottom = 40, top = 15, right = 140;
+		Canvas c = new Canvas(w, h);
+		c.setId("utilization");
+		GraphicsContext g = c.getGraphicsContext2D();
+		g.setFill(Color.WHITE);
+		g.fillRect(0, 0, w, h);
+		double pw = w - left - right, ph = h - bottom - top;
+		g.setStroke(Color.BLACK);
+		g.strokeRect(left, top, pw, ph);
+		g.setFill(Color.BLACK);
+		g.fillText("0", left - 12, top + ph + 14);
+		g.fillText("1", left + pw - 4, top + ph + 14);
+		g.fillText("1", left - 12, top + 4);
+		g.fillText("Utilization vs. fraction of " + className, left, h - 8);
+		Color[] palette = { Color.CRIMSON, Color.STEELBLUE, Color.DARKORANGE, Color.SEAGREEN, Color.PURPLE, Color.SADDLEBROWN, Color.TEAL };
+		for (int s = 0; s < util.length; s++) {
+			g.setStroke(palette[s % palette.length]);
+			g.setLineWidth(2);
+			List<jaba.DPoint> pts = util[s];
+			for (int i = 0; i + 1 < pts.size(); i++) {
+				g.strokeLine(left + pts.get(i).getX() * pw, top + ph - pts.get(i).getY() * ph, left + pts.get(i + 1).getX() * pw,
+						top + ph - pts.get(i + 1).getY() * ph);
+			}
+			g.setFill(palette[s % palette.length]);
+			g.fillText(stations[s], left + pw + 10, top + 14 * (s + 1));
+		}
+		return c;
+	}
 }
