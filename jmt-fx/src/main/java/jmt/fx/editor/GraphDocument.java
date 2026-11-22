@@ -100,6 +100,59 @@ public interface GraphDocument {
 
 	void setSimSettings(SimSettings settings);
 
+	/** One editable parameter of a distribution, with its value as text. */
+	record DistParam(String name, String label, String value) {
+	}
+
+	/** A probability distribution with scalar parameters, e.g. {@code Erlang(lambda=0.8, k=4)}. */
+	record Dist(String kind, List<DistParam> params) {
+		public String summary() {
+			StringBuilder b = new StringBuilder(kind);
+			if (!params.isEmpty()) {
+				b.append('(');
+				for (int i = 0; i < params.size(); i++) {
+					b.append(i == 0 ? "" : ", ").append(params.get(i).value());
+				}
+				b.append(')');
+			}
+			return b.toString();
+		}
+	}
+
+	/** The distribution kinds the user can pick for service and interarrival times; empty when the document has no such support. */
+	default List<String> distributionKinds() {
+		return List.of();
+	}
+
+	/** A distribution of that kind with default parameters. */
+	default Dist newDistribution(String kind) {
+		throw new UnsupportedOperationException();
+	}
+
+	/** @return null when the distribution is valid, else why not */
+	default String checkDistribution(Dist dist) {
+		return null;
+	}
+
+	/** @return null when the station has no service time for that class or it is not a plain distribution */
+	default Dist serviceDistribution(Object station, String className) {
+		return null;
+	}
+
+	/** @throws IllegalArgumentException with a readable message when a value is invalid */
+	default void setServiceDistribution(Object station, String className, Dist dist) {
+		throw new UnsupportedOperationException();
+	}
+
+	/** Interarrival time of an open class; null for a closed class or a non-plain distribution. */
+	default Dist arrivalDistribution(String className) {
+		return null;
+	}
+
+	default void setArrivalDistribution(String className, Dist dist) {
+		throw new UnsupportedOperationException();
+	}
+
 	/** Called when a mouse gesture ends, so that a drag counts as one undoable change. */
 	void endGesture();
 

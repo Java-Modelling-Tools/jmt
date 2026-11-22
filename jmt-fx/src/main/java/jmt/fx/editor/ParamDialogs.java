@@ -112,8 +112,24 @@ final class ParamDialogs {
 			queueGrid.addRow(qr++, new Label("Station queue policy"), policy);
 		}
 		List<TextField> means = new ArrayList<>();
+		java.util.Map<String, GraphDocument.Dist> pendingService = new java.util.HashMap<>();
 		for (GraphDocument.ClassMean m : p.service()) {
-			means.add(field(serviceGrid, sr++, "Mean service time, " + m.className() + " (exponential)", String.valueOf(m.mean()), "param-service-" + m.className()));
+			TextField mean = field(serviceGrid, sr, "Mean service time, " + m.className(), String.valueOf(m.mean()), "param-service-" + m.className());
+			means.add(mean);
+			GraphDocument.Dist current = doc.serviceDistribution(s.key(), m.className());
+			if (current != null && !doc.distributionKinds().isEmpty()) {
+				Button b = new Button(current.summary() + "...");
+				b.setId("param-dist-" + m.className());
+				mean.setDisable(!current.kind().equals("Exponential"));
+				b.setOnAction(e -> DistributionDialog.edit("Service time of " + m.className(), doc, pendingService.getOrDefault(m.className(), current), doc::checkDistribution)
+						.ifPresent(nd -> {
+							pendingService.put(m.className(), nd);
+							b.setText(nd.summary() + "...");
+							mean.setDisable(true);
+						}));
+				serviceGrid.add(b, 2, sr);
+			}
+			sr++;
 		}
 		ChoiceBox<String> strategy = null;
 		List<TextField> probs = new ArrayList<>();
@@ -243,12 +259,30 @@ final class ParamDialogs {
 			rows.add(new ClassParams("Class" + (rows.size() + 1), true, 1.0, 1));
 			refill.get();
 		});
+		java.util.Map<Integer, GraphDocument.Dist> pendingArrival = new java.util.HashMap<>();
+		List<ClassParams> before0 = doc.classes();
+		Button distribution = new Button("Interarrival distribution...");
+		distribution.setId("class-distribution");
+		distribution.disableProperty().bind(t.getSelectionModel().selectedItemProperty().isNull().or(javafx.beans.binding.Bindings.createBooleanBinding(
+				() -> t.getSelectionModel().getSelectedItem() == null || !rows.get(t.getSelectionModel().getSelectedItem()).open() || doc.distributionKinds().isEmpty(),
+				t.getSelectionModel().selectedItemProperty())));
+		distribution.setOnAction(e -> {
+			int i = t.getSelectionModel().getSelectedItem();
+			GraphDocument.Dist cur = pendingArrival.get(i);
+			if (cur == null && i < before0.size()) {
+				cur = doc.arrivalDistribution(before0.get(i).name());
+			}
+			if (cur == null) {
+				cur = doc.newDistribution("Exponential");
+			}
+			DistributionDialog.edit("Interarrival time of " + rows.get(i).name(), doc, cur, doc::checkDistribution).ifPresent(nd -> pendingArrival.put(i, nd));
+		});
 		Label title = new Label("Classes Characteristics");
 		title.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
 		Label hint = new Label("Define type (Open or Closed), name and parameters for each customer class. Double-click a cell to edit it.");
 		hint.setWrapText(true);
 		javafx.scene.layout.VBox box = new javafx.scene.layout.VBox(8, title, hint, t,
-				new javafx.scene.layout.HBox(add));
+				new javafx.scene.layout.HBox(8, add, distribution));
 		box.setPrefWidth(640);
 		Dialog<ButtonType> d = new Dialog<>();
 		d.setTitle("Classes");
@@ -265,6 +299,11 @@ final class ParamDialogs {
 			} else if (!rows.get(i).equals(before.get(i))) {
 				doc.setClass(i, rows.get(i));
 			}
+		}
+		try {
+			pendingArrival.forEach((i, nd) -> doc.setArrivalDistribution(rows.get(i).name(), nd));
+		} catch (IllegalArgumentException e) {
+			error(e.getMessage());
 		}
 	}
 

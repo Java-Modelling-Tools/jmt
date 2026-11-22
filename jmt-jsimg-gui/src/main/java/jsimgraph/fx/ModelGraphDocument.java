@@ -446,4 +446,114 @@ public final class ModelGraphDocument implements GraphDocument {
 		file = f;
 		dirty = false;
 	}
+
+	private static boolean scalar(Distribution d) {
+		for (int i = 0; i < d.getNumberOfParameters(); i++) {
+			Class<?> c = d.getParameter(i).getValueClass();
+			if (!(c == Double.class || c == Long.class || c == Integer.class || c == String.class)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	@Override
+	public List<String> distributionKinds() {
+		List<String> kinds = new ArrayList<>();
+		for (Distribution d : Distribution.findAll()) {
+			if (scalar(d)) {
+				kinds.add(d.getName());
+			}
+		}
+		return kinds;
+	}
+
+	private static Dist describe(Distribution d) {
+		List<DistParam> ps = new ArrayList<>();
+		for (int i = 0; i < d.getNumberOfParameters(); i++) {
+			Distribution.Parameter p = d.getParameter(i);
+			ps.add(new DistParam(p.getName(), p.getDescription(), String.valueOf(p.getValue())));
+		}
+		return new Dist(d.getName(), ps);
+	}
+
+	@Override
+	public Dist newDistribution(String kind) {
+		for (Distribution d : Distribution.findAll()) {
+			if (d.getName().equals(kind)) {
+				return describe(d.clone());
+			}
+		}
+		throw new IllegalArgumentException("Unknown distribution " + kind);
+	}
+
+	private static Distribution build(Dist dist) {
+		for (Distribution d : Distribution.findAll()) {
+			if (d.getName().equals(dist.kind())) {
+				Distribution c = d.clone();
+				for (DistParam p : dist.params()) {
+					if (!c.getParameter(p.name()).setValue(p.value().trim())) {
+						throw new IllegalArgumentException("Invalid value for " + p.label() + ": " + p.value());
+					}
+				}
+				if (!c.checkValue()) {
+					throw new IllegalArgumentException(c.getPrecondition() == null ? "The parameters are not valid for " + dist.kind() : c.getPrecondition());
+				}
+				return c;
+			}
+		}
+		throw new IllegalArgumentException("Unknown distribution " + dist.kind());
+	}
+
+	private Object classKey(String name) {
+		for (Object c : model.getClassKeys()) {
+			if (model.getClassName(c).equals(name)) {
+				return c;
+			}
+		}
+		throw new IllegalArgumentException("Unknown class " + name);
+	}
+
+	@Override
+	public String checkDistribution(Dist dist) {
+		try {
+			build(dist);
+			return null;
+		} catch (IllegalArgumentException e) {
+			return e.getMessage();
+		}
+	}
+
+	@Override
+	public Dist serviceDistribution(Object station, String className) {
+		return model.getServiceTimeDistribution(station, classKey(className)) instanceof Distribution d && scalar(d) ? describe(d) : null;
+	}
+
+	@Override
+	public void setServiceDistribution(Object station, String className, Dist dist) {
+		Distribution d = build(dist);
+		if (dist.equals(serviceDistribution(station, className))) {
+			return;
+		}
+		checkpoint();
+		model.setServiceTimeDistribution(station, classKey(className), d);
+		dirty = true;
+	}
+
+	@Override
+	public Dist arrivalDistribution(String className) {
+		Object k = classKey(className);
+		return model.getClassType(k) == CommonConstants.CLASS_TYPE_OPEN && model.getClassDistribution(k) instanceof Distribution d && scalar(d) ? describe(d) : null;
+	}
+
+	@Override
+	public void setArrivalDistribution(String className, Dist dist) {
+		Distribution d = build(dist);
+		if (dist.equals(arrivalDistribution(className))) {
+			return;
+		}
+		checkpoint();
+		model.setClassDistribution(classKey(className), d);
+		dirty = true;
+	}
 }

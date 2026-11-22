@@ -1,0 +1,39 @@
+package jsimgraph.fx;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import jmt.fx.editor.GraphDocument;
+import jmt.fx.editor.GraphDocument.Dist;
+import jmt.fx.editor.GraphDocument.DistParam;
+
+class DistributionRoundTripTest {
+
+	@Test
+	void serviceTimeKeepsANonExponentialDistribution() {
+		GraphDocument doc = new ModelDocumentService().create();
+		doc.addOpenClass("c", 1.0);
+		Object q = doc.addStation(common.CommonConstants.STATION_TYPE_SERVER, 100, 100);
+		assertTrue(doc.distributionKinds().contains("Erlang"));
+		Dist erlang = doc.newDistribution("Erlang");
+		doc.setServiceDistribution(q, "c", erlang);
+		assertEquals("Erlang", doc.serviceDistribution(q, "c").kind());
+		Dist bad = new Dist("Erlang", List.of(new DistParam("alpha", "l", "-1"), new DistParam("r", "k", "2")));
+		assertNotNull(doc.checkDistribution(bad));
+		assertNull(doc.checkDistribution(erlang));
+	}
+
+	@Test
+	void interarrivalDistributionIsEditable() {
+		GraphDocument doc = new ModelDocumentService().create();
+		doc.addOpenClass("c", 1.0);
+		doc.setArrivalDistribution("c", doc.newDistribution("Deterministic"));
+		assertEquals("Deterministic", doc.arrivalDistribution("c").kind());
+	}
+}
