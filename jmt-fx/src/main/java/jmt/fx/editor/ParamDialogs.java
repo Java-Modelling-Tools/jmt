@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import javafx.collections.FXCollections;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ChoiceBox;
@@ -37,6 +38,20 @@ final class ParamDialogs {
 		f.setId(id);
 		g.addRow(row, new Label(label), f);
 		return f;
+	}
+
+	static final ButtonType DONE = new ButtonType("Done", javafx.scene.control.ButtonBar.ButtonData.OK_DONE);
+
+	/** The Swing dialogs end with a Done button; Cancel stays only so that the window can be closed with the X. */
+	static void done(Dialog<ButtonType> d) {
+		d.getDialogPane().getButtonTypes().addAll(DONE, ButtonType.CANCEL);
+		d.getDialogPane().lookupButton(ButtonType.CANCEL).setVisible(false);
+		d.getDialogPane().lookupButton(ButtonType.CANCEL).setManaged(false);
+	}
+
+	private static javafx.scene.control.Tab section(String title, GridPane content) {
+		content.setPadding(new javafx.geometry.Insets(12));
+		return new javafx.scene.control.Tab(title, content);
 	}
 
 	private static void error(String message) {
@@ -82,21 +97,23 @@ final class ParamDialogs {
 	static void station(GraphDocument doc, EditorState state, Station s) {
 		StationParams p = doc.stationParams(s.key());
 		GraphDocument.Routing routing = doc.routing(s.key());
-		GridPane g = grid();
-		int row = 0;
-		TextField name = field(g, row++, "Name", s.name(), "param-name");
-		TextField servers = p.servers() == null ? null : field(g, row++, "Number of servers", String.valueOf(p.servers()), "param-servers");
-		TextField cap = p.capacity() == null ? null : field(g, row++, "Queue capacity (-1 = unbounded)", String.valueOf(p.capacity()), "param-capacity");
+		GridPane queueGrid = grid(), serviceGrid = grid(), routingGrid = grid();
+		int qr = 0, sr = 0, rr = 0;
+		TextField name = new TextField(s.name());
+		name.setId("param-name");
+		name.setPrefColumnCount(40);
+		TextField servers = p.servers() == null ? null : field(serviceGrid, sr++, "Number of servers", String.valueOf(p.servers()), "param-servers");
+		TextField cap = p.capacity() == null ? null : field(queueGrid, qr++, "Max no. customers, queue + service (-1 = infinite)", String.valueOf(p.capacity()), "param-capacity");
 		ChoiceBox<String> policy = null;
 		if (p.policy() != null) {
 			policy = new ChoiceBox<>(FXCollections.observableArrayList(GraphDocument.QUEUE_POLICIES));
 			policy.setValue(p.policy());
 			policy.setId("param-policy");
-			g.addRow(row++, new Label("Queue policy"), policy);
+			queueGrid.addRow(qr++, new Label("Station queue policy"), policy);
 		}
 		List<TextField> means = new ArrayList<>();
 		for (GraphDocument.ClassMean m : p.service()) {
-			means.add(field(g, row++, "Mean service time, " + m.className() + " (exponential)", String.valueOf(m.mean()), "param-service-" + m.className()));
+			means.add(field(serviceGrid, sr++, "Mean service time, " + m.className() + " (exponential)", String.valueOf(m.mean()), "param-service-" + m.className()));
 		}
 		ChoiceBox<String> strategy = null;
 		List<TextField> probs = new ArrayList<>();
@@ -104,19 +121,38 @@ final class ParamDialogs {
 			strategy = new ChoiceBox<>(FXCollections.observableArrayList(GraphDocument.ROUTING_STRATEGIES));
 			strategy.setValue(routing.strategy());
 			strategy.setId("param-routing");
-			g.addRow(row++, new Label("Routing"), strategy);
+			routingGrid.addRow(rr++, new Label("Routing strategy"), strategy);
 			for (GraphDocument.RoutingTarget t : routing.targets()) {
-				TextField f = field(g, row++, "  probability to " + t.name(), String.valueOf(t.probability()), "param-prob-" + t.name());
+				TextField f = field(routingGrid, rr++, "  probability to " + t.name(), String.valueOf(t.probability()), "param-prob-" + t.name());
 				f.disableProperty().bind(strategy.valueProperty().isNotEqualTo("Probabilities"));
 				probs.add(f);
 			}
 		}
+		// the sections of the Swing station dialog, for the parts this document has
+		javafx.scene.control.TabPane sections = new javafx.scene.control.TabPane();
+		sections.setTabClosingPolicy(javafx.scene.control.TabPane.TabClosingPolicy.UNAVAILABLE);
+		if (qr > 0) {
+			sections.getTabs().add(section("Queue Section", queueGrid));
+		}
+		if (sr > 0) {
+			sections.getTabs().add(section("Service Section", serviceGrid));
+		}
+		if (rr > 0) {
+			sections.getTabs().add(section("Routing Section", routingGrid));
+		}
+		javafx.scene.layout.HBox nameRow = new javafx.scene.layout.HBox(8, new Label("Station Name:"), name);
+		nameRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+		javafx.scene.layout.VBox g = new javafx.scene.layout.VBox(10, nameRow, new Label(s.name() + " Parameters Definition"));
+		if (!sections.getTabs().isEmpty()) {
+			g.getChildren().add(sections);
+		}
+		g.setPrefWidth(620);
 		Dialog<ButtonType> d = new Dialog<>();
 		d.setTitle(s.type() + " parameters");
 		d.getDialogPane().setContent(g);
-		d.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+		done(d);
 		Optional<ButtonType> r = d.showAndWait();
-		if (r.isEmpty() || r.get() != ButtonType.OK) {
+		if (r.isEmpty() || r.get() != DONE) {
 			return;
 		}
 		try {
@@ -156,8 +192,104 @@ final class ParamDialogs {
 		}
 	}
 
-	/** Lets the user pick a class, then edit it. */
+	/** The "Classes Characteristics" dialog: one row per class, with Add Class. */
 	static void chooseClass(GraphDocument doc) {
+		classesDialog(doc);
+	}
+
+	static void classesDialog(GraphDocument doc) {
+		List<ClassParams> rows = new ArrayList<>(doc.classes());
+		javafx.scene.control.TableView<Integer> t = new javafx.scene.control.TableView<>();
+		t.setEditable(true);
+		t.setId("classes-table");
+		t.setPrefHeight(260);
+		java.util.function.Supplier<Void> refill = () -> {
+			t.getItems().clear();
+			for (int i = 0; i < rows.size(); i++) {
+				t.getItems().add(i);
+			}
+			return null;
+		};
+		refill.get();
+		t.getColumns().add(col("*", 40, i -> String.valueOf(i + 1), null));
+		t.getColumns().add(col("Name", 160, i -> rows.get(i).name(), (i, v) -> {
+			if (v.isBlank()) {
+				throw new IllegalArgumentException("The name cannot be empty.");
+			}
+			ClassParams c = rows.get(i);
+			rows.set(i, new ClassParams(v.trim(), c.open(), c.rate(), c.population()));
+		}));
+		javafx.scene.control.TableColumn<Integer, String> type = col("Type", 100, i -> rows.get(i).open() ? "Open" : "Closed", (i, v) -> {
+			ClassParams c = rows.get(i);
+			rows.set(i, new ClassParams(c.name(), v.equals("Open"), c.rate(), c.population()));
+		});
+		type.setCellFactory(javafx.scene.control.cell.ChoiceBoxTableCell.forTableColumn("Open", "Closed"));
+		t.getColumns().add(type);
+		t.getColumns().add(col("Population", 100, i -> rows.get(i).open() ? "" : String.valueOf(rows.get(i).population()), (i, v) -> {
+			ClassParams c = rows.get(i);
+			if (!c.open()) {
+				rows.set(i, new ClassParams(c.name(), false, c.rate(), positiveInt(v, "The population")));
+			}
+		}));
+		t.getColumns().add(col("Arrival rate (exponential)", 170, i -> rows.get(i).open() ? String.valueOf(rows.get(i).rate()) : "", (i, v) -> {
+			ClassParams c = rows.get(i);
+			if (c.open()) {
+				rows.set(i, new ClassParams(c.name(), true, positive(v, "The arrival rate"), c.population()));
+			}
+		}));
+		Button add = new Button("Add Class");
+		add.setId("add-class");
+		add.setOnAction(e -> {
+			rows.add(new ClassParams("Class" + (rows.size() + 1), true, 1.0, 1));
+			refill.get();
+		});
+		Label title = new Label("Classes Characteristics");
+		title.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
+		Label hint = new Label("Define type (Open or Closed), name and parameters for each customer class. Double-click a cell to edit it.");
+		hint.setWrapText(true);
+		javafx.scene.layout.VBox box = new javafx.scene.layout.VBox(8, title, hint, t,
+				new javafx.scene.layout.HBox(add));
+		box.setPrefWidth(640);
+		Dialog<ButtonType> d = new Dialog<>();
+		d.setTitle("Classes");
+		d.getDialogPane().setContent(box);
+		done(d);
+		Optional<ButtonType> r = d.showAndWait();
+		if (r.isEmpty() || r.get() != DONE) {
+			return;
+		}
+		List<ClassParams> before = doc.classes();
+		for (int i = 0; i < rows.size(); i++) {
+			if (i >= before.size()) {
+				doc.addOpenClass(rows.get(i).name(), rows.get(i).rate());
+			} else if (!rows.get(i).equals(before.get(i))) {
+				doc.setClass(i, rows.get(i));
+			}
+		}
+	}
+
+	private static javafx.scene.control.TableColumn<Integer, String> col(String title, double width, java.util.function.Function<Integer, String> get,
+			java.util.function.BiConsumer<Integer, String> set) {
+		javafx.scene.control.TableColumn<Integer, String> c = new javafx.scene.control.TableColumn<>(title);
+		c.setPrefWidth(width);
+		c.setSortable(false);
+		c.setCellValueFactory(cell -> new javafx.beans.property.SimpleStringProperty(get.apply(cell.getValue())));
+		if (set != null) {
+			c.setCellFactory(javafx.scene.control.cell.TextFieldTableCell.forTableColumn());
+			c.setOnEditCommit(e -> {
+				try {
+					set.accept(e.getRowValue(), e.getNewValue());
+				} catch (IllegalArgumentException ex) {
+					error(ex.getMessage());
+				}
+				e.getTableView().refresh();
+			});
+		}
+		return c;
+	}
+
+	/** Lets the user pick a class, then edit it (kept for the single-class dialog). */
+	static void chooseOneClass(GraphDocument doc) {
 		List<String> names = doc.classNames();
 		if (names.isEmpty()) {
 			error("The model has no class yet. Use Model > Add open class.");

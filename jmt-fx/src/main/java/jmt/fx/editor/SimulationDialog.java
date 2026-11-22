@@ -29,6 +29,11 @@ final class SimulationDialog {
 
 	/** @return the new time cap in seconds, or the current one if cancelled */
 	static int show(GraphDocument doc, int maxSeconds) {
+		return show(doc, maxSeconds, 0);
+	}
+
+	/** @param section 0 for the parameters and the indices together, 1 for the parameters only, 2 for the performance indices only */
+	static int show(GraphDocument doc, int maxSeconds, int section) {
 		SimSettings s = doc.simSettings();
 		CheckBox random = new CheckBox("Random seed");
 		random.setSelected(s.randomSeed());
@@ -41,9 +46,8 @@ final class SimulationDialog {
 		GridPane g = new GridPane();
 		g.setHgap(8);
 		g.setVgap(8);
-		g.add(random, 1, 0);
-		g.addRow(1, new Label("Seed"), seed);
-		g.addRow(2, new Label("Stop after (seconds)"), cap);
+		g.addRow(0, new Label("Simulation random seed:"), seed, random);
+		g.addRow(1, new Label("Maximum duration (sec):"), cap);
 
 		ListView<Index> list = new ListView<>(FXCollections.observableArrayList(doc.indices()));
 		list.setId("sim-indices");
@@ -68,15 +72,23 @@ final class SimulationDialog {
 		});
 		Button remove = new Button("Remove selected");
 		remove.setOnAction(e -> list.getItems().remove(list.getSelectionModel().getSelectedItem()));
-		VBox box = new VBox(8, g, new Label("Performance indices (station and class empty = all; system indices ignore the station)"),
-				list, new HBox(6, type, station, cls, add), remove);
+		Label title = new Label(section == 2 ? "Performance Indices" : "Simulation Parameters");
+		title.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
+		VBox box = new VBox(8, title);
+		if (section != 2) {
+			box.getChildren().addAll(new Label("Define simulation parameters."), g);
+		}
+		if (section != 1) {
+			box.getChildren().addAll(new Label("Performance indices (station and class empty = all; system indices ignore the station)"),
+					list, new HBox(6, type, station, cls, add), remove);
+		}
 
 		Dialog<ButtonType> d = new Dialog<>();
 		d.setTitle("Simulation settings");
 		d.getDialogPane().setContent(box);
-		d.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+		ParamDialogs.done(d);
 		Optional<ButtonType> r = d.showAndWait();
-		if (r.isEmpty() || r.get() != ButtonType.OK) {
+		if (r.isEmpty() || r.get() != ParamDialogs.DONE) {
 			return maxSeconds;
 		}
 		try {

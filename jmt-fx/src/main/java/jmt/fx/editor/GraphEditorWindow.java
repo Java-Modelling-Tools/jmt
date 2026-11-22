@@ -75,7 +75,7 @@ public final class GraphEditorWindow {
 		define.getItems().addAll(item("Customer Classes...", null, () -> {
 			ParamDialogs.chooseClass(doc);
 			updateTitle();
-		}), item("Add Open Class...", null, this::addClass), simulationItem("Performance Indices..."), simulationItem("Simulation Parameters..."),
+		}), item("Add Open Class...", null, this::addClass), simulationItem("Performance Indices...", 2), simulationItem("Simulation Parameters...", 1),
 				unavailable("What-if Analysis..."), new SeparatorMenuItem(), unavailable("Default Parameters..."));
 		MenuBar bar = new MenuBar(file, edit, define);
 		if (simulator != null) {
@@ -93,9 +93,9 @@ public final class GraphEditorWindow {
 		return bar;
 	}
 
-	private MenuItem simulationItem(String text) {
+	private MenuItem simulationItem(String text, int section) {
 		MenuItem m = item(text, null, () -> {
-			maxSeconds = SimulationDialog.show(doc, maxSeconds);
+			maxSeconds = SimulationDialog.show(doc, maxSeconds, section);
 			updateTitle();
 		});
 		return m;
@@ -153,10 +153,10 @@ public final class GraphEditorWindow {
 					ParamDialogs.chooseClass(doc);
 					updateTitle();
 				}), icon("Measure", "Define performance indices", () -> {
-					maxSeconds = SimulationDialog.show(doc, maxSeconds);
+					maxSeconds = SimulationDialog.show(doc, maxSeconds, 2);
 					updateTitle();
 				}), icon("SimParam", "Define simulation parameters", () -> {
-					maxSeconds = SimulationDialog.show(doc, maxSeconds);
+					maxSeconds = SimulationDialog.show(doc, maxSeconds, 1);
 					updateTitle();
 				}));
 		bar.getItems().addAll(disabled("Whatif", "Define What-if analysis parameters (not in this preview)"), new Separator(),
