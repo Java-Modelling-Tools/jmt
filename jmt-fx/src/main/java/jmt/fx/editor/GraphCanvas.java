@@ -91,13 +91,23 @@ final class GraphCanvas extends Canvas {
 		for (Station s : doc.stations()) {
 			double w = StationShapes.width(s.type()), h = StationShapes.height(s.type());
 			boolean sel = s.key().equals(state.selectedStation());
-			g.setFill(StationShapes.fill(s.type()));
-			g.fillRoundRect(s.x(), s.y(), w, h, 10, 10);
-			g.setStroke(sel ? SELECTED : s.key().equals(state.connectFrom()) ? Color.ORANGE : Color.GRAY);
-			g.setLineWidth(sel || s.key().equals(state.connectFrom()) ? 3 : 1);
-			g.strokeRoundRect(s.x(), s.y(), w, h, 10, 10);
+			javafx.scene.image.Image icon = StationShapes.icon(s.type());
+			if (icon != null) {
+				g.drawImage(icon, s.x() + (w - h) / 2, s.y(), h, h); // the cell images are square
+			} else {
+				g.setFill(StationShapes.fill(s.type()));
+				g.fillRoundRect(s.x(), s.y(), w, h, 10, 10);
+			}
+			boolean marked = sel || s.key().equals(state.connectFrom());
+			if (icon == null || marked) {
+				g.setStroke(sel ? SELECTED : s.key().equals(state.connectFrom()) ? Color.ORANGE : Color.GRAY);
+				g.setLineWidth(marked ? 3 : 1);
+				g.strokeRoundRect(s.x(), s.y(), w, h, 10, 10);
+			}
 			g.setFill(Color.BLACK);
-			g.fillText(s.type(), s.x() + w / 2, s.y() + h / 2 + 4);
+			if (icon == null) {
+				g.fillText(s.type(), s.x() + w / 2, s.y() + h / 2 + 4);
+			}
 			g.fillText(s.name(), s.x() + w / 2, s.y() + h + 14);
 		}
 	}
