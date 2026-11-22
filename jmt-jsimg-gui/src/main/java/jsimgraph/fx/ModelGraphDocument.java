@@ -10,6 +10,11 @@ import java.util.List;
 
 import common.CommonConstants;
 import common.distributions.Distribution;
+import common.routingStrategies.ProbabilityRouting;
+import common.routingStrategies.RandomRouting;
+import common.routingStrategies.RoundRobinRouting;
+import common.routingStrategies.RoutingStrategy;
+import common.routingStrategies.ShortestQueueLengthRouting;
 import common.distributions.Exponential;
 import common.xml.HeadlessModelFileView;
 import common.xml.ModelLoader;
@@ -154,15 +159,18 @@ public final class ModelGraphDocument implements GraphDocument {
 	@Override
 	public StationParams stationParams(Object key) {
 		if (!hasService(key)) {
-			return new StationParams(null, null);
+			return new StationParams(null, null, null, List.of());
 		}
-		Integer servers = model.getStationType(key).equals(CommonConstants.STATION_TYPE_SERVER) ? model.getStationNumberOfServers(key) : null;
-		Double mean = null;
+		boolean server = model.getStationType(key).equals(CommonConstants.STATION_TYPE_SERVER);
+		List<ClassMean> service = new ArrayList<>();
+		String policy = null;
 		for (Object c : model.getClassKeys()) {
-			mean = meanOf(model.getServiceTimeDistribution(key, c));
-			break; // one value for all classes; per-class service times are not editable yet
+			service.add(new ClassMean(model.getClassName(c), meanOf(model.getServiceTimeDistribution(key, c))));
+			if (policy == null) {
+				policy = model.getQueueStrategy(key, c);
+			}
 		}
-		return new StationParams(servers, mean);
+		return new StationParams(server ? model.getStationNumberOfServers(key) : null, model.getStationQueueCapacity(key), policy, service);
 	}
 
 	@Override
@@ -175,12 +183,66 @@ public final class ModelGraphDocument implements GraphDocument {
 		if (p.servers() != null && !p.servers().equals(old.servers())) {
 			model.setStationNumberOfServers(key, p.servers());
 		}
-		if (p.serviceMean() != null && !p.serviceMean().equals(old.serviceMean())) {
-			for (Object c : model.getClassKeys()) {
+		if (p.capacity() != null && !p.capacity().equals(old.capacity())) {
+			model.setStationQueueCapacity(key, p.capacity());
+		}
+		List<Object> classes = new ArrayList<>(model.getClassKeys());
+		for (int i = 0; i < classes.size(); i++) {
+			Object c = classes.get(i);
+			if (p.policy() != null && !p.policy().equals(old.policy())) {
+				model.setQueueStrategy(key, c, p.policy());
+			}
+			if (i < p.service().size() && i < old.service().size() && p.service().get(i).mean() != old.service().get(i).mean()) {
 				Exponential e = new Exponential();
-				e.setMean(p.serviceMean());
+				e.setMean(p.service().get(i).mean());
 				model.setServiceTimeDistribution(key, c, e);
 			}
+		}
+		dirty = true;
+	}
+
+	private static String strategyName(Object r) {
+		String n = ((RoutingStrategy) r).getName();
+		return n.startsWith("Join the Shortest Queue") ? ROUTING_STRATEGIES.get(3) : n;
+	}
+
+	@Override
+	public Routing routing(Object key) {
+		for (Object c : model.getClassKeys()) {
+			Object r = model.getRoutingStrategy(key, c);
+			if (r == null) {
+				return null;
+			}
+			List<RoutingTarget> targets = new ArrayList<>();
+			for (Object to : model.getForwardConnections(key)) {
+				Double v = r instanceof ProbabilityRouting pr ? pr.getValues().get(to) : null;
+				targets.add(new RoutingTarget(to, model.getStationName(to), v == null ? 0 : v));
+			}
+			return new Routing(strategyName(r), targets);
+		}
+		return null;
+	}
+
+	@Override
+	public void setRouting(Object key, Routing routing) {
+		if (routing.equals(routing(key))) {
+			return;
+		}
+		checkpoint();
+		for (Object c : model.getClassKeys()) {
+			RoutingStrategy r = switch (routing.strategy()) {
+				case "Round Robin" -> new RoundRobinRouting();
+				case "Probabilities" -> {
+					ProbabilityRouting pr = new ProbabilityRouting();
+					for (RoutingTarget t : routing.targets()) {
+						pr.getValues().put(t.key(), t.probability());
+					}
+					yield pr;
+				}
+				case "Join the Shortest Queue (JSQ)" -> new ShortestQueueLengthRouting();
+				default -> new RandomRouting();
+			};
+			model.setRoutingStrategy(key, c, r);
 		}
 		dirty = true;
 	}

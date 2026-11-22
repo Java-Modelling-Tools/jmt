@@ -40,14 +40,38 @@ public interface GraphDocument {
 
 	List<String> classNames();
 
-	/** Editable parameters of a station; a null field means it does not apply to that station type. */
-	record StationParams(Integer servers, Double serviceMean) {
+	/** Mean of an exponential service time for one class. */
+	record ClassMean(String className, double mean) {
 	}
+
+	/**
+	 * Editable parameters of a station; a null field means it does not apply to that station type.
+	 * {@code capacity} is -1 for an unbounded queue; {@code policy} is one of {@link #QUEUE_POLICIES}.
+	 */
+	record StationParams(Integer servers, Integer capacity, String policy, List<ClassMean> service) {
+	}
+
+	List<String> QUEUE_POLICIES = List.of("FCFS", "LCFS", "RAND");
 
 	StationParams stationParams(Object key);
 
 	/** Fields equal to the current ones are left untouched (so a non-exponential service time survives an unrelated edit). */
 	void setStationParams(Object key, StationParams params);
+
+	/** A station reachable from the one being edited, with its routing probability (used by the Probabilities strategy). */
+	record RoutingTarget(Object key, String name, double probability) {
+	}
+
+	/** Routing out of a station, the same for every class. */
+	record Routing(String strategy, List<RoutingTarget> targets) {
+	}
+
+	List<String> ROUTING_STRATEGIES = List.of("Random", "Round Robin", "Probabilities", "Join the Shortest Queue (JSQ)");
+
+	/** @return null when the station has no routing section (a Sink) or the model has no class yet */
+	Routing routing(Object key);
+
+	void setRouting(Object key, Routing routing);
 
 	/** Editable parameters of a class; {@code rate} applies to open classes, {@code population} to closed ones. */
 	record ClassParams(String name, boolean open, double rate, int population) {

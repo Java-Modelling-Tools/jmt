@@ -148,7 +148,7 @@ class FakeDocument implements GraphDocument {
 
 	@Override
 	public StationParams stationParams(Object key) {
-		return new StationParams(1, 1.0);
+		return new StationParams(1, -1, "FCFS", List.of());
 	}
 
 	@Override
@@ -165,6 +165,16 @@ class FakeDocument implements GraphDocument {
 	@Override
 	public void setClass(int index, ClassParams params) {
 		classes.set(index, params.name());
+		dirty = true;
+	}
+
+	@Override
+	public Routing routing(Object key) {
+		return new Routing("Random", List.of());
+	}
+
+	@Override
+	public void setRouting(Object key, Routing routing) {
 		dirty = true;
 	}
 }

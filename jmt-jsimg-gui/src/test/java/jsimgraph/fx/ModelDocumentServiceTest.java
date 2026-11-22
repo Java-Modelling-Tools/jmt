@@ -187,10 +187,12 @@ class ModelDocumentServiceTest {
 		d.connect(srv, snk);
 		d.addOpenClass("Class1", 0.5);
 		assertEquals(null, d.stationParams(src).servers());
-		d.setStationParams(srv, new GraphDocument.StationParams(2, 0.25));
+		d.setStationParams(srv, new GraphDocument.StationParams(2, 5, "LCFS", List.of(new GraphDocument.ClassMean("Class1", 0.25))));
 		GraphDocument.StationParams p = d.stationParams(srv);
 		assertEquals(2, p.servers());
-		assertEquals(0.25, p.serviceMean(), 1e-9);
+		assertEquals(0.25, p.service().get(0).mean(), 1e-9);
+		assertEquals(5, p.capacity());
+		assertEquals("LCFS", p.policy());
 		d.setClass(0, new GraphDocument.ClassParams("Jobs", true, 2.0, 0));
 		GraphDocument.ClassParams c = d.classes().get(0);
 		assertEquals("Jobs", c.name());
@@ -201,5 +203,43 @@ class ModelDocumentServiceTest {
 		d.setClass(0, new GraphDocument.ClassParams("Class1", false, 0.5, 3));
 		assertFalse(d.classes().get(0).open());
 		assertEquals(3, d.classes().get(0).population());
+	}
+
+	@Test
+	void aClosedClassSimulates() throws Exception {
+		GraphDocument d = service.create();
+		Object srv = d.addStation("Server", 150, 10);
+		Object dly = d.addStation("Delay", 300, 10);
+		d.connect(srv, dly);
+		d.connect(dly, srv);
+		d.addOpenClass("Class1", 1.0);
+		d.setClass(0, new GraphDocument.ClassParams("Class1", false, 1.0, 4));
+		var measures = new ModelSimulationService().run(d, 5);
+		assertTrue(measures.stream().anyMatch(m -> m.type().equals("Number of Customers")), measures.toString());
+	}
+
+	@Test
+	void routingProbabilitiesRoundTripAndSimulate() throws Exception {
+		GraphDocument d = service.create();
+		Object src = d.addStation("Source", 10, 10);
+		Object r = d.addStation("Router", 100, 10);
+		Object a = d.addStation("Server", 200, 0);
+		Object b = d.addStation("Server", 200, 100);
+		Object snk = d.addStation("Sink", 300, 10);
+		d.connect(src, r);
+		d.connect(r, a);
+		d.connect(r, b);
+		d.connect(a, snk);
+		d.connect(b, snk);
+		d.addOpenClass("Class1", 1.0);
+		var targets = d.routing(r).targets();
+		assertEquals(2, targets.size());
+		d.setRouting(r, new GraphDocument.Routing("Probabilities", List.of(
+				new GraphDocument.RoutingTarget(targets.get(0).key(), targets.get(0).name(), 0.3),
+				new GraphDocument.RoutingTarget(targets.get(1).key(), targets.get(1).name(), 0.7))));
+		var got = d.routing(r);
+		assertEquals("Probabilities", got.strategy());
+		assertEquals(0.3, got.targets().get(0).probability(), 1e-9);
+		assertFalse(new ModelSimulationService().run(d, 5).isEmpty());
 	}
 }
