@@ -47,7 +47,19 @@ public final class GraphEditorPane extends BorderPane {
 		Button redo = new Button("Redo");
 		redo.setId("redo");
 		redo.setOnAction(e -> redo());
-		bar.getItems().addAll(new Separator(), undo, redo, new Separator(), delete);
+		Button duplicate = new Button("Duplicate");
+		duplicate.setId("duplicate");
+		duplicate.setOnAction(e -> duplicate());
+		Button zoomIn = new Button("Zoom +");
+		zoomIn.setId("zoom-in");
+		zoomIn.setOnAction(e -> zoom(zoom * 1.25));
+		Button zoomOut = new Button("Zoom -");
+		zoomOut.setId("zoom-out");
+		zoomOut.setOnAction(e -> zoom(zoom / 1.25));
+		Button zoomReset = new Button("100%");
+		zoomReset.setId("zoom-reset");
+		zoomReset.setOnAction(e -> zoom(1));
+		bar.getItems().addAll(new Separator(), undo, redo, new Separator(), duplicate, delete, new Separator(), zoomOut, zoomReset, zoomIn);
 
 		// after a station is placed the state falls back to Select: keep the toggle in step
 		canvas.addEventHandler(javafx.scene.input.MouseEvent.MOUSE_RELEASED, e -> {
@@ -57,7 +69,7 @@ public final class GraphEditorPane extends BorderPane {
 		});
 
 		setTop(bar);
-		setCenter(new ScrollPane(canvas));
+		setCenter(new ScrollPane(new javafx.scene.Group(canvas)));
 		BorderPane.setMargin(status, new Insets(4, 8, 4, 8));
 		setBottom(status);
 	}
@@ -75,6 +87,23 @@ public final class GraphEditorPane extends BorderPane {
 			}
 		});
 		return b;
+	}
+
+	private double zoom = 1;
+
+	/** Scales the drawing; mouse coordinates stay in model units because JavaFX maps events through the transform. */
+	public void zoom(double z) {
+		zoom = Math.max(0.25, Math.min(4, z));
+		canvas.getTransforms().setAll(new javafx.scene.transform.Scale(zoom, zoom, 0, 0));
+	}
+
+	public double zoomLevel() {
+		return zoom;
+	}
+
+	public void duplicate() {
+		state.duplicateSelection();
+		canvas.refresh();
 	}
 
 	public void undo() {

@@ -68,7 +68,8 @@ public final class GraphEditorWindow {
 		Menu file = new Menu("File");
 		file.getItems().addAll(neu, open, save, saveAs, close);
 		Menu edit = new Menu("Edit");
-		edit.getItems().addAll(item("Undo", KeyCode.Z, () -> pane.undo()), item("Redo", KeyCode.Y, () -> pane.redo()));
+		edit.getItems().addAll(item("Undo", KeyCode.Z, () -> pane.undo()), item("Redo", KeyCode.Y, () -> pane.redo()),
+				item("Duplicate station", KeyCode.D, () -> pane.duplicate()));
 		Menu model = new Menu("Model");
 		model.getItems().add(item("Add open class...", null, this::addClass));
 		model.getItems().add(item("Edit class...", null, () -> {

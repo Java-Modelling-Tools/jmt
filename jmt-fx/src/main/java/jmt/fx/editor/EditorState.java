@@ -217,6 +217,17 @@ public final class EditorState {
 	}
 
 	/** Deletes the selected station (with its connections) or connection. */
+	/** Copies the selected station, with its parameters, next to it; the copy becomes the selection. */
+	public void duplicateSelection() {
+		Station s = selectedStation == null ? null : find(selectedStation);
+		if (s != null) {
+			Object copy = doc.addStation(s.type(), s.x() + 30, s.y() + 30);
+			doc.setStationParams(copy, doc.stationParams(s.key()));
+			selectedStation = copy;
+			selectedEdge = null;
+		}
+	}
+
 	public void deleteSelection() {
 		if (selectedStation != null) {
 			doc.deleteStation(selectedStation);

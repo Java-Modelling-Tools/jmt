@@ -80,4 +80,25 @@ class GraphEditorPaneTest {
 		r.clickOn("#delete");
 		assertTrue(doc.stations().isEmpty());
 	}
+
+	@Test
+	void zoomKeepsMouseCoordinatesInModelUnitsAndDuplicateCopiesTheSelection(FxRobot r) {
+		r.clickOn("#zoom-in");
+		assertEquals(1.25, pane.zoomLevel(), 1e-9);
+		r.clickOn("#add-Server");
+		r.clickOn(at(300, 200));
+		var s = doc.stations().get(0);
+		assertEquals(300, s.x() + 45, 2.0, "centre of the 90 wide server lands under the click");
+		r.clickOn("#duplicate");
+		assertEquals(2, doc.stations().size());
+		assertEquals(s.x() + 30, doc.stations().get(1).x(), 1e-9);
+		r.clickOn("#zoom-reset");
+		assertEquals(1, pane.zoomLevel(), 1e-9);
+	}
+
+	@Test
+	void resultsExportAsCsvWithQuoting() {
+		String csv = ResultsWindow.toCsv(java.util.List.of(new SimulationService.Measure("Response Time", "A,B", "c", 1.5, 1, 2, true)));
+		assertEquals("index,station,class,mean,lower,upper,reached\nResponse Time,\"A,B\",c,1.5,1.0,2.0,true\n", csv);
+	}
 }
