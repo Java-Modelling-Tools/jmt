@@ -208,6 +208,23 @@ public final class JabaWindow {
 		m().setServiceTimes(st);
 	}
 
+	/** The 2D hull chart lets the user drag a station: its demands become the new service times (one visit) and the model is solved again. */
+	private void moveStation(int station, double[] demands) {
+		double[][][] src = m().getServiceTimes();
+		double[][][] st = new double[src.length][][];
+		for (int i = 0; i < src.length; i++) {
+			st[i] = new double[src[i].length][];
+			for (int j = 0; j < src[i].length; j++) {
+				st[i][j] = src[i][j].clone();
+			}
+		}
+		st[station][0][0] = demands[0];
+		st[station][1][0] = demands[1];
+		m().setServiceTimes(st);
+		m().setVisits(m().createUnitaryVisits());
+		solve();
+	}
+
 	private void setVisit(int[] sc, double v) {
 		double[][] vs = m().getVisits().clone();
 		for (int i = 0; i < vs.length; i++) {
@@ -286,6 +303,11 @@ public final class JabaWindow {
 		if (m.getClasses() == 2 && r.getUtilization() != null) {
 			box.getChildren().addAll(new Label("Utilization of each station as the population mix changes"),
 					SectorsView.utilization(r.getUtilization(), m.getStationNames(), m.getClassNames()[0]));
+		}
+		if (m.getClasses() == 2 && r.getConvex() != null && r.getAllConvex() != null) {
+			box.getChildren().addAll(new Label("Convex hull of the service demands"), HullView.hull2D(m, this::moveStation));
+		} else if (m.getClasses() == 3 && r.getFaces() != null && !r.getFaces().isEmpty()) {
+			box.getChildren().addAll(new Label("Convex hull of the service demands"), HullView.hull3D(m));
 		}
 		if (m.getClasses() == 2 && r.getConvex() != null) {
 			box.getChildren().addAll(new Label("Service demands of the stations (x: " + m.getClassNames()[0] + ", y: " + m.getClassNames()[1]

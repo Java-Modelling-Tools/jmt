@@ -44,6 +44,7 @@ class JabaWindowTest {
 		assertTrue(r.lookup("#plot").tryQuery().isPresent(), "two-class models get a plot");
 		assertTrue(r.lookup("#sectors2d").tryQuery().isPresent(), "two-class models get the sector chart");
 		assertTrue(r.lookup("#utilization").tryQuery().isPresent(), "and the utilization chart");
+		assertTrue(r.lookup("#hull2d").tryQuery().isPresent(), "and the convex hull");
 	}
 
 	@Test
@@ -85,5 +86,10 @@ class JabaWindowTest {
 		}
 		WaitForAsyncUtils.waitForFxEvents();
 		assertTrue(r.lookup("#sectors3d").tryQuery().isPresent());
+		assertTrue(r.lookup("#hull3d").tryQuery().isPresent(), "three-class models get the 3D hull");
+		WaitForAsyncUtils.waitForFxEvents();
+		var tags = r.lookup(".label").queryAllAs(javafx.scene.control.Label.class).stream().filter(l -> l.getParent() instanceof javafx.scene.layout.Pane && !l.getText().isEmpty() && l.getLayoutX() != 0)
+				.filter(l -> l.getLayoutX() > 20 && l.getLayoutX() < 520 && l.getLayoutY() > 0 && l.getLayoutY() < 420).toList();
+		assertTrue(tags.size() >= 3, "the station labels are projected onto the 3D view");
 	}
 }
