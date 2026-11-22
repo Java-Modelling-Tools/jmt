@@ -15,12 +15,14 @@ import jaba.JabaWizard;
 import jmt.common.GlobalSettings;
 import jmt.framework.net.BrowserLauncher;
 import jmt.fx.StartScreenView;
+import jmt.fx.editor.GraphEditorWindow;
 import jmt.fx.StartScreenView.Entry;
 import jmt.fx.StartScreenView.Logo;
 import jmt.jmch.wizard.MainWizard;
 import jmt.manual.ChapterIdentifier;
 import jmt.manual.PDFViewer;
 import jmva.JMVAWizard;
+import jsimgraph.fx.ModelDocumentService;
 import jsimgraph.mainGui.JSIMGraphMain;
 import jsimwiz.JSIMWizMain;
 import jwat.MainJwatWizard;
@@ -42,6 +44,8 @@ public class FxStartScreen extends Application {
 								e.printStackTrace();
 							}
 						})),
+				new Entry("jsimgFx", "JSIMgraph (JavaFX preview)", "Open the JavaFX editor: open, edit the structure, save",
+						() -> GraphEditorWindow.show(new ModelDocumentService())),
 				new Entry("onlineDoc", "Online Documentation", "Open the online documentation",
 						() -> BrowserLauncher.openURL("http://jmt.sf.net/Documentation.html")),
 				new Entry("about", "Credits", "About JMT", onSwing(() -> AboutDialogFactory.showJMT(null))),

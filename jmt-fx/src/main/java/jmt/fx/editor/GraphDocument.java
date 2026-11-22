@@ -1,0 +1,39 @@
+package jmt.fx.editor;
+
+import java.io.File;
+import java.util.List;
+
+/** What the graph editor needs from a queueing-network model: stations with positions, connections, and edits. */
+public interface GraphDocument {
+
+	/** A station; {@code key} identifies it in the model, {@code x}/{@code y} is the top-left corner. */
+	record Station(Object key, String name, String type, double x, double y) {
+	}
+
+	record Connection(Object from, Object to) {
+	}
+
+	List<Station> stations();
+
+	List<Connection> connections();
+
+	/** Station types the palette offers, in display order. */
+	List<String> stationTypes();
+
+	/** @return the key of the new station */
+	Object addStation(String type, double x, double y);
+
+	void moveStation(Object key, double x, double y);
+
+	/** @return false when the model refuses the connection (for example, into a source) */
+	boolean connect(Object from, Object to);
+
+	void disconnect(Object from, Object to);
+
+	void deleteStation(Object key);
+
+	boolean isDirty();
+
+	/** The file this document was opened from or last saved to; null for a new one. */
+	File file();
+}
