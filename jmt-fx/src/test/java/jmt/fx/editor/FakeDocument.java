@@ -143,4 +143,28 @@ class FakeDocument implements GraphDocument {
 	public File file() {
 		return null;
 	}
+
+	StationParams lastParams;
+
+	@Override
+	public StationParams stationParams(Object key) {
+		return new StationParams(1, 1.0);
+	}
+
+	@Override
+	public void setStationParams(Object key, StationParams params) {
+		lastParams = params;
+		dirty = true;
+	}
+
+	@Override
+	public List<ClassParams> classes() {
+		return classes.stream().map(n -> new ClassParams(n, true, 1.0, 0)).toList();
+	}
+
+	@Override
+	public void setClass(int index, ClassParams params) {
+		classes.set(index, params.name());
+		dirty = true;
+	}
 }

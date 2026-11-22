@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import common.CommonConstants;
+import common.distributions.Distribution;
 import common.distributions.Exponential;
 import common.xml.HeadlessModelFileView;
 import common.xml.ModelLoader;
@@ -138,6 +139,92 @@ public final class ModelGraphDocument implements GraphDocument {
 		Exponential e = new Exponential();
 		e.setMean(1 / arrivalRate);
 		model.addClass(name, CommonConstants.CLASS_TYPE_OPEN, 0, 0.0, null, e);
+		dirty = true;
+	}
+
+	private boolean hasService(Object key) {
+		String t = model.getStationType(key);
+		return t.equals(CommonConstants.STATION_TYPE_SERVER) || t.equals(CommonConstants.STATION_TYPE_DELAY);
+	}
+
+	private static double meanOf(Object distribution) {
+		return distribution instanceof Distribution d ? d.getMean() : Double.NaN;
+	}
+
+	@Override
+	public StationParams stationParams(Object key) {
+		if (!hasService(key)) {
+			return new StationParams(null, null);
+		}
+		Integer servers = model.getStationType(key).equals(CommonConstants.STATION_TYPE_SERVER) ? model.getStationNumberOfServers(key) : null;
+		Double mean = null;
+		for (Object c : model.getClassKeys()) {
+			mean = meanOf(model.getServiceTimeDistribution(key, c));
+			break; // one value for all classes; per-class service times are not editable yet
+		}
+		return new StationParams(servers, mean);
+	}
+
+	@Override
+	public void setStationParams(Object key, StationParams p) {
+		StationParams old = stationParams(key);
+		if (p.equals(old)) {
+			return;
+		}
+		checkpoint();
+		if (p.servers() != null && !p.servers().equals(old.servers())) {
+			model.setStationNumberOfServers(key, p.servers());
+		}
+		if (p.serviceMean() != null && !p.serviceMean().equals(old.serviceMean())) {
+			for (Object c : model.getClassKeys()) {
+				Exponential e = new Exponential();
+				e.setMean(p.serviceMean());
+				model.setServiceTimeDistribution(key, c, e);
+			}
+		}
+		dirty = true;
+	}
+
+	@Override
+	public List<ClassParams> classes() {
+		List<ClassParams> out = new ArrayList<>();
+		for (Object k : model.getClassKeys()) {
+			boolean open = model.getClassType(k) == CommonConstants.CLASS_TYPE_OPEN;
+			double mean = meanOf(model.getClassDistribution(k));
+			Integer pop = model.getClassPopulation(k);
+			out.add(new ClassParams(model.getClassName(k), open, mean > 0 ? 1 / mean : 0, pop == null ? 0 : pop));
+		}
+		return out;
+	}
+
+	@Override
+	public void setClass(int index, ClassParams p) {
+		Object k = model.getClassKeys().get(index);
+		ClassParams old = classes().get(index);
+		if (p.equals(old)) {
+			return;
+		}
+		checkpoint();
+		model.setClassName(k, p.name());
+		if (p.open() != old.open()) {
+			model.setClassType(k, p.open() ? CommonConstants.CLASS_TYPE_OPEN : CommonConstants.CLASS_TYPE_CLOSED);
+			if (!p.open() && model.getClassRefStation(k) == null) {
+				for (Object st : model.getStationKeys()) {
+					if (model.getStationType(st).equals(CommonConstants.STATION_TYPE_SERVER)) {
+						model.setClassRefStation(k, st);
+						break;
+					}
+				}
+			}
+		}
+		if (p.open() && p.rate() != old.rate()) {
+			Exponential e = new Exponential();
+			e.setMean(1 / p.rate());
+			model.setClassDistribution(k, e);
+		}
+		if (!p.open()) {
+			model.setClassPopulation(k, p.population());
+		}
 		dirty = true;
 	}
 

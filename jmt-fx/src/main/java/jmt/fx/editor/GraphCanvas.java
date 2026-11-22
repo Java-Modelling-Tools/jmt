@@ -45,11 +45,7 @@ final class GraphCanvas extends Canvas {
 	private void askName(Object key) {
 		for (Station s : doc.stations()) {
 			if (s.key().equals(key)) {
-				javafx.scene.control.TextInputDialog d = new javafx.scene.control.TextInputDialog(s.name());
-				d.setTitle("Rename station");
-				d.setHeaderText(null);
-				d.setContentText("Name:");
-				d.showAndWait().ifPresent(n -> state.rename(key, n));
+				ParamDialogs.station(doc, state, s);
 			}
 		}
 	}

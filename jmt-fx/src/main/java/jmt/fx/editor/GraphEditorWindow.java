@@ -71,6 +71,10 @@ public final class GraphEditorWindow {
 		edit.getItems().addAll(item("Undo", KeyCode.Z, () -> pane.undo()), item("Redo", KeyCode.Y, () -> pane.redo()));
 		Menu model = new Menu("Model");
 		model.getItems().add(item("Add open class...", null, this::addClass));
+		model.getItems().add(item("Edit class...", null, () -> {
+			ParamDialogs.chooseClass(doc);
+			updateTitle();
+		}));
 		MenuBar bar = new MenuBar(file, edit, model);
 		if (simulator != null) {
 			Menu sim = new Menu("Simulate");

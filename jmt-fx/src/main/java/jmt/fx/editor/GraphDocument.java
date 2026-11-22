@@ -40,6 +40,24 @@ public interface GraphDocument {
 
 	List<String> classNames();
 
+	/** Editable parameters of a station; a null field means it does not apply to that station type. */
+	record StationParams(Integer servers, Double serviceMean) {
+	}
+
+	StationParams stationParams(Object key);
+
+	/** Fields equal to the current ones are left untouched (so a non-exponential service time survives an unrelated edit). */
+	void setStationParams(Object key, StationParams params);
+
+	/** Editable parameters of a class; {@code rate} applies to open classes, {@code population} to closed ones. */
+	record ClassParams(String name, boolean open, double rate, int population) {
+	}
+
+	List<ClassParams> classes();
+
+	/** @param index position in {@link #classes()} */
+	void setClass(int index, ClassParams params);
+
 	/** Called when a mouse gesture ends, so that a drag counts as one undoable change. */
 	void endGesture();
 

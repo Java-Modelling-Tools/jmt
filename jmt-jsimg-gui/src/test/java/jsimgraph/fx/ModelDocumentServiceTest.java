@@ -176,4 +176,30 @@ class ModelDocumentServiceTest {
 		var measures = new ModelSimulationService().run(d, 5);
 		assertTrue(measures.stream().anyMatch(m -> m.type().equals("Number of Customers")), measures.toString());
 	}
+
+	@Test
+	void stationAndClassParametersAreEditableAndUndoable() throws Exception {
+		GraphDocument d = service.create();
+		Object src = d.addStation("Source", 10, 10);
+		Object srv = d.addStation("Server", 150, 10);
+		Object snk = d.addStation("Sink", 300, 10);
+		d.connect(src, srv);
+		d.connect(srv, snk);
+		d.addOpenClass("Class1", 0.5);
+		assertEquals(null, d.stationParams(src).servers());
+		d.setStationParams(srv, new GraphDocument.StationParams(2, 0.25));
+		GraphDocument.StationParams p = d.stationParams(srv);
+		assertEquals(2, p.servers());
+		assertEquals(0.25, p.serviceMean(), 1e-9);
+		d.setClass(0, new GraphDocument.ClassParams("Jobs", true, 2.0, 0));
+		GraphDocument.ClassParams c = d.classes().get(0);
+		assertEquals("Jobs", c.name());
+		assertEquals(2.0, c.rate(), 1e-9);
+		assertFalse(new ModelSimulationService().run(d, 5).isEmpty());
+		d.undo();
+		assertEquals("Class1", d.classes().get(0).name());
+		d.setClass(0, new GraphDocument.ClassParams("Class1", false, 0.5, 3));
+		assertFalse(d.classes().get(0).open());
+		assertEquals(3, d.classes().get(0).population());
+	}
 }
