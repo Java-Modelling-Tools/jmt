@@ -8,6 +8,7 @@ import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
+import common.CommonConstants;
 import common.panels.AboutDialogFactory;
 import common.panels.UpdatePanel;
 import jaba.JabaWizard;
@@ -15,6 +16,7 @@ import jmt.common.GlobalSettings;
 import jmt.framework.net.BrowserLauncher;
 import jmt.fx.StartScreenView;
 import jmt.fx.StartScreenView.Entry;
+import jmt.fx.StartScreenView.Logo;
 import jmt.jmch.wizard.MainWizard;
 import jmt.manual.ChapterIdentifier;
 import jmt.manual.PDFViewer;
@@ -23,7 +25,7 @@ import jsimgraph.mainGui.JSIMGraphMain;
 import jsimwiz.JSIMWizMain;
 import jwat.MainJwatWizard;
 
-/** JavaFX landing window; same entries as {@link GraphStartScreen}. The three links reuse the Swing dialogs; the logos, diagram and queue animation are not ported yet. */
+/** JavaFX landing window; same entries as {@link GraphStartScreen}. The three links reuse the Swing dialogs. */
 public class FxStartScreen extends Application {
 
 	private static final String[] NO_ARGS = null;
@@ -51,8 +53,13 @@ public class FxStartScreen extends Application {
 				tool("jmch", "JMCH", GraphStartScreen.JMCH_SHORT_DESCRIPTION, "JMCHIcon", () -> MainWizard.main(NO_ARGS)),
 				tool("jaba", "JABA", GraphStartScreen.JABA_SHORT_DESCRIPTION, "JABAIcon", () -> JabaWizard.main(NO_ARGS)),
 				tool("jwat", "JWAT", GraphStartScreen.JWAT_SHORT_DESCRIPTION, "JWATIcon", () -> MainJwatWizard.main(NO_ARGS)));
-		stage.setTitle("JMT - Java Modelling Tools v." + version);
-		stage.setScene(new Scene(StartScreenView.create("JMT - Java Modelling Tools v." + version, links, tools)));
+				List<Logo> logos = List.of(
+				new Logo("DEIB - Politecnico di Milano", GraphStartScreen.class.getResource("/common/logo.gif")),
+				new Logo("DISIM - Universita dell'Aquila", GraphStartScreen.class.getResource("/common/logo_spencer.png")));
+		String title = "JMT - Java Modelling Tools v." + version;
+		stage.setTitle(title);
+		stage.setScene(new Scene(StartScreenView.create(title, links, tools, logos, CommonConstants.widthScaling,
+				CommonConstants.heightScaling)));
 		stage.show();
 	}
 
