@@ -175,6 +175,25 @@ public interface GraphDocument {
 		throw new UnsupportedOperationException();
 	}
 
+	/** One extra station setting: {@code kind} is "int", "real", "bool" or "text"; {@code value} is its text form ("true"/"false" for bool). */
+	record Prop(String id, String label, String kind, String value) {
+	}
+
+	/** A group of extra settings shown as a tab of the station dialog (fork degree, semaphore thresholds, class-switch matrix, ...). */
+	record PropSheet(String title, List<Prop> props) {
+	}
+
+	/** Settings of station types that the other station records do not cover; empty when there are none. */
+	default List<PropSheet> extraParams(Object station) {
+		return List.of();
+	}
+
+	/** @param values new value of each {@link Prop#id()} of {@link #extraParams}
+	 *  @throws IllegalArgumentException with a readable message when a value is invalid; nothing is changed then */
+	default void setExtraParams(Object station, java.util.Map<String, String> values) {
+		throw new UnsupportedOperationException();
+	}
+
 	/**
 	 * Converts the model for JMVA and opens it there; call on the UI thread.
 	 * @return what the conversion could not keep (shown as a warning), empty when nothing was lost

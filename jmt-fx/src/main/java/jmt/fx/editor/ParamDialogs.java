@@ -262,6 +262,30 @@ final class ParamDialogs {
 		if (rr > 0) {
 			sections.getTabs().add(section("Routing Section", routingGrid));
 		}
+		// settings of the station types that have no queue, service or routing section
+		java.util.Map<String, javafx.scene.Node> extraInputs = new java.util.LinkedHashMap<>();
+		for (GraphDocument.PropSheet sheet : doc.extraParams(s.key())) {
+			GridPane eg = grid();
+			int er = 0;
+			for (GraphDocument.Prop pr : sheet.props()) {
+				javafx.scene.Node input;
+				if (pr.kind().equals("bool")) {
+					CheckBox cb = new CheckBox();
+					cb.setSelected(Boolean.parseBoolean(pr.value()));
+					input = cb;
+				} else {
+					input = new TextField(pr.value());
+				}
+				input.setId("extra-" + pr.id());
+				eg.addRow(er++, new Label(pr.label()), input);
+				extraInputs.put(pr.id(), input);
+			}
+			javafx.scene.control.ScrollPane scroll = new javafx.scene.control.ScrollPane(eg);
+			scroll.setPrefHeight(300);
+			javafx.scene.control.Tab tab = new javafx.scene.control.Tab(sheet.title(), scroll);
+			tab.setClosable(false);
+			sections.getTabs().add(tab);
+		}
 		javafx.scene.layout.HBox nameRow = new javafx.scene.layout.HBox(8, new Label("Station Name:"), name);
 		nameRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
 		javafx.scene.layout.VBox g = new javafx.scene.layout.VBox(10, nameRow, new Label(s.name() + " Parameters Definition"));
@@ -298,6 +322,11 @@ final class ParamDialogs {
 				}
 			}
 			routes.forEach((cn, rt) -> doc.setRouting(s.key(), cn, rt));
+			if (!extraInputs.isEmpty()) {
+				java.util.Map<String, String> values = new java.util.LinkedHashMap<>();
+				extraInputs.forEach((id, n) -> values.put(id, n instanceof CheckBox cb ? String.valueOf(cb.isSelected()) : ((TextField) n).getText()));
+				doc.setExtraParams(s.key(), values);
+			}
 		} catch (IllegalArgumentException e) {
 			error(e.getMessage());
 		}

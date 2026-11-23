@@ -7,6 +7,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import common.CommonConstants;
 import common.distributions.Distribution;
@@ -676,5 +677,211 @@ public final class ModelGraphDocument implements GraphDocument {
 		}
 		jmva.fx.JmvaWindow.show(output);
 		return problems == null ? List.of() : problems;
+	}
+
+	// ---- extra settings of the station types without a service or queue section
+
+	private static Prop bool(String id, String label, boolean v) {
+		return new Prop(id, label, "bool", String.valueOf(v));
+	}
+
+	private static int intOf(Map<String, String> v, String id, int min, String what) {
+		try {
+			int x = Integer.parseInt(v.get(id).trim());
+			if (x >= min) {
+				return x;
+			}
+		} catch (NumberFormatException e) {
+			// falls through to the message
+		}
+		throw new IllegalArgumentException(what + " must be an integer, " + min + " or more.");
+	}
+
+	private static double realOf(Map<String, String> v, String id, double min, double max, String what) {
+		try {
+			double x = Double.parseDouble(v.get(id).trim());
+			if (x >= min && x <= max) {
+				return x;
+			}
+		} catch (NumberFormatException e) {
+			// falls through to the message
+		}
+		throw new IllegalArgumentException(what + " must be a number between " + min + " and " + max + ".");
+	}
+
+	@Override
+	public List<PropSheet> extraParams(Object key) {
+		String type = model.getStationType(key);
+		List<Prop> p = new ArrayList<>();
+		switch (type) {
+			case CommonConstants.STATION_TYPE_FORK -> {
+				p.add(bool("fork.simplified", "Simplified fork (the same number of jobs on every outgoing link)", Boolean.TRUE.equals(model.getIsSimplifiedFork(key))));
+				p.add(new Prop("fork.jobs", "Jobs per link", "int", String.valueOf(model.getStationNumberOfServers(key))));
+				p.add(new Prop("fork.block", "Fork block (jobs forked together, -1 = none)", "int", String.valueOf(model.getForkBlock(key))));
+				return List.of(new PropSheet("Fork", p));
+			}
+			case CommonConstants.STATION_TYPE_SEMAPHORE -> {
+				for (Object c : model.getClassKeys()) {
+					p.add(new Prop("sem." + model.getClassName(c), "Threshold, " + model.getClassName(c), "int", String.valueOf(model.getSemaphoreThreshold(key, c))));
+				}
+				return List.of(new PropSheet("Semaphore", p));
+			}
+			case CommonConstants.STATION_TYPE_CLASSSWITCH -> {
+				for (Object in : model.getClassKeys()) {
+					for (Object out : model.getClassKeys()) {
+						p.add(new Prop("cs." + model.getClassName(in) + "." + model.getClassName(out),
+								"Probability " + model.getClassName(in) + " \u2192 " + model.getClassName(out), "real",
+								String.valueOf(model.getClassSwitchMatrix(key, in, out))));
+					}
+				}
+				return List.of(new PropSheet("Class switch matrix", p));
+			}
+			case CommonConstants.STATION_TYPE_LOGGER -> {
+				log.LoggerParameters lp = model.getLoggingParameters(key);
+				p.add(new Prop("log.name", "File name", "text", lp.name));
+				p.add(new Prop("log.path", "Path", "text", lp.path));
+				p.add(bool("log.exec", "Execution timestamp", Boolean.TRUE.equals(lp.boolExecTimestamp)));
+				p.add(bool("log.loggername", "Logger name", Boolean.TRUE.equals(lp.boolLoggername)));
+				p.add(bool("log.timestamp", "Timestamp", Boolean.TRUE.equals(lp.boolTimeStamp)));
+				p.add(bool("log.jobid", "Job id", Boolean.TRUE.equals(lp.boolJobID)));
+				p.add(bool("log.jobclass", "Job class", Boolean.TRUE.equals(lp.boolJobClass)));
+				p.add(bool("log.sameclass", "Time since the previous job of the same class", Boolean.TRUE.equals(lp.boolTimeSameClass)));
+				p.add(bool("log.anyclass", "Time since the previous job of any class", Boolean.TRUE.equals(lp.boolTimeAnyClass)));
+				return List.of(new PropSheet("Logger", p));
+			}
+			case CommonConstants.STATION_TYPE_TRANSITION -> {
+				List<PropSheet> sheets = new ArrayList<>();
+				for (int i = 0; i < model.getTransitionModeListSize(key); i++) {
+					List<Prop> m = new ArrayList<>();
+					m.add(new Prop("mode." + i + ".name", "Mode name", "text", model.getTransitionModeName(key, i)));
+					m.add(new Prop("mode." + i + ".priority", "Firing priority", "int", String.valueOf(model.getFiringPriority(key, i))));
+					m.add(new Prop("mode." + i + ".weight", "Firing weight", "real", String.valueOf(model.getFiringWeight(key, i))));
+					for (Object place : model.getBackwardConnectedPlaces(key)) {
+						for (Object c : model.getClassKeys()) {
+							String at = model.getStationName(place) + ", " + model.getClassName(c);
+							m.add(new Prop("mode." + i + ".enable." + model.getStationName(place) + "." + model.getClassName(c), "Enabling condition, " + at, "int",
+									String.valueOf(model.getEnablingCondition(key, i, place, c))));
+							m.add(new Prop("mode." + i + ".inhibit." + model.getStationName(place) + "." + model.getClassName(c), "Inhibiting condition, " + at, "int",
+									String.valueOf(model.getInhibitingCondition(key, i, place, c))));
+						}
+					}
+					for (Object out : model.getForwardConnections(key)) {
+						for (Object c : model.getClassKeys()) {
+							m.add(new Prop("mode." + i + ".out." + model.getStationName(out) + "." + model.getClassName(c),
+									"Firing outcome, " + model.getStationName(out) + ", " + model.getClassName(c), "int",
+									String.valueOf(model.getFiringOutcome(key, i, out, c))));
+						}
+					}
+					sheets.add(new PropSheet("Mode " + model.getTransitionModeName(key, i), m));
+				}
+				return sheets;
+			}
+			default -> {
+				return List.of();
+			}
+		}
+	}
+
+	@Override
+	public void setExtraParams(Object key, Map<String, String> v) {
+		String type = model.getStationType(key);
+		Map<String, String> current = new java.util.HashMap<>();
+		extraParams(key).forEach(sheet -> sheet.props().forEach(pr -> current.put(pr.id(), pr.value())));
+		if (current.equals(v)) {
+			return;
+		}
+		// everything is parsed before anything is written, so an invalid value changes nothing
+		Runnable apply;
+		switch (type) {
+			case CommonConstants.STATION_TYPE_FORK -> {
+				boolean simplified = Boolean.parseBoolean(v.get("fork.simplified"));
+				int jobs = intOf(v, "fork.jobs", 1, "Jobs per link");
+				int block = intOf(v, "fork.block", -1, "The fork block (-1 for none)");
+				if (block == 0) {
+					throw new IllegalArgumentException("The fork block must be -1 (none) or 1 or more.");
+				}
+				apply = () -> {
+					model.setIsSimplifiedFork(key, simplified);
+					model.setStationNumberOfServers(key, jobs);
+					model.setForkBlock(key, block);
+				};
+			}
+			case CommonConstants.STATION_TYPE_SEMAPHORE -> {
+				Map<Object, Integer> t = new java.util.LinkedHashMap<>();
+				for (Object c : model.getClassKeys()) {
+					t.put(c, intOf(v, "sem." + model.getClassName(c), 1, "The threshold of " + model.getClassName(c)));
+				}
+				apply = () -> t.forEach((c, x) -> model.setSemaphoreThreshold(key, c, x));
+			}
+			case CommonConstants.STATION_TYPE_CLASSSWITCH -> {
+				Map<Object[], Float> cells = new java.util.LinkedHashMap<>();
+				for (Object in : model.getClassKeys()) {
+					double sum = 0;
+					for (Object out : model.getClassKeys()) {
+						double x = realOf(v, "cs." + model.getClassName(in) + "." + model.getClassName(out), 0, 1, "A probability");
+						sum += x;
+						cells.put(new Object[] { in, out }, (float) x);
+					}
+					if (Math.abs(sum - 1) > 1e-6) {
+						throw new IllegalArgumentException("The probabilities out of class " + model.getClassName(in) + " must sum to 1 (they sum to " + sum + ").");
+					}
+				}
+				apply = () -> cells.forEach((k, x) -> model.setClassSwitchMatrix(key, k[0], k[1], x));
+			}
+			case CommonConstants.STATION_TYPE_LOGGER -> {
+				log.LoggerParameters lp = (log.LoggerParameters) model.getLoggingParameters(key).clone();
+				lp.name = v.get("log.name");
+				lp.path = v.get("log.path");
+				lp.boolExecTimestamp = Boolean.parseBoolean(v.get("log.exec"));
+				lp.boolLoggername = Boolean.parseBoolean(v.get("log.loggername"));
+				lp.boolTimeStamp = Boolean.parseBoolean(v.get("log.timestamp"));
+				lp.boolJobID = Boolean.parseBoolean(v.get("log.jobid"));
+				lp.boolJobClass = Boolean.parseBoolean(v.get("log.jobclass"));
+				lp.boolTimeSameClass = Boolean.parseBoolean(v.get("log.sameclass"));
+				lp.boolTimeAnyClass = Boolean.parseBoolean(v.get("log.anyclass"));
+				apply = () -> model.setLoggingParameters(key, lp);
+			}
+			case CommonConstants.STATION_TYPE_TRANSITION -> {
+				List<Runnable> writes = new ArrayList<>();
+				for (int i = 0; i < model.getTransitionModeListSize(key); i++) {
+					final int mode = i;
+					String name = v.get("mode." + i + ".name");
+					if (name == null || name.isBlank()) {
+						throw new IllegalArgumentException("A mode name cannot be empty.");
+					}
+					int priority = intOf(v, "mode." + i + ".priority", 0, "The firing priority");
+					double weight = realOf(v, "mode." + i + ".weight", 0, Double.MAX_VALUE, "The firing weight");
+					writes.add(() -> {
+						model.setTransitionModeName(key, mode, name.trim());
+						model.setFiringPriority(key, mode, priority);
+						model.setFiringWeight(key, mode, weight);
+					});
+					for (Object place : model.getBackwardConnectedPlaces(key)) {
+						for (Object c : model.getClassKeys()) {
+							String at = model.getStationName(place) + "." + model.getClassName(c);
+							int en = intOf(v, "mode." + i + ".enable." + at, 0, "An enabling condition");
+							int inh = intOf(v, "mode." + i + ".inhibit." + at, 0, "An inhibiting condition");
+							writes.add(() -> {
+								model.setEnablingCondition(key, mode, place, c, en);
+								model.setInhibitingCondition(key, mode, place, c, inh);
+							});
+						}
+					}
+					for (Object out : model.getForwardConnections(key)) {
+						for (Object c : model.getClassKeys()) {
+							int o = intOf(v, "mode." + i + ".out." + model.getStationName(out) + "." + model.getClassName(c), 0, "A firing outcome");
+							writes.add(() -> model.setFiringOutcome(key, mode, out, c, o));
+						}
+					}
+				}
+				apply = () -> writes.forEach(Runnable::run);
+			}
+			default -> {
+				return;
+			}
+		}
+		checkpoint();
+		apply.run();
+		dirty = true;
 	}
 }

@@ -66,4 +66,64 @@ class DistributionRoundTripTest {
 		assertEquals("Round Robin", doc.routing(q, "b").strategy());
 		assertEquals("Random", doc.routing(q, "a").strategy());
 	}
+
+	private static java.util.Map<String, String> values(GraphDocument doc, Object station) {
+		java.util.Map<String, String> m = new java.util.LinkedHashMap<>();
+		doc.extraParams(station).forEach(sh -> sh.props().forEach(p -> m.put(p.id(), p.value())));
+		return m;
+	}
+
+	@Test
+	void forkSemaphoreAndClassSwitchSettingsRoundTrip() {
+		GraphDocument doc = new ModelDocumentService().create();
+		doc.addOpenClass("a", 1.0);
+		doc.addOpenClass("b", 1.0);
+		Object fork = doc.addStation(common.CommonConstants.STATION_TYPE_FORK, 100, 100);
+		var v = values(doc, fork);
+		v.put("fork.jobs", "3");
+		doc.setExtraParams(fork, v);
+		assertEquals("3", values(doc, fork).get("fork.jobs"));
+
+		Object sem = doc.addStation(common.CommonConstants.STATION_TYPE_SEMAPHORE, 200, 100);
+		v = values(doc, sem);
+		v.put("sem.a", "4");
+		doc.setExtraParams(sem, v);
+		assertEquals("4", values(doc, sem).get("sem.a"));
+
+		Object cs = doc.addStation(common.CommonConstants.STATION_TYPE_CLASSSWITCH, 300, 100);
+		v = values(doc, cs);
+		v.put("cs.a.a", "0.25");
+		org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> doc.setExtraParams(cs, new java.util.LinkedHashMap<>(values(doc, cs)) {{
+			put("cs.a.a", "0.25");
+		}}));
+		v.put("cs.a.b", "0.75");
+		doc.setExtraParams(cs, v);
+		assertEquals("0.75", values(doc, cs).get("cs.a.b"));
+	}
+
+	@Test
+	void loggerSettingsRoundTrip() {
+		GraphDocument doc = new ModelDocumentService().create();
+		doc.addOpenClass("a", 1.0);
+		Object lg = doc.addStation(common.CommonConstants.STATION_TYPE_LOGGER, 100, 100);
+		var v = values(doc, lg);
+		v.put("log.name", "mine.csv");
+		v.put("log.jobid", "true");
+		doc.setExtraParams(lg, v);
+		assertEquals("mine.csv", values(doc, lg).get("log.name"));
+	}
+
+	@Test
+	void transitionModesRoundTrip() {
+		GraphDocument doc = new ModelDocumentService().create();
+		doc.addOpenClass("a", 1.0);
+		Object place = doc.addStation(common.CommonConstants.STATION_TYPE_PLACE, 100, 100);
+		Object tr = doc.addStation(common.CommonConstants.STATION_TYPE_TRANSITION, 200, 100);
+		doc.connect(place, tr);
+		var v = values(doc, tr);
+		assertTrue(v.containsKey("mode.0.name"));
+		v.put("mode.0.priority", "2");
+		doc.setExtraParams(tr, v);
+		assertEquals("2", values(doc, tr).get("mode.0.priority"));
+	}
 }
