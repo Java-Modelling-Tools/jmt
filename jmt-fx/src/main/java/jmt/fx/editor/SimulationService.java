@@ -6,7 +6,13 @@ import java.util.List;
 public interface SimulationService {
 
 	/** One performance index with its confidence interval; {@code className} is empty for station-wide indices. */
-	record Measure(String type, String station, String className, double mean, double lower, double upper, boolean successful) {
+	record Measure(String type, String station, String className, double mean, double lower, double upper, boolean successful, double alfa,
+			double precision, long samples) {
+
+		/** A measure without the precision details (NaN, NaN, 0). */
+		public Measure(String type, String station, String className, double mean, double lower, double upper, boolean successful) {
+			this(type, station, className, mean, lower, upper, successful, Double.NaN, Double.NaN, 0);
+		}
 	}
 
 	/**

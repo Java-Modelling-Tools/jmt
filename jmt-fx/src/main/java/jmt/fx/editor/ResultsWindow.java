@@ -81,6 +81,8 @@ final class ResultsWindow {
 		table.getColumns().add(column("Conf.Int. half width", 130, m -> format((m.upper() - m.lower()) / 2)));
 		table.getColumns().add(column("Lower limit", 110, m -> format(m.lower())));
 		table.getColumns().add(column("Upper limit", 110, m -> format(m.upper())));
+		table.getColumns().add(column("Conf.Int. / Max Rel.Err.", 150, m -> Double.isNaN(m.alfa()) ? "-" : format(1 - m.alfa()) + " / " + format(m.precision())));
+		table.getColumns().add(column("Analyzed samples", 120, m -> m.samples() == 0 ? "-" : String.valueOf(m.samples())));
 		table.getColumns().add(column("Reached", 70, m -> m.successful() ? "yes" : "no"));
 		table.getItems().addAll(rows);
 		VBox.setVgrow(table, Priority.ALWAYS);

@@ -100,7 +100,8 @@ public final class ModelSimulationService implements SimulationService {
 		for (int i = 0; i < nodes.getLength(); i++) {
 			Element m = (Element) nodes.item(i);
 			out.add(new Measure(m.getAttribute("type"), m.getAttribute("station"), m.getAttribute("class"),
-					number(m, "meanValue"), number(m, "lowerLimit"), number(m, "upperLimit"), Boolean.parseBoolean(m.getAttribute("successful"))));
+					number(m, "meanValue"), number(m, "lowerLimit"), number(m, "upperLimit"), Boolean.parseBoolean(m.getAttribute("successful")),
+					number(m, "alfa"), number(m, "precision"), (long) number(m, "analyzedSamples")));
 		}
 		return out;
 	}
