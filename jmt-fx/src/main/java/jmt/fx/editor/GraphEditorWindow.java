@@ -74,7 +74,7 @@ public final class GraphEditorWindow {
 		define.getItems().addAll(item("Customer Classes...", null, () -> {
 			ParamDialogs.chooseClass(doc);
 			updateTitle();
-		}), item("Add Open Class...", null, this::addClass), simulationItem("Performance Indices...", 2), simulationItem("Simulation Parameters...", 1),
+		}), item("Add Open Class...", null, this::addClass), item("Blocking Region from Selection", null, this::newRegion), item("Blocking Regions...", null, this::editRegions), simulationItem("Performance Indices...", 2), simulationItem("Simulation Parameters...", 1),
 				item("What-if Analysis...", null, this::whatIfDialog), new SeparatorMenuItem(), unavailable("Default Parameters..."));
 		MenuBar bar = new MenuBar(file, edit, define);
 		if (simulator != null) {
@@ -133,6 +133,32 @@ public final class GraphEditorWindow {
 		pane.paste();
 	}
 
+	/** Puts the selected stations in a blocking region and opens its dialog. */
+	private void newRegion() {
+		Object key = pane.state().regionFromSelection();
+		pane.refresh();
+		if (key == null) {
+			info("Blocking region", pane.state().message());
+		} else {
+			doc.regions().stream().filter(r -> r.key().equals(key)).findFirst().ifPresent(r -> RegionDialog.edit(doc, r));
+			pane.refresh();
+		}
+	}
+
+	private void editRegions() {
+		java.util.List<GraphDocument.Region> all = doc.regions();
+		if (all.isEmpty()) {
+			info("Blocking regions", "The model has no blocking region. Select some stations and use Define > Blocking Region from Selection.");
+			return;
+		}
+		javafx.scene.control.ChoiceDialog<String> pick = new javafx.scene.control.ChoiceDialog<>(all.get(0).name(), all.stream().map(GraphDocument.Region::name).toList());
+		pick.setTitle("Blocking regions");
+		pick.setHeaderText(null);
+		pick.setContentText("Region:");
+		pick.showAndWait().ifPresent(n -> all.stream().filter(r -> r.name().equals(n)).findFirst().ifPresent(r -> RegionDialog.edit(doc, r)));
+		pane.refresh();
+	}
+
 	private void exportToMva() {
 		try {
 			java.util.List<String> lost = doc.exportToMva();
@@ -172,7 +198,7 @@ public final class GraphEditorWindow {
 					updateTitle();
 				}));
 		bar.getItems().addAll(icon("Whatif", "Define What-if analysis parameters", this::whatIfDialog), new Separator(),
-				icon("toJMVA", "Export current model to JMVA", this::exportToMva));
+				icon("toJMVA", "Export current model to JMVA", this::exportToMva), icon("BlockingRegion", "Blocking region from the selection", this::newRegion));
 		if (simulator != null) {
 			bar.getItems().addAll(new Separator(), icon("Sim", "Start simulation", this::simulate), disabled("Pause", "Pause simulation (not in this preview)"),
 					icon("Stop", "Stop simulation", () -> {

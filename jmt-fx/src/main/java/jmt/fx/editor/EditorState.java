@@ -270,6 +270,43 @@ public final class EditorState {
 		doc.endGesture();
 	}
 
+	private static final double REGION_PAD = 18;
+
+	/** The rectangle of a blocking region, {x, y, w, h}: the box around its stations plus some margin; null when it has no station. */
+	public double[] regionBounds(GraphDocument.Region r) {
+		double x1 = Double.MAX_VALUE, y1 = Double.MAX_VALUE, x2 = -Double.MAX_VALUE, y2 = -Double.MAX_VALUE;
+		for (Station s : doc.stations()) {
+			if (r.stations().contains(s.key())) {
+				x1 = Math.min(x1, s.x());
+				y1 = Math.min(y1, s.y());
+				x2 = Math.max(x2, s.x() + StationShapes.width(s.type()));
+				y2 = Math.max(y2, s.y() + StationShapes.height(s.type()) + 16); // room for the station name
+			}
+		}
+		return x1 > x2 ? null : new double[] { x1 - REGION_PAD, y1 - REGION_PAD, x2 - x1 + 2 * REGION_PAD, y2 - y1 + 2 * REGION_PAD };
+	}
+
+	/** The region whose rectangle contains the point, or null; the smallest one when they overlap. */
+	public GraphDocument.Region regionAt(double x, double y) {
+		GraphDocument.Region best = null;
+		double bestArea = Double.MAX_VALUE;
+		for (GraphDocument.Region r : doc.regions()) {
+			double[] b = regionBounds(r);
+			if (b != null && x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3] && b[2] * b[3] < bestArea) {
+				best = r;
+				bestArea = b[2] * b[3];
+			}
+		}
+		return best;
+	}
+
+	/** Puts the selected stations in a new blocking region. @return the region key, or null (with a message) when that is not possible */
+	public Object regionFromSelection() {
+		Object key = doc.addRegion(new ArrayList<>(selection));
+		message = key == null ? (selection.isEmpty() ? "Select the stations first" : "These stations cannot be put in a blocking region") : "";
+		return key;
+	}
+
 	/** Selects every station. */
 	public void selectAll() {
 		selection.clear();

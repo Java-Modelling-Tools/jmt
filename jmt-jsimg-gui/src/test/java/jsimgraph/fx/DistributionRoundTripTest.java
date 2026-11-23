@@ -3,6 +3,7 @@ package jsimgraph.fx;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -125,5 +126,49 @@ class DistributionRoundTripTest {
 		v.put("mode.0.priority", "2");
 		doc.setExtraParams(tr, v);
 		assertEquals("2", values(doc, tr).get("mode.0.priority"));
+	}
+
+	@Test
+	void blockingRegionRoundTripsAndRefusesSources() {
+		GraphDocument doc = new ModelDocumentService().create();
+		doc.addOpenClass("a", 1.0);
+		Object q1 = doc.addStation(common.CommonConstants.STATION_TYPE_SERVER, 100, 100);
+		Object q2 = doc.addStation(common.CommonConstants.STATION_TYPE_SERVER, 200, 100);
+		Object src = doc.addStation(common.CommonConstants.STATION_TYPE_SOURCE, 10, 10);
+		assertNull(doc.addRegion(java.util.List.of(q1, src)));
+		assertEquals(0, doc.regions().size());
+		Object key = doc.addRegion(java.util.List.of(q1, q2));
+		assertNotNull(key);
+		var r = doc.regions().get(0);
+		assertEquals(2, r.stations().size());
+		doc.setRegion(new GraphDocument.Region(key, "Zone", r.stations(), 5, java.util.List.of(new GraphDocument.ClassRegion("a", 3, true))));
+		var back = doc.regions().get(0);
+		assertEquals("Zone", back.name());
+		assertEquals(5, back.maxJobs());
+		assertEquals(3, back.classes().get(0).maxJobs());
+		assertTrue(back.classes().get(0).drop());
+		assertThrows(IllegalArgumentException.class, () -> doc.setRegion(new GraphDocument.Region(key, "Zone", r.stations(), 0, back.classes())));
+		doc.deleteRegion(key);
+		assertEquals(0, doc.regions().size());
+		doc.undo();
+		assertEquals(1, doc.regions().size());
+		assertEquals("Zone", doc.regions().get(0).name());
+	}
+
+	@Test
+	void placeSettingsRoundTrip() {
+		GraphDocument doc = new ModelDocumentService().create();
+		doc.addOpenClass("a", 1.0);
+		Object place = doc.addStation(common.CommonConstants.STATION_TYPE_PLACE, 100, 100);
+		var v = values(doc, place);
+		assertTrue(v.containsKey("place.cap.a"));
+		v.put("place.cap", "7");
+		v.put("place.cap.a", "3");
+		v.put("place.policy.a", "LCFS");
+		doc.setExtraParams(place, v);
+		var back = values(doc, place);
+		assertEquals("7", back.get("place.cap"));
+		assertEquals("3", back.get("place.cap.a"));
+		assertEquals("LCFS", back.get("place.policy.a"));
 	}
 }

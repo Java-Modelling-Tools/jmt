@@ -286,4 +286,17 @@ class ModelDocumentServiceTest {
 		}
 		assertTrue(System.currentTimeMillis() - t0 < 30_000, "returned long before the 60 s cap");
 	}
+
+	@Test
+	void aModelWithABlockingRegionSavesReopensAndSimulates() throws Exception {
+		GraphDocument d = service.open(EXAMPLE);
+		Object server = d.stations().stream().filter(s -> s.type().equals("Server")).findFirst().get().key();
+		assertNotNull(d.addRegion(List.of(server)));
+		java.io.File out = java.io.File.createTempFile("region", ".jsimg");
+		out.deleteOnExit();
+		service.save(d, out);
+		GraphDocument again = service.open(out);
+		assertEquals(1, again.regions().size());
+		assertFalse(new ModelSimulationService().run(again, 5).isEmpty());
+	}
 }

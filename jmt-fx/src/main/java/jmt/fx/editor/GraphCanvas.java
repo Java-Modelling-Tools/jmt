@@ -28,6 +28,11 @@ final class GraphCanvas extends Canvas {
 			state.press(e.getX(), e.getY(), e.isShiftDown() || e.isShortcutDown());
 			if (e.getClickCount() == 2 && state.tool() == EditorState.Tool.SELECT && state.selectedStation() != null) {
 				askName(state.selectedStation());
+			} else if (e.getClickCount() == 2 && state.tool() == EditorState.Tool.SELECT && state.selectedEdge() == null) {
+				GraphDocument.Region r = state.regionAt(e.getX(), e.getY());
+				if (r != null) {
+					RegionDialog.edit(doc, r);
+				}
 			}
 			refresh();
 		});
@@ -86,6 +91,21 @@ final class GraphCanvas extends Canvas {
 			arrowHead(g, l);
 		}
 		g.setFont(Font.font("Arial", 12));
+		g.setTextAlign(TextAlignment.LEFT);
+		for (GraphDocument.Region r : doc.regions()) {
+			double[] b = state.regionBounds(r);
+			if (b != null) {
+				g.setFill(Color.rgb(120, 120, 255, 0.07));
+				g.fillRoundRect(b[0], b[1], b[2], b[3], 12, 12);
+				g.setStroke(Color.rgb(90, 90, 200));
+				g.setLineWidth(1.2);
+				g.setLineDashes(6, 4);
+				g.strokeRoundRect(b[0], b[1], b[2], b[3], 12, 12);
+				g.setLineDashes((double[]) null);
+				g.setFill(Color.rgb(60, 60, 160));
+				g.fillText(r.name() + (r.maxJobs() > 0 ? " (max " + r.maxJobs() + ")" : ""), b[0] + 6, b[1] + 13);
+			}
+		}
 		g.setTextAlign(TextAlignment.CENTER);
 		for (Station s : doc.stations()) {
 			double w = StationShapes.width(s.type()), h = StationShapes.height(s.type());

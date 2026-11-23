@@ -273,6 +273,10 @@ final class ParamDialogs {
 					CheckBox cb = new CheckBox();
 					cb.setSelected(Boolean.parseBoolean(pr.value()));
 					input = cb;
+				} else if (pr.kind().startsWith("choice:")) {
+					ChoiceBox<String> cb = new ChoiceBox<>(FXCollections.observableArrayList(pr.kind().substring(7).split("\\|")));
+					cb.setValue(pr.value());
+					input = cb;
 				} else {
 					input = new TextField(pr.value());
 				}
@@ -324,7 +328,7 @@ final class ParamDialogs {
 			routes.forEach((cn, rt) -> doc.setRouting(s.key(), cn, rt));
 			if (!extraInputs.isEmpty()) {
 				java.util.Map<String, String> values = new java.util.LinkedHashMap<>();
-				extraInputs.forEach((id, n) -> values.put(id, n instanceof CheckBox cb ? String.valueOf(cb.isSelected()) : ((TextField) n).getText()));
+				extraInputs.forEach((id, n) -> values.put(id, n instanceof CheckBox cb ? String.valueOf(cb.isSelected()) : n instanceof ChoiceBox<?> ch ? String.valueOf(ch.getValue()) : ((TextField) n).getText()));
 				doc.setExtraParams(s.key(), values);
 			}
 		} catch (IllegalArgumentException e) {

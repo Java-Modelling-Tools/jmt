@@ -749,6 +749,16 @@ public final class ModelGraphDocument implements GraphDocument {
 				p.add(bool("log.anyclass", "Time since the previous job of any class", Boolean.TRUE.equals(lp.boolTimeAnyClass)));
 				return List.of(new PropSheet("Logger", p));
 			}
+			case CommonConstants.STATION_TYPE_PLACE -> {
+				p.add(new Prop("place.cap", "Max number of jobs in the place (-1 = infinite)", "int", String.valueOf(model.getStationQueueCapacity(key))));
+				for (Object c : model.getClassKeys()) {
+					String cn = model.getClassName(c);
+					p.add(new Prop("place.cap." + cn, "Capacity, " + cn + " (-1 = infinite)", "int", String.valueOf(model.getQueueCapacity(key, c))));
+					p.add(new Prop("place.policy." + cn, "Queue policy, " + cn, choice(placePolicies()), model.getQueueStrategy(key, c)));
+					p.add(new Prop("place.drop." + cn, "Drop rule, " + cn, choice(placeDropRules()), model.getDropRule(key, c)));
+				}
+				return List.of(new PropSheet("Storage", p));
+			}
 			case CommonConstants.STATION_TYPE_TRANSITION -> {
 				List<PropSheet> sheets = new ArrayList<>();
 				for (int i = 0; i < model.getTransitionModeListSize(key); i++) {
@@ -841,6 +851,31 @@ public final class ModelGraphDocument implements GraphDocument {
 				lp.boolTimeAnyClass = Boolean.parseBoolean(v.get("log.anyclass"));
 				apply = () -> model.setLoggingParameters(key, lp);
 			}
+			case CommonConstants.STATION_TYPE_PLACE -> {
+				int cap = intOf(v, "place.cap", -1, "The place capacity (-1 for infinite)");
+				if (cap == 0) {
+					throw new IllegalArgumentException("The place capacity must be -1 (infinite) or 1 or more.");
+				}
+				List<Runnable> writes = new ArrayList<>();
+				writes.add(() -> model.setStationQueueCapacity(key, cap));
+				for (Object c : model.getClassKeys()) {
+					String cn = model.getClassName(c);
+					int ccap = intOf(v, "place.cap." + cn, -1, "The capacity of " + cn + " (-1 for infinite)");
+					if (ccap == 0) {
+						throw new IllegalArgumentException("The capacity of " + cn + " must be -1 (infinite) or 1 or more.");
+					}
+					String policy = v.get("place.policy." + cn), drop = v.get("place.drop." + cn);
+					if (!placePolicies().contains(policy) || !placeDropRules().contains(drop)) {
+						throw new IllegalArgumentException("Choose a queue policy and a drop rule for " + cn + ".");
+					}
+					writes.add(() -> {
+						model.setQueueCapacity(key, c, ccap);
+						model.setQueueStrategy(key, c, policy);
+						model.setDropRule(key, c, drop);
+					});
+				}
+				apply = () -> writes.forEach(Runnable::run);
+			}
 			case CommonConstants.STATION_TYPE_TRANSITION -> {
 				List<Runnable> writes = new ArrayList<>();
 				for (int i = 0; i < model.getTransitionModeListSize(key); i++) {
@@ -883,5 +918,90 @@ public final class ModelGraphDocument implements GraphDocument {
 		checkpoint();
 		apply.run();
 		dirty = true;
+	}
+
+	// ---- blocking regions
+
+	@Override
+	public List<Region> regions() {
+		List<Region> out = new ArrayList<>();
+		for (Object r : model.getRegionKeys()) {
+			List<ClassRegion> classes = new ArrayList<>();
+			for (Object c : model.getClassKeys()) {
+				Integer max = model.getRegionClassCustomerConstraint(r, c);
+				Boolean drop = model.getRegionClassDropRule(r, c);
+				classes.add(new ClassRegion(model.getClassName(c), max == null ? -1 : max, Boolean.TRUE.equals(drop)));
+			}
+			Integer max = model.getRegionCustomerConstraint(r);
+			out.add(new Region(r, model.getRegionName(r), new ArrayList<>(model.getBlockingRegionStations(r)), max == null ? -1 : max, classes));
+		}
+		return out;
+	}
+
+	@Override
+	public Object addRegion(List<Object> stations) {
+		if (stations.isEmpty()) {
+			return null;
+		}
+		checkpoint();
+		Object key = model.addBlockingRegion();
+		for (Object st : stations) {
+			if (!model.canRegionStationBeAdded(key, st)) {
+				model.deleteBlockingRegion(key);
+				undoStack.pop(); // nothing changed after all
+				return null;
+			}
+		}
+		stations.forEach(st -> model.addRegionStation(key, st));
+		dirty = true;
+		return key;
+	}
+
+	@Override
+	public void setRegion(Region r) {
+		if (r.name() == null || r.name().isBlank()) {
+			throw new IllegalArgumentException("The region name cannot be empty.");
+		}
+		if (r.maxJobs() == 0 || r.maxJobs() < -1) {
+			throw new IllegalArgumentException("The region limit must be -1 (no limit) or 1 or more.");
+		}
+		for (ClassRegion c : r.classes()) {
+			if (c.maxJobs() == 0 || c.maxJobs() < -1) {
+				throw new IllegalArgumentException("The limit for " + c.className() + " must be -1 (no limit) or 1 or more.");
+			}
+		}
+		if (r.equals(regions().stream().filter(x -> x.key().equals(r.key())).findFirst().orElse(null))) {
+			return;
+		}
+		checkpoint();
+		model.setRegionName(r.key(), r.name().trim());
+		model.setRegionCustomerConstraint(r.key(), r.maxJobs());
+		for (ClassRegion c : r.classes()) {
+			Object ck = classKey(c.className());
+			model.setRegionClassCustomerConstraint(r.key(), ck, c.maxJobs());
+			model.setRegionClassDropRule(r.key(), ck, c.drop());
+		}
+		dirty = true;
+	}
+
+	@Override
+	public void deleteRegion(Object key) {
+		checkpoint();
+		model.deleteBlockingRegion(key);
+		dirty = true;
+	}
+
+	// ---- Place
+
+	private static List<String> placePolicies() {
+		return List.of(CommonConstants.QUEUE_STRATEGY_FCFS, CommonConstants.QUEUE_STRATEGY_LCFS, CommonConstants.QUEUE_STRATEGY_RAND);
+	}
+
+	private static List<String> placeDropRules() {
+		return List.of(CommonConstants.FINITE_DROP, CommonConstants.FINITE_BLOCK, CommonConstants.FINITE_WAITING);
+	}
+
+	private static String choice(List<String> options) {
+		return "choice:" + String.join("|", options);
 	}
 }

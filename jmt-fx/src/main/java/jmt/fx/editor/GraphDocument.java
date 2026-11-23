@@ -175,7 +175,33 @@ public interface GraphDocument {
 		throw new UnsupportedOperationException();
 	}
 
-	/** One extra station setting: {@code kind} is "int", "real", "bool" or "text"; {@code value} is its text form ("true"/"false" for bool). */
+	/** How many jobs of one class a blocking region admits ({@code maxJobs} -1 = no limit) and whether it drops the ones it cannot admit. */
+	record ClassRegion(String className, int maxJobs, boolean drop) {
+	}
+
+	/** A blocking region: a set of stations that together admit at most {@code maxJobs} jobs ({@code -1} = no limit). */
+	record Region(Object key, String name, List<Object> stations, int maxJobs, List<ClassRegion> classes) {
+	}
+
+	default List<Region> regions() {
+		return List.of();
+	}
+
+	/** Creates a region around the stations. @return its key, or null when a station cannot be in a region (a source, a sink) or is in another one */
+	default Object addRegion(List<Object> stations) {
+		return null;
+	}
+
+	/** Changes the name and limits of a region. @throws IllegalArgumentException with a readable message when a value is invalid */
+	default void setRegion(Region region) {
+		throw new UnsupportedOperationException();
+	}
+
+	default void deleteRegion(Object key) {
+		throw new UnsupportedOperationException();
+	}
+
+	/** One extra station setting: {@code kind} is "int", "real", "bool", "text" or "choice:A|B|C" (one of the listed values); {@code value} is its text form ("true"/"false" for bool). */
 	record Prop(String id, String label, String kind, String value) {
 	}
 

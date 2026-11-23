@@ -85,6 +85,11 @@ public final class GraphEditorPane extends BorderPane {
 		return type.equals("Queue") ? "Server" : type;
 	}
 
+	/** Redraws after a change made outside the pane. */
+	public void refresh() {
+		canvas.refresh();
+	}
+
 	public void copy() {
 		state.copySelection();
 	}
