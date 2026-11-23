@@ -664,4 +664,17 @@ public final class ModelGraphDocument implements GraphDocument {
 		model.setClassPriority(classKey(className), priority);
 		dirty = true;
 	}
+
+	@Override
+	public List<String> exportToMva() {
+		analytical.ExactModel output = new analytical.ExactModel();
+		List<String> problems;
+		try {
+			problems = common.definitions.convertors.JSIMtoJMVAConvertor.convert(model, output);
+		} catch (RuntimeException e) {
+			throw new IllegalStateException("The model cannot be converted to JMVA: " + (e.getMessage() != null ? e.getMessage() : e), e);
+		}
+		jmva.fx.JmvaWindow.show(output);
+		return problems == null ? List.of() : problems;
+	}
 }

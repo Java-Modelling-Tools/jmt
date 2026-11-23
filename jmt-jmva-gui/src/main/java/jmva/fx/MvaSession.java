@@ -24,6 +24,11 @@ public final class MvaSession {
 		return new MvaSession(new ExactModel(), null);
 	}
 
+	/** A session on a model built elsewhere, for example converted from a simulation model; it has no file yet. */
+	public static MvaSession of(ExactModel model) {
+		return new MvaSession(model, null);
+	}
+
 	public static MvaSession open(File f) throws IOException {
 		ExactModel m = new ExactModel();
 		try {

@@ -82,7 +82,7 @@ public final class GraphEditorWindow {
 			solve.getItems().addAll(item("Start Simulation", null, this::simulate), unavailable("Pause Simulation"), item("Stop Simulation", null, () -> {
 				cancelled = true;
 				simulator.cancel();
-			}), new SeparatorMenuItem(), unavailable("Export to JMVA..."), new SeparatorMenuItem(), item("Show Results", null, this::showResults));
+			}), new SeparatorMenuItem(), item("Export to JMVA...", null, this::exportToMva), new SeparatorMenuItem(), item("Show Results", null, this::showResults));
 			bar.getMenus().add(solve);
 		}
 		Menu help = new Menu("Help");
@@ -133,6 +133,21 @@ public final class GraphEditorWindow {
 		pane.paste();
 	}
 
+	private void exportToMva() {
+		try {
+			java.util.List<String> lost = doc.exportToMva();
+			if (!lost.isEmpty()) {
+				Alert a = new Alert(Alert.AlertType.WARNING, String.join("\n", lost));
+				a.setHeaderText("The model was exported with changes");
+				a.showAndWait();
+			}
+		} catch (UnsupportedOperationException e) {
+			info("Export to JMVA", "This document cannot be exported.");
+		} catch (IllegalStateException e) {
+			new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();
+		}
+	}
+
 	private void showResults() {
 		if (lastResults == null) {
 			info("Results", "No simulation has been run yet.");
@@ -157,7 +172,7 @@ public final class GraphEditorWindow {
 					updateTitle();
 				}));
 		bar.getItems().addAll(icon("Whatif", "Define What-if analysis parameters", this::whatIfDialog), new Separator(),
-				disabled("toJMVA", "Export current model to JMVA (not in this preview)"));
+				icon("toJMVA", "Export current model to JMVA", this::exportToMva));
 		if (simulator != null) {
 			bar.getItems().addAll(new Separator(), icon("Sim", "Start simulation", this::simulate), disabled("Pause", "Pause simulation (not in this preview)"),
 					icon("Stop", "Stop simulation", () -> {

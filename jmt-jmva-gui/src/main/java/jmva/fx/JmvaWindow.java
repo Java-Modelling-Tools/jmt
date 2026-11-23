@@ -55,6 +55,10 @@ public final class JmvaWindow {
 		return new JmvaWindow(MvaSession.create()).stage;
 	}
 
+	public static Stage show(ExactModel model) {
+		return new JmvaWindow(MvaSession.of(model)).stage;
+	}
+
 	JmvaWindow(MvaSession session) {
 		this.session = session;
 		stage = new Stage();

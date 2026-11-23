@@ -175,6 +175,15 @@ public interface GraphDocument {
 		throw new UnsupportedOperationException();
 	}
 
+	/**
+	 * Converts the model for JMVA and opens it there; call on the UI thread.
+	 * @return what the conversion could not keep (shown as a warning), empty when nothing was lost
+	 * @throws IllegalStateException when the model cannot be converted at all
+	 */
+	default List<String> exportToMva() {
+		throw new UnsupportedOperationException();
+	}
+
 	/** @return null when the distribution is valid, else why not */
 	default String checkDistribution(Dist dist) {
 		return null;
