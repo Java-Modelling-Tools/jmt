@@ -27,16 +27,43 @@ public final class ModelSimulationService implements SimulationService {
 
 	private volatile DispatcherJSIMschema running;
 
+	/** True from the start of {@link #run} to its end, including the time spent loading the model. */
+	private volatile boolean active;
+
 	@Override
 	public void cancel() {
-		DispatcherJSIMschema d = running;
-		if (d != null) {
-			d.killSimulation();
+		if (!active) {
+			return;
 		}
+		// Like the Swing Stop button, abort the measures; the engine refuses while the model is still loading, so keep asking until it accepts.
+		Thread t = new Thread(() -> {
+			while (active) {
+				DispatcherJSIMschema d = running;
+				if (d != null && d.abortAllMeasures()) {
+					return; // the engine ends the run once every measure is aborted, as the Swing Stop button does
+				}
+				try {
+					Thread.sleep(200);
+				} catch (InterruptedException e) {
+					return;
+				}
+			}
+		}, "jsimgraph-fx-cancel");
+		t.setDaemon(true);
+		t.start();
 	}
 
 	@Override
 	public List<Measure> run(GraphDocument document, int maxSeconds) throws Exception {
+		active = true;
+		try {
+			return runChecked(document, maxSeconds);
+		} finally {
+			active = false;
+		}
+	}
+
+	private List<Measure> runChecked(GraphDocument document, int maxSeconds) throws Exception {
 		ModelGraphDocument d = (ModelGraphDocument) document;
 		if (d.model.getClassKeys().isEmpty()) {
 			throw new IllegalStateException("The model has no class: add a class before simulating.");
