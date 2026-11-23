@@ -181,17 +181,74 @@ final class ParamDialogs {
 			sr++;
 		}
 		ChoiceBox<String> strategy = null;
+		// one routing per class; the "all classes" entry edits every class at once
+		String all = "(all classes)";
+		java.util.Map<String, GraphDocument.Routing> routes = new java.util.LinkedHashMap<>();
 		List<TextField> probs = new ArrayList<>();
+		Runnable[] commitRoute = new Runnable[1];
 		if (routing != null && !routing.targets().isEmpty()) {
-			strategy = new ChoiceBox<>(FXCollections.observableArrayList(GraphDocument.ROUTING_STRATEGIES));
-			strategy.setValue(routing.strategy());
-			strategy.setId("param-routing");
-			routingGrid.addRow(rr++, new Label("Routing strategy"), strategy);
-			for (GraphDocument.RoutingTarget t : routing.targets()) {
-				TextField f = field(routingGrid, rr++, "  probability to " + t.name(), String.valueOf(t.probability()), "param-prob-" + t.name());
-				f.disableProperty().bind(strategy.valueProperty().isNotEqualTo("Probabilities"));
-				probs.add(f);
+			for (String cn : doc.classNames()) {
+				routes.put(cn, doc.routing(s.key(), cn));
 			}
+			strategy = new ChoiceBox<>(FXCollections.observableArrayList(GraphDocument.ROUTING_STRATEGIES));
+			strategy.setId("param-routing");
+			ChoiceBox<String> routeClass = new ChoiceBox<>(FXCollections.observableArrayList(
+					java.util.stream.Stream.concat(java.util.stream.Stream.of(all), doc.classNames().stream()).toList()));
+			routeClass.setId("param-routing-class");
+			routeClass.setValue(all);
+			routingGrid.addRow(rr++, new Label("Class"), routeClass);
+			routingGrid.addRow(rr++, new Label("Routing strategy"), strategy);
+			GridPane probGrid = grid();
+			routingGrid.add(probGrid, 0, rr++, 2, 1);
+			final ChoiceBox<String> st = strategy;
+			java.util.function.Consumer<String> load = which -> {
+				GraphDocument.Routing r = routes.get(which.equals(all) ? doc.classNames().get(0) : which);
+				st.setValue(r.strategy());
+				probs.clear();
+				probGrid.getChildren().clear();
+				int row = 0;
+				for (GraphDocument.RoutingTarget t : r.targets()) {
+					TextField f = field(probGrid, row++, "  probability to " + t.name(), String.valueOf(t.probability()), "param-prob-" + t.name());
+					f.disableProperty().bind(st.valueProperty().isNotEqualTo("Probabilities"));
+					probs.add(f);
+				}
+			};
+			// writes the widgets back into the routing of the class (or of every class) being shown
+			java.util.function.Consumer<String> commit = which -> {
+				GraphDocument.Routing base = routes.get(which.equals(all) ? doc.classNames().get(0) : which);
+				List<GraphDocument.RoutingTarget> targets = new ArrayList<>();
+				for (int i = 0; i < probs.size(); i++) {
+					GraphDocument.RoutingTarget t = base.targets().get(i);
+					double v = t.probability();
+					if (st.getValue().equals("Probabilities")) {
+						try {
+							v = Double.parseDouble(probs.get(i).getText().trim());
+						} catch (NumberFormatException e) {
+							v = -1;
+						}
+						if (v < 0) {
+							throw new IllegalArgumentException("Routing probabilities must be numbers that are not negative.");
+						}
+					}
+					targets.add(new GraphDocument.RoutingTarget(t.key(), t.name(), v));
+				}
+				GraphDocument.Routing nr = new GraphDocument.Routing(st.getValue(), targets);
+				if (which.equals(all)) {
+					routes.replaceAll((k, v) -> nr);
+				} else {
+					routes.put(which, nr);
+				}
+			};
+			load.accept(all);
+			routeClass.getSelectionModel().selectedItemProperty().addListener((o, old, now) -> {
+				try {
+					commit.accept(old);
+				} catch (IllegalArgumentException e) {
+					error(e.getMessage());
+				}
+				load.accept(now);
+			});
+			commitRoute[0] = () -> commit.accept(routeClass.getValue());
 		}
 		// the sections of the Swing station dialog, for the parts this document has
 		javafx.scene.control.TabPane sections = new javafx.scene.control.TabPane();
@@ -227,31 +284,20 @@ final class ParamDialogs {
 			}
 			StationParams np = new StationParams(servers == null ? null : positiveInt(servers.getText(), "The number of servers"),
 					cap == null ? null : capacity(cap.getText()), policy == null ? null : policy.getValue(), service);
-			GraphDocument.Routing nr = null;
-			if (strategy != null) {
-				List<GraphDocument.RoutingTarget> targets = new ArrayList<>();
-				for (int i = 0; i < probs.size(); i++) {
-					GraphDocument.RoutingTarget t = routing.targets().get(i);
-					double v = t.probability();
-					if (strategy.getValue().equals("Probabilities")) {
-						try {
-							v = Double.parseDouble(probs.get(i).getText().trim());
-						} catch (NumberFormatException e) {
-							v = -1;
-						}
-						if (v < 0) {
-							throw new IllegalArgumentException("Routing probabilities must be numbers that are not negative.");
-						}
-					}
-					targets.add(new GraphDocument.RoutingTarget(t.key(), t.name(), v));
-				}
-				nr = new GraphDocument.Routing(strategy.getValue(), targets);
+			if (commitRoute[0] != null) {
+				commitRoute[0].run();
 			}
 			state.rename(s.key(), name.getText());
 			doc.setStationParams(s.key(), np);
-			if (nr != null) {
-				doc.setRouting(s.key(), nr);
+			pendingService.forEach((c, nd) -> doc.setServiceDistribution(s.key(), c, nd));
+			if (scheduling != null) {
+				doc.setSchedulingPolicy(s.key(), scheduling.getValue());
+				classPolicy.forEach((c, cb) -> doc.setClassPolicy(s.key(), c, cb.getValue()));
+				if (scheduling.getValue().endsWith("(Priority)")) {
+					priority.forEach((c, f) -> doc.setClassPriority(c, nonNegativeInt(f.getText(), "The priority")));
+				}
 			}
+			routes.forEach((cn, rt) -> doc.setRouting(s.key(), cn, rt));
 		} catch (IllegalArgumentException e) {
 			error(e.getMessage());
 		}

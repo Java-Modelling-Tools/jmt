@@ -209,18 +209,53 @@ public final class ModelGraphDocument implements GraphDocument {
 	@Override
 	public Routing routing(Object key) {
 		for (Object c : model.getClassKeys()) {
-			Object r = model.getRoutingStrategy(key, c);
-			if (r == null) {
-				return null;
-			}
-			List<RoutingTarget> targets = new ArrayList<>();
-			for (Object to : model.getForwardConnections(key)) {
-				Double v = r instanceof ProbabilityRouting pr ? pr.getValues().get(to) : null;
-				targets.add(new RoutingTarget(to, model.getStationName(to), v == null ? 0 : v));
-			}
-			return new Routing(strategyName(r), targets);
+			return routingOf(key, c);
 		}
 		return null;
+	}
+
+	private Routing routingOf(Object key, Object c) {
+		Object r = model.getRoutingStrategy(key, c);
+		if (r == null) {
+			return null;
+		}
+		List<RoutingTarget> targets = new ArrayList<>();
+		for (Object to : model.getForwardConnections(key)) {
+			Double v = r instanceof ProbabilityRouting pr ? pr.getValues().get(to) : null;
+			targets.add(new RoutingTarget(to, model.getStationName(to), v == null ? 0 : v));
+		}
+		return new Routing(strategyName(r), targets);
+	}
+
+	@Override
+	public Routing routing(Object key, String className) {
+		return routingOf(key, classKey(className));
+	}
+
+	@Override
+	public void setRouting(Object key, String className, Routing routing) {
+		Object c = classKey(className);
+		if (routing.equals(routingOf(key, c))) {
+			return;
+		}
+		checkpoint();
+		model.setRoutingStrategy(key, c, newStrategy(routing));
+		dirty = true;
+	}
+
+	private static RoutingStrategy newStrategy(Routing routing) {
+		return switch (routing.strategy()) {
+			case "Round Robin" -> new RoundRobinRouting();
+			case "Probabilities" -> {
+				ProbabilityRouting pr = new ProbabilityRouting();
+				for (RoutingTarget t : routing.targets()) {
+					pr.getValues().put(t.key(), t.probability());
+				}
+				yield pr;
+			}
+			case "Join the Shortest Queue (JSQ)" -> new ShortestQueueLengthRouting();
+			default -> new RandomRouting();
+		};
 	}
 
 	@Override
@@ -230,19 +265,7 @@ public final class ModelGraphDocument implements GraphDocument {
 		}
 		checkpoint();
 		for (Object c : model.getClassKeys()) {
-			RoutingStrategy r = switch (routing.strategy()) {
-				case "Round Robin" -> new RoundRobinRouting();
-				case "Probabilities" -> {
-					ProbabilityRouting pr = new ProbabilityRouting();
-					for (RoutingTarget t : routing.targets()) {
-						pr.getValues().put(t.key(), t.probability());
-					}
-					yield pr;
-				}
-				case "Join the Shortest Queue (JSQ)" -> new ShortestQueueLengthRouting();
-				default -> new RandomRouting();
-			};
-			model.setRoutingStrategy(key, c, r);
+			model.setRoutingStrategy(key, c, newStrategy(routing));
 		}
 		dirty = true;
 	}

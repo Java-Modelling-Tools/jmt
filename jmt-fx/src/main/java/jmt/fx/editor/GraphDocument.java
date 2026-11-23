@@ -73,6 +73,16 @@ public interface GraphDocument {
 
 	void setRouting(Object key, Routing routing);
 
+	/** Routing out of a station for one class; null when there is none. */
+	default Routing routing(Object key, String className) {
+		return routing(key);
+	}
+
+	/** Sets the routing of one class only, leaving the others as they are. */
+	default void setRouting(Object key, String className, Routing routing) {
+		setRouting(key, routing);
+	}
+
 	/** Editable parameters of a class; {@code rate} applies to open classes, {@code population} to closed ones. */
 	record ClassParams(String name, boolean open, double rate, int population) {
 	}

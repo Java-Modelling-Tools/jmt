@@ -52,4 +52,18 @@ class DistributionRoundTripTest {
 		assertEquals("GPS", doc.classPolicy(q, "c"));
 		assertEquals(2, doc.classPriority("c"));
 	}
+
+	@Test
+	void routingCanDifferPerClass() {
+		GraphDocument doc = new ModelDocumentService().create();
+		doc.addOpenClass("a", 1.0);
+		doc.addOpenClass("b", 1.0);
+		Object q = doc.addStation(common.CommonConstants.STATION_TYPE_SERVER, 100, 100);
+		Object x = doc.addStation(common.CommonConstants.STATION_TYPE_SINK, 200, 100);
+		doc.connect(q, x);
+		GraphDocument.Routing rr = new GraphDocument.Routing("Round Robin", doc.routing(q, "a").targets());
+		doc.setRouting(q, "b", rr);
+		assertEquals("Round Robin", doc.routing(q, "b").strategy());
+		assertEquals("Random", doc.routing(q, "a").strategy());
+	}
 }
