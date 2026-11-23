@@ -85,6 +85,21 @@ public final class GraphEditorPane extends BorderPane {
 		return type.equals("Queue") ? "Server" : type;
 	}
 
+	public void copy() {
+		state.copySelection();
+	}
+
+	/** Pastes what the last copy kept, next to the original stations. */
+	public void paste() {
+		state.paste();
+		canvas.refresh();
+	}
+
+	public void selectAll() {
+		state.selectAll();
+		canvas.refresh();
+	}
+
 	/** Deletes the selection (the toolbar and menu share this). */
 	public void deleteSelection() {
 		state.deleteSelection();

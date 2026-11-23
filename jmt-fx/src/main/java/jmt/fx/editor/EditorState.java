@@ -1,6 +1,9 @@
 package jmt.fx.editor;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import jmt.fx.editor.GraphDocument.Connection;
 import jmt.fx.editor.GraphDocument.Station;
@@ -18,8 +21,12 @@ public final class EditorState {
 	private final GraphDocument doc;
 	private Tool tool = Tool.SELECT;
 	private String addType;
-	private Object selectedStation;
+	/** The selected stations in selection order; {@link #selectedStation()} is the last one. */
+	private final Set<Object> selection = new LinkedHashSet<>();
 	private Connection selectedEdge;
+	/** Rubber band being dragged as {x1, y1, x2, y2}, or null. */
+	private double[] marquee;
+	private double lastX, lastY;
 	private Object connectFrom;
 	private Object dragging;
 	private double grabDx, grabDy;
@@ -33,8 +40,21 @@ public final class EditorState {
 		return tool;
 	}
 
+	/** The most recently selected station, or null. */
 	public Object selectedStation() {
-		return selectedStation;
+		Object last = null;
+		for (Object k : selection) {
+			last = k;
+		}
+		return last;
+	}
+
+	public Set<Object> selectedStations() {
+		return java.util.Collections.unmodifiableSet(selection);
+	}
+
+	public double[] marquee() {
+		return marquee;
 	}
 
 	public Connection selectedEdge() {
@@ -145,15 +165,35 @@ public final class EditorState {
 	// ---- mouse
 
 	public void press(double x, double y) {
+		press(x, y, false);
+	}
+
+	/** @param additive shift/ctrl held: toggle the station under the pointer in the selection instead of replacing it */
+	public void press(double x, double y, boolean additive) {
 		Station hit = stationAt(x, y);
 		switch (tool) {
 			case SELECT:
-				selectedStation = hit == null ? null : hit.key();
-				selectedEdge = hit == null ? edgeAt(x, y) : null;
+				lastX = x;
+				lastY = y;
 				if (hit != null) {
-					dragging = hit.key();
-					grabDx = x - hit.x();
-					grabDy = y - hit.y();
+					if (additive) {
+						if (!selection.remove(hit.key())) {
+							selection.add(hit.key());
+						}
+					} else if (!selection.contains(hit.key())) {
+						selection.clear();
+						selection.add(hit.key());
+					}
+					selectedEdge = null;
+					dragging = selection.contains(hit.key()) ? hit.key() : null;
+				} else {
+					if (!additive) {
+						selection.clear();
+					}
+					selectedEdge = additive ? null : edgeAt(x, y);
+					if (selectedEdge == null) {
+						marquee = new double[] { x, y, x, y };
+					}
 				}
 				break;
 			case CONNECT:
@@ -162,7 +202,8 @@ public final class EditorState {
 					message = "Click the source station, then the target station";
 				} else if (connectFrom == null) {
 					connectFrom = hit.key();
-					selectedStation = hit.key();
+					selection.clear();
+					selection.add(hit.key());
 					message = "Now click the target station";
 				} else if (hit.key().equals(connectFrom)) {
 					message = "A station cannot be connected to itself";
@@ -177,7 +218,8 @@ public final class EditorState {
 			case ADD:
 				if (hit == null) {
 					double w = StationShapes.width(addType), h = StationShapes.height(addType);
-					selectedStation = doc.addStation(addType, Math.max(0, x - w / 2), Math.max(0, y - h / 2));
+					selection.clear();
+						selection.add(doc.addStation(addType, Math.max(0, x - w / 2), Math.max(0, y - h / 2)));
 					selectedEdge = null;
 					useSelect();
 				}
@@ -188,14 +230,51 @@ public final class EditorState {
 	}
 
 	public void drag(double x, double y) {
-		if (tool == Tool.SELECT && dragging != null) {
-			doc.moveStation(dragging, Math.max(0, x - grabDx), Math.max(0, y - grabDy));
+		if (tool != Tool.SELECT) {
+			return;
+		}
+		if (marquee != null) {
+			marquee[2] = x;
+			marquee[3] = y;
+		} else if (dragging != null) {
+			// every selected station moves by the same amount, and none leaves the canvas
+			double dx = x - lastX, dy = y - lastY;
+			for (Station s : doc.stations()) {
+				if (selection.contains(s.key())) {
+					dx = Math.max(dx, -s.x());
+					dy = Math.max(dy, -s.y());
+				}
+			}
+			for (Station s : new ArrayList<>(doc.stations())) {
+				if (selection.contains(s.key())) {
+					doc.moveStation(s.key(), s.x() + dx, s.y() + dy);
+				}
+			}
+			lastX += dx;
+			lastY += dy;
 		}
 	}
 
 	public void release() {
+		if (marquee != null) {
+			double x1 = Math.min(marquee[0], marquee[2]), x2 = Math.max(marquee[0], marquee[2]);
+			double y1 = Math.min(marquee[1], marquee[3]), y2 = Math.max(marquee[1], marquee[3]);
+			for (Station s : doc.stations()) {
+				if (s.x() <= x2 && s.x() + StationShapes.width(s.type()) >= x1 && s.y() <= y2 && s.y() + StationShapes.height(s.type()) >= y1) {
+					selection.add(s.key());
+				}
+			}
+			marquee = null;
+		}
 		dragging = null;
 		doc.endGesture();
+	}
+
+	/** Selects every station. */
+	public void selectAll() {
+		selection.clear();
+		doc.stations().forEach(s -> selection.add(s.key()));
+		selectedEdge = null;
 	}
 
 	// ---- commands
@@ -222,28 +301,106 @@ public final class EditorState {
 
 	/** Keys may be reissued by undo, so nothing stays selected. */
 	private void clearSelection() {
-		selectedStation = null;
+		selection.clear();
 		selectedEdge = null;
 		connectFrom = null;
 		dragging = null;
+		marquee = null;
 	}
 
-	/** Deletes the selected station (with its connections) or connection. */
-	/** Copies the selected station, with its parameters, next to it; the copy becomes the selection. */
-	public void duplicateSelection() {
-		Station s = selectedStation == null ? null : find(selectedStation);
-		if (s != null) {
-			Object copy = doc.addStation(s.type(), s.x() + 30, s.y() + 30);
-			doc.setStationParams(copy, doc.stationParams(s.key()));
-			selectedStation = copy;
-			selectedEdge = null;
+	/** What copy keeps: the stations with their parameters, and the connections among them. */
+	private record Clip(List<ClipStation> stations, List<int[]> links) {
+	}
+
+	private record ClipStation(String type, double x, double y, GraphDocument.StationParams params, List<GraphDocument.Dist> service) {
+	}
+
+	private Clip clip;
+
+	public boolean hasCopy() {
+		return clip != null;
+	}
+
+	/** Remembers the selected stations and the connections among them. */
+	public void copySelection() {
+		List<Station> chosen = new ArrayList<>();
+		for (Station s : doc.stations()) {
+			if (selection.contains(s.key())) {
+				chosen.add(s);
+			}
 		}
+		if (chosen.isEmpty()) {
+			return;
+		}
+		List<ClipStation> stations = new ArrayList<>();
+		for (Station s : chosen) {
+			List<GraphDocument.Dist> service = new ArrayList<>();
+			for (String cn : doc.classNames()) {
+				service.add(doc.serviceDistribution(s.key(), cn));
+			}
+			stations.add(new ClipStation(s.type(), s.x(), s.y(), doc.stationParams(s.key()), service));
+		}
+		List<int[]> links = new ArrayList<>();
+		for (Connection c : doc.connections()) {
+			int a = indexOf(chosen, c.from()), b = indexOf(chosen, c.to());
+			if (a >= 0 && b >= 0) {
+				links.add(new int[] { a, b });
+			}
+		}
+		clip = new Clip(stations, links);
 	}
 
+	private static int indexOf(List<Station> list, Object key) {
+		for (int i = 0; i < list.size(); i++) {
+			if (list.get(i).key().equals(key)) {
+				return i;
+			}
+		}
+		return -1;
+	}
+
+	/** Adds a copy of the remembered stations 30 px away from where they were, with their connections; the copies become the selection. */
+	public void paste() {
+		if (clip == null) {
+			return;
+		}
+		List<Object> keys = new ArrayList<>();
+		List<String> classes = doc.classNames();
+		for (ClipStation c : clip.stations()) {
+			Object k = doc.addStation(c.type(), c.x() + 30, c.y() + 30);
+			doc.setStationParams(k, c.params());
+			for (int i = 0; i < c.service().size() && i < classes.size(); i++) {
+				if (c.service().get(i) != null) {
+					doc.setServiceDistribution(k, classes.get(i), c.service().get(i));
+				}
+			}
+			keys.add(k);
+		}
+		for (int[] l : clip.links()) {
+			doc.connect(keys.get(l[0]), keys.get(l[1]));
+		}
+		selection.clear();
+		selection.addAll(keys);
+		selectedEdge = null;
+		// the next paste lands further along instead of on top of this one
+		clip = new Clip(clip.stations().stream().map(c -> new ClipStation(c.type(), c.x() + 30, c.y() + 30, c.params(), c.service())).toList(), clip.links());
+	}
+
+	/** Copies the selected stations next to themselves; the copies become the selection. */
+	public void duplicateSelection() {
+		Clip keep = clip;
+		copySelection();
+		paste();
+		clip = keep;
+	}
+
+	/** Deletes the selected stations (with their connections) or the selected connection. */
 	public void deleteSelection() {
-		if (selectedStation != null) {
-			doc.deleteStation(selectedStation);
-			selectedStation = null;
+		if (!selection.isEmpty()) {
+			for (Object k : new ArrayList<>(selection)) {
+				doc.deleteStation(k);
+			}
+			selection.clear();
 			connectFrom = null;
 		} else if (selectedEdge != null) {
 			doc.disconnect(selectedEdge.from(), selectedEdge.to());

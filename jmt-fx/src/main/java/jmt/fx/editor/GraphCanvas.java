@@ -25,7 +25,7 @@ final class GraphCanvas extends Canvas {
 		this.changed = changed;
 		setId("canvas");
 		setOnMousePressed(e -> {
-			state.press(e.getX(), e.getY());
+			state.press(e.getX(), e.getY(), e.isShiftDown() || e.isShortcutDown());
 			if (e.getClickCount() == 2 && state.tool() == EditorState.Tool.SELECT && state.selectedStation() != null) {
 				askName(state.selectedStation());
 			}
@@ -89,7 +89,7 @@ final class GraphCanvas extends Canvas {
 		g.setTextAlign(TextAlignment.CENTER);
 		for (Station s : doc.stations()) {
 			double w = StationShapes.width(s.type()), h = StationShapes.height(s.type());
-			boolean sel = s.key().equals(state.selectedStation());
+			boolean sel = state.selectedStations().contains(s.key());
 			javafx.scene.image.Image icon = StationShapes.icon(s.type());
 			if (icon != null) {
 				g.drawImage(icon, s.x() + (w - h) / 2, s.y(), h, h); // the cell images are square
@@ -108,6 +108,14 @@ final class GraphCanvas extends Canvas {
 				g.fillText(s.type(), s.x() + w / 2, s.y() + h / 2 + 4);
 			}
 			g.fillText(s.name(), s.x() + w / 2, s.y() + h + 14);
+		}
+		double[] m = state.marquee();
+		if (m != null) {
+			g.setStroke(SELECTED);
+			g.setLineWidth(1);
+			g.setLineDashes(4);
+			g.strokeRect(Math.min(m[0], m[2]), Math.min(m[1], m[3]), Math.abs(m[2] - m[0]), Math.abs(m[3] - m[1]));
+			g.setLineDashes((double[]) null);
 		}
 	}
 

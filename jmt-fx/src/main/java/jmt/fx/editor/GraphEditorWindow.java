@@ -61,7 +61,6 @@ public final class GraphEditorWindow {
 	}
 
 	private java.util.List<SimulationService.Measure> lastResults;
-	private boolean hasCopy;
 
 	private MenuBar menuBar() {
 		Menu file = new Menu("File");
@@ -70,7 +69,7 @@ public final class GraphEditorWindow {
 		Menu edit = new Menu("Edit");
 		edit.getItems().addAll(item("Undo", KeyCode.Z, () -> pane.undo()), item("Redo", KeyCode.Y, () -> pane.redo()), new SeparatorMenuItem(),
 				item("Cut", KeyCode.X, this::cut), item("Copy", KeyCode.C, this::copy), item("Paste", KeyCode.V, this::paste),
-				item("Delete", null, () -> pane.deleteSelection()));
+				item("Delete", null, () -> pane.deleteSelection()), item("Select All", KeyCode.A, () -> pane.selectAll()));
 		Menu define = new Menu("Define");
 		define.getItems().addAll(item("Customer Classes...", null, () -> {
 			ParamDialogs.chooseClass(doc);
@@ -121,7 +120,7 @@ public final class GraphEditorWindow {
 	}
 
 	private void copy() {
-		hasCopy = pane.state().selectedStation() != null;
+		pane.copy();
 	}
 
 	private void cut() {
@@ -129,11 +128,9 @@ public final class GraphEditorWindow {
 		pane.deleteSelection();
 	}
 
-	/** A copy is a new station with the parameters of the copied one. */
+	/** A copy is a new station with the parameters of the copied one, and the connections among the copied stations. */
 	private void paste() {
-		if (hasCopy && pane.state().selectedStation() != null) {
-			pane.duplicate();
-		}
+		pane.paste();
 	}
 
 	private void showResults() {

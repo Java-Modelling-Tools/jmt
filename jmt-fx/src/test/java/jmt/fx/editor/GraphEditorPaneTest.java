@@ -143,4 +143,38 @@ class GraphEditorPaneTest {
 		assertEquals(1, ((javafx.scene.control.TabPane) st.get().getScene().getRoot()).getTabs().size());
 		r.interact(() -> st.get().close());
 	}
+
+	@Test
+	void copyAndPasteKeepSeveralStationsAndTheirConnection() {
+		FakeDocument doc = new FakeDocument();
+		Object a = doc.addStation("Source", 100, 100), b = doc.addStation("Sink", 300, 100);
+		doc.connect(a, b);
+		EditorState st = new EditorState(doc);
+		st.press(50, 50); // empty space: starts a rubber band
+		st.drag(400, 250);
+		st.release();
+		assertEquals(2, st.selectedStations().size());
+		st.copySelection();
+		st.paste();
+		assertEquals(4, doc.stations().size());
+		assertEquals(2, doc.connections().size());
+		assertEquals(2, st.selectedStations().size());
+		st.deleteSelection();
+		assertEquals(2, doc.stations().size());
+	}
+
+	@Test
+	void draggingASelectedStationMovesTheWholeSelection() {
+		FakeDocument doc = new FakeDocument();
+		Object a = doc.addStation("Source", 100, 100), b = doc.addStation("Sink", 300, 100);
+		EditorState st = new EditorState(doc);
+		st.press(50, 50);
+		st.drag(500, 250);
+		st.release();
+		st.press(110, 110);
+		st.drag(130, 120);
+		st.release();
+		assertEquals(120, doc.stations().get(0).x(), 1e-9);
+		assertEquals(320, doc.stations().get(1).x(), 1e-9);
+	}
 }
