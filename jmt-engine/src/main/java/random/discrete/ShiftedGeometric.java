@@ -26,7 +26,7 @@ public class ShiftedGeometric extends DiscreteDistribution {
     }
 
     public ShiftedGeometric(double p) throws IncorrectDistributionParameterException {
-        if (p < 0 || p > 1) {
+        if (!(p >= 0 && p <= 1)) {
             throw new IncorrectDistributionParameterException("The probability should belong to [0,1]");
         }
         outdated();
@@ -39,7 +39,7 @@ public class ShiftedGeometric extends DiscreteDistribution {
     }
 
     public boolean updatePar(double p) throws IncorrectDistributionParameterException {
-        if (p < 0 || p > 1) {
+        if (!(p >= 0 && p <= 1)) {
             throw new IncorrectDistributionParameterException("The probability should belong to [0,1]");
         }
         outdated();
@@ -92,6 +92,9 @@ public class ShiftedGeometric extends DiscreteDistribution {
     }
 
     protected int nextRand(double probability) {
+        if (probability >= 1) {
+            return 1; // log(1 - p) is -infinity
+        }
         return (int) Math.ceil(Math.log(engine.raw()) / Math.log(1 - probability));
     }
 

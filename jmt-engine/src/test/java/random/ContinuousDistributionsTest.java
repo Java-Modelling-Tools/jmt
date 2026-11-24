@@ -59,7 +59,6 @@ class ContinuousDistributionsTest {
 		checkCdfTails(new GammaDistr(), new GammaDistrPar(3.0, 2.0));
 	}
 
-	@Disabled("bug: Erlang.cdf sums i < r-1 instead of i < r, and has no x < 0 guard")
 	@Test
 	void erlangCdf() throws Exception {
 		ErlangPar p = new ErlangPar(2.0, 3L);
@@ -67,17 +66,17 @@ class ContinuousDistributionsTest {
 		assertEquals(0.0, new Erlang().cdf(-1.0, p), 1e-9);
 	}
 
-	@Disabled("bug: Lognormal.cdf and Weibull.cdf return NaN for x < 0")
 	@Test
 	void lognormalAndWeibullCdfBelowSupport() throws Exception {
 		assertEquals(0.0, new Lognormal().cdf(-1, new LognormalPar(0.0, 0.5)), 0.0);
 		assertEquals(0.0, new Weibull().cdf(-1, new WeibullPar(2.0, 1.5)), 0.0);
 	}
 
-	@Disabled("bug: HyperExp.pdf and HyperExp.cdf are stubs that always return 0.0")
 	@Test
 	void hyperExponentialPdfCdf() throws Exception {
 		HyperExpPar p = new HyperExpPar(0.3, 1.0, 4.0);
+		assertEquals(0.3 * Math.exp(-0.5) + 0.7 * 4 * Math.exp(-2.0), new HyperExp().pdf(0.5, p), 1e-12);
+		assertEquals(0.3 * (1 - Math.exp(-0.5)) + 0.7 * (1 - Math.exp(-2.0)), new HyperExp().cdf(0.5, p), 1e-12);
 		assertEquals(1.0, new HyperExp().cdf(1e4, p), 1e-9);
 	}
 
@@ -127,7 +126,7 @@ class ContinuousDistributionsTest {
 		GammaDistr g = new GammaDistr();
 		assertEquals(0.0, g.pdf(-1, p), 0.0);
 		assertEquals(0.0, g.pdf(0, p), 0.0);
-		assertEquals(0.5, g.pdf(0, new GammaDistrPar(1.0, 2.0)), 0.0);
+		assertEquals(0.5, g.pdf(0, new GammaDistrPar(1.0, 2.0)), 1e-12);
 		assertTrue(g.pdf(1.0, p) > 0);
 		assertEquals(6.0, g.theorMean(new GammaDistrPar(3.0, 2.0)), 1e-12);
 		// Gamma(shape 3, scale 2): P(3, x/2) = 1 - e^-3 (1 + 3 + 4.5) at x = 6
@@ -175,6 +174,21 @@ class ContinuousDistributionsTest {
 	@Test
 	void pareto() throws Exception {
 		checkSampling(new Pareto(), new ParetoPar(4.0, 1.0));
+	}
+
+	@Test
+	void paretoCdfAndPdfStartAtScaleK() throws Exception {
+		ParetoPar p = new ParetoPar(3.0, 1.0);
+		assertEquals(0.0, new Pareto().cdf(0.5, p), 0.0);
+		assertEquals(1 - Math.pow(1.0 / 1.5, 3.0), new Pareto().cdf(1.5, p), 1e-12);
+		assertEquals(3.0 * Math.pow(1.0 / 2.5, 4.0), new Pareto().pdf(2.5, p), 1e-12);
+	}
+
+	@Test
+	void studentTCdfIsSymmetric() throws Exception {
+		StudentTPar p = new StudentTPar(3);
+		assertEquals(0.19550111, new StudentT().cdf(-1.0, p), 1e-7);
+		assertEquals(0.80449889, new StudentT().cdf(1.0, p), 1e-7);
 	}
 
 	@Test

@@ -119,7 +119,32 @@ class DiscreteDistributionsTest {
 		assertEquals(0.25, p.getProbability(), 0.0);
 	}
 
-	@Disabled("bug: discrete parameter checks (p<0||p>1) accept NaN (Bernoulli, ShiftedGeometric, Binomial)")
+	@Test
+	void uniformCdfIncludesMin() throws Exception {
+		assertEquals(0.2, new Uniform(2, 6).cdf(2), 1e-12);
+		assertEquals(0.0, new Uniform(2, 6).cdf(1), 0.0);
+	}
+
+	@Test
+	void poissonLargeLambda() throws Exception {
+		Poisson p = new Poisson(1000.0);
+		p.setRandomEngine(mt(SEED));
+		assertEquals(0.0126, p.pmf(1000), 1e-4);
+		assertEquals(0.5, p.cdf(1000), 0.02);
+		double sum = 0;
+		for (int i = 0; i < 2000; i++) {
+			sum += p.nextRand();
+		}
+		assertEquals(1000.0, sum / 2000, 5.0);
+	}
+
+	@Test
+	void shiftedGeometricCertainSuccess() throws Exception {
+		ShiftedGeometric g = new ShiftedGeometric(1.0);
+		g.setRandomEngine(mt(SEED));
+		assertEquals(1, g.nextRand());
+	}
+
 	@Test
 	void discreteProbabilityNaNIsRejected() {
 		assertThrows(IncorrectDistributionParameterException.class, () -> new Bernoulli(Double.NaN));
@@ -294,7 +319,8 @@ class DiscreteDistributionsTest {
 		assertEquals(0.0, u.pmf(7), 0.0);
 		assertEquals(1.0 / 6.0, u.pmf(4, par), 1e-12);
 		assertEquals(0.0, u.pmf(0, par), 0.0);
-		assertEquals(0.0, u.cdf(1), 0.0);
+		assertEquals(1.0 / 6.0, u.cdf(1), 1e-12);
+		assertEquals(0.0, u.cdf(0), 0.0);
 		assertEquals(1.0, u.cdf(6), 0.0);
 		assertEquals(0.5, u.cdf(3), 1e-12);
 		assertEquals(0.5, u.cdf(3, par), 1e-12);

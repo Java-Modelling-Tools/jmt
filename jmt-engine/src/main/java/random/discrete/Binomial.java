@@ -30,7 +30,7 @@ public class Binomial extends DiscreteDistribution {
 		if ( n<0) {
 			throw new IncorrectDistributionParameterException("`numberOfExperiment` should be positive.");
 		}
-		if (p<0 || p>1) {
+		if (!(p >= 0 && p <= 1)) {
 			throw new IncorrectDistributionParameterException("`probability` should be in range [0, 1]");
 		}
 		outdated();		// Set all cache flag false;
@@ -51,7 +51,7 @@ public class Binomial extends DiscreteDistribution {
 		if ( n<0) {
 			throw new IncorrectDistributionParameterException("`numberOfExperiment` should be positive.");
 		}
-		if (p<0 || p>1) {
+		if (!(p >= 0 && p <= 1)) {
 			throw new IncorrectDistributionParameterException("`probability` should be in range [0, 1]");
 		}
 		outdated();		// Set all cache flag false;

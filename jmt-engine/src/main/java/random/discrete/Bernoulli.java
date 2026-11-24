@@ -25,7 +25,7 @@ public class Bernoulli extends DiscreteDistribution {
 	public Bernoulli() { super(); }
 
 	public Bernoulli(double p) throws IncorrectDistributionParameterException {
-		if ( p<0 || p>1 ) {
+		if (!(p >= 0 && p <= 1)) {
 			throw new IncorrectDistributionParameterException("The probability should belong to [0,1]");
 		}
 		outdated();
@@ -37,7 +37,7 @@ public class Bernoulli extends DiscreteDistribution {
 	}
 
 	public boolean updatePar(double p) throws IncorrectDistributionParameterException {
-		if ( p<0 || p>1 ) {
+		if (!(p >= 0 && p <= 1)) {
 			throw new IncorrectDistributionParameterException("The probability should belong to [0,1]");
 		}
 		outdated();

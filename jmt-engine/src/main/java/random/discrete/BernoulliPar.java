@@ -21,7 +21,7 @@ public class BernoulliPar extends AbstractParameter implements Parameter {
 	private double p;
 
 	public BernoulliPar(double p) throws IncorrectDistributionParameterException {
-		if ( p<0 || p>1 ) {
+		if (!(p >= 0 && p <= 1)) {
 			throw new IncorrectDistributionParameterException("The probability should belong to [0,1]");
 		} else {
 			this.p = p;
@@ -42,7 +42,7 @@ public class BernoulliPar extends AbstractParameter implements Parameter {
 	}
 
 	public void setProbability(double p) throws IncorrectDistributionParameterException {
-		if ( p<0 || p>1 ) {
+		if (!(p >= 0 && p <= 1)) {
 			throw new IncorrectDistributionParameterException("The probability should belong to [0,1]");
 		} else {
 			this.p = p;

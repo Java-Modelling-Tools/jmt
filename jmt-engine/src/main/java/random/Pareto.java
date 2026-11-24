@@ -19,6 +19,8 @@
 package random;
 
 import jmt.common.exception.IncorrectDistributionParameterException;
+import org.apache.commons.statistics.distribution.ParetoDistribution;
+import org.apache.commons.statistics.distribution.ContinuousDistribution;
 
 /**
  * 
@@ -53,17 +55,7 @@ public class Pareto extends AbstractDistribution implements Distribution {
 	 * @return double with the probability distribution function evaluated in x.
 	 */
 	public double pdf(double x, Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double alfa = ((ParetoPar) p).getAlpha();
-			double k = ((ParetoPar) p).getK();
-			if (x <= alfa) {
-				return 0.0;
-			}
-			return (alfa * Math.pow(k, alfa) / Math.pow(x, (alfa + 1.0)));
-		} else {
-			throw new IncorrectDistributionParameterException(
-					"Remember: parameter alpha must be > 2; parameter k must be > 0");
-		}
+		return dist(p).density(x);
 	}
 
 	/**
@@ -76,17 +68,7 @@ public class Pareto extends AbstractDistribution implements Distribution {
 	 * @return double with the cumulative distribution function evaluated in x.
 	 */
 	public double cdf(double x, Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double alfa = ((ParetoPar) p).getAlpha();
-			double k = ((ParetoPar) p).getK();
-			if (x <= alfa) {
-				return 0.0;
-			}
-			return 1.0 - Math.pow((k / x), alfa);
-		} else {
-			throw new IncorrectDistributionParameterException(
-					"Remember: parameter alpha must be > 2; parameter k must be > 0");
-		}
+		return dist(p).cumulativeProbability(x);
 	}
 
 	/**
@@ -100,14 +82,7 @@ public class Pareto extends AbstractDistribution implements Distribution {
 	 * the mean is calculated as: (k*alpha)/(alpha-1)
 	 */
 	public double theorMean(Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double alfa = ((ParetoPar) p).getAlpha();
-			double k = ((ParetoPar) p).getK();
-			return (alfa * k / (alfa - 1.0));
-		} else {
-			throw new IncorrectDistributionParameterException(
-					"Remember: parameter alpha must be > 2; parameter k must be > 0");
-		}
+		return dist(p).getMean();
 	}
 
 	/**
@@ -121,14 +96,7 @@ public class Pareto extends AbstractDistribution implements Distribution {
 	 * the variance is calculated as: (alpha*(k^2))/(((alpha-1)^2)*(alpha-2))
 	 */
 	public double theorVariance(Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double alfa = ((ParetoPar) p).getAlpha();
-			double k = ((ParetoPar) p).getK();
-			return (alfa * k * k / ((alfa - 1.0) * (alfa - 1.0) * (alfa - 2.0)));
-		} else {
-			throw new IncorrectDistributionParameterException(
-					"Remember: parameter alpha must be > 0; parameter k must be > 0");
-		}
+		return dist(p).getVariance();
 	}
 
 	/**
@@ -148,6 +116,16 @@ public class Pareto extends AbstractDistribution implements Distribution {
 			throw new IncorrectDistributionParameterException(
 					"Remember: parameter alpha must be > 0; parameter k must be > 0");
 		}
+	}
+
+
+	/** Commons Math counterpart of this distribution, used for the analytical methods (not sampling). */
+	private static ContinuousDistribution dist(Parameter p) throws IncorrectDistributionParameterException {
+		if (!p.check()) {
+			throw new IncorrectDistributionParameterException("Remember: parameter alpha must be > 2; parameter k must be > 0");
+		}
+		ParetoPar q = (ParetoPar) p;
+		return ParetoDistribution.of(q.getK(), q.getAlpha());
 	}
 
 } // end Pareto

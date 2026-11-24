@@ -19,8 +19,8 @@
 package random;
 
 import jmt.common.exception.IncorrectDistributionParameterException;
-import math.Probability;
-import math.Sfun;
+import org.apache.commons.statistics.distribution.TDistribution;
+import org.apache.commons.statistics.distribution.ContinuousDistribution;
 
 /**
  * 
@@ -58,14 +58,7 @@ public class StudentT extends AbstractDistribution implements Distribution {
 	 * @return double with the probability distribution function evaluated in x.
 	 */
 	public double pdf(double x, Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double freedom = ((StudentTPar) p).getFreedom();
-			double value = Sfun.logGamma((freedom + 1.0) / 2.0) - Sfun.logGamma(freedom / 2.0);
-			double TERM = Math.exp(value) / Math.sqrt(Math.PI * freedom);
-			return TERM * Math.pow((1.0 + x * x / freedom), -(freedom + 1.0) * 0.5);
-		} else {
-			throw new IncorrectDistributionParameterException("Remember: freedom must be an integer gtz");
-		}
+		return dist(p).density(x);
 	}
 
 	/**
@@ -78,12 +71,7 @@ public class StudentT extends AbstractDistribution implements Distribution {
 	 * @return double with the cumulative distribution function evaluated in x.
 	 */
 	public double cdf(double x, Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double freedom = ((StudentTPar) p).getFreedom();
-			return Probability.studentT(freedom, x);
-		} else {
-			throw new IncorrectDistributionParameterException("Remember: freedom must be an integer gtz");
-		}
+		return dist(p).cumulativeProbability(x);
 	}
 
 	/**
@@ -146,6 +134,16 @@ public class StudentT extends AbstractDistribution implements Distribution {
 		} else {
 			throw new IncorrectDistributionParameterException("Remember: freedom must be an integer gtz");
 		}
+	}
+
+
+	/** Commons Math counterpart of this distribution, used for the analytical methods (not sampling). */
+	private static ContinuousDistribution dist(Parameter p) throws IncorrectDistributionParameterException {
+		if (!p.check()) {
+			throw new IncorrectDistributionParameterException("Remember: freedom must be an integer gtz");
+		}
+		StudentTPar q = (StudentTPar) p;
+		return TDistribution.of(q.getFreedom());
 	}
 
 } // end StudentT

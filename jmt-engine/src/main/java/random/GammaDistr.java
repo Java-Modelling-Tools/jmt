@@ -19,8 +19,8 @@
 package random;
 
 import jmt.common.exception.IncorrectDistributionParameterException;
-import math.Probability;
-import math.Sfun;
+import org.apache.commons.statistics.distribution.GammaDistribution;
+import org.apache.commons.statistics.distribution.ContinuousDistribution;
 
 /**
  * 
@@ -56,26 +56,7 @@ public class GammaDistr extends AbstractDistribution implements Distribution {
 	 * @return double with the probability distribution function evaluated in x.
 	 */
 	public double pdf(double x, Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double alpha = ((GammaDistrPar) p).getAlpha();
-			double lambda = ((GammaDistrPar) p).getLambda();
-			if (x < 0.0) {
-				return 0.0;
-			}
-			if (x == 0.0) {
-				if (alpha == 1.0) {
-					return 1.0 / lambda;
-				} else {
-					return 0.0;
-				}
-			}
-			if (alpha == 1.0) {
-				return Math.exp(-x / lambda) / lambda;
-			}
-			return Math.exp((alpha - 1.0) * Math.log(x / lambda) - x / lambda - Sfun.logGamma(alpha)) / lambda;
-		} else {
-			throw new IncorrectDistributionParameterException("Remember: parameter alpha and lambda must be gtz");
-		}
+		return dist(p).density(x);
 	}
 
 	/**
@@ -88,13 +69,7 @@ public class GammaDistr extends AbstractDistribution implements Distribution {
 	 * @return double with the cumulative distribution function evaluated in x.
 	 */
 	public double cdf(double x, Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double alpha = ((GammaDistrPar) p).getAlpha();
-			double lambda = ((GammaDistrPar) p).getLambda();
-			return Probability.gamma(1.0 / lambda, alpha, x); // lambda is a scale, Probability.gamma takes (rate, shape, x)
-		} else {
-			throw new IncorrectDistributionParameterException("Remember: parameter alpha and lambda must be gtz");
-		}
+		return dist(p).cumulativeProbability(x);
 	}
 
 	/**
@@ -108,13 +83,7 @@ public class GammaDistr extends AbstractDistribution implements Distribution {
 	 * the theoretic mean of the gamma distribution is calculated as alpha/lambda.
 	 */
 	public double theorMean(Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double alpha = ((GammaDistrPar) p).getAlpha();
-			double lambda = ((GammaDistrPar) p).getLambda();
-			return alpha * lambda;
-		} else {
-			throw new IncorrectDistributionParameterException("Remember: parameter alpha and lambda must be gtz");
-		}
+		return dist(p).getMean();
 	}
 
 	/**
@@ -128,13 +97,7 @@ public class GammaDistr extends AbstractDistribution implements Distribution {
 	 * the variance of the gamma distribution is calculated as alpha/(lambda^2).
 	 */
 	public double theorVariance(Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double alpha = ((GammaDistrPar) p).getAlpha();
-			double lambda = ((GammaDistrPar) p).getLambda();
-			return alpha * lambda * lambda;
-		} else {
-			throw new IncorrectDistributionParameterException("Remember: parameter alpha and lambda must be gtz");
-		}
+		return dist(p).getVariance();
 	}
 
 	/**
@@ -262,6 +225,16 @@ public class GammaDistr extends AbstractDistribution implements Distribution {
 		} else {
 			throw new IncorrectDistributionParameterException("Remember: parameter alpha and lambda must be gtz");
 		}
+	}
+
+
+	/** Commons Math counterpart of this distribution, used for the analytical methods (not sampling). */
+	private static ContinuousDistribution dist(Parameter p) throws IncorrectDistributionParameterException {
+		if (!p.check()) {
+			throw new IncorrectDistributionParameterException("Remember: parameter alpha and lambda must be gtz");
+		}
+		GammaDistrPar q = (GammaDistrPar) p;
+		return GammaDistribution.of(q.getAlpha(), q.getLambda());
 	}
 
 } // end GammaDistr

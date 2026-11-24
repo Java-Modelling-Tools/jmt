@@ -60,7 +60,12 @@ public class HyperExp extends AbstractDistribution implements Distribution {
 	 * @return double with the probability distribution function evaluated in x.
 	 */
 	public double pdf(double x, Parameter p) throws IncorrectDistributionParameterException {
-		return 0.0;
+		if (!p.check()) {
+			throw new IncorrectDistributionParameterException(
+					"Remember: parameter p must be a number between 0 and 1; parameter lambda1 and lambda2 must be gtz");
+		}
+		HyperExpPar q = (HyperExpPar) p;
+		return q.getP() * expDistr.pdf(x, q.getExpParam1()) + (1 - q.getP()) * expDistr.pdf(x, q.getExpParam2());
 	}
 
 	/**
@@ -73,7 +78,12 @@ public class HyperExp extends AbstractDistribution implements Distribution {
 	 * @return double with the cumulative distribution function evaluated in x.
 	 */
 	public double cdf(double x, Parameter p) throws IncorrectDistributionParameterException {
-		return 0.0;
+		if (!p.check()) {
+			throw new IncorrectDistributionParameterException(
+					"Remember: parameter p must be a number between 0 and 1; parameter lambda1 and lambda2 must be gtz");
+		}
+		HyperExpPar q = (HyperExpPar) p;
+		return q.getP() * expDistr.cdf(x, q.getExpParam1()) + (1 - q.getP()) * expDistr.cdf(x, q.getExpParam2());
 	}
 
 	/**

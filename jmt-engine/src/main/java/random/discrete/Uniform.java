@@ -105,7 +105,7 @@ public class Uniform extends DiscreteDistribution {
 	@Override
 	public double cdf(int x) {
 		if(cached){
-			if (x <= min) {
+			if (x < min) {
 				return 0.0;  //if x is lower than the min bound return 0
 			} else if(x >= max){
 				return 1.0;  //if x is greater than the max bound return 1
@@ -169,7 +169,7 @@ public class Uniform extends DiscreteDistribution {
 			UniformPar up = (UniformPar) p;
 			double min = (double) up.getMin();
 			double max = (double) up.getMax();
-			if (x <= min) {
+			if (x < min) {
 				return 0.0;  //if x is lower than the min bound return 0
 			} else if(x >= max){
 				return 1.0;  //if x is greater than the max bound return 1

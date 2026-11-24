@@ -19,7 +19,8 @@
 package random;
 
 import jmt.common.exception.IncorrectDistributionParameterException;
-import math.Gamma;
+import org.apache.commons.statistics.distribution.WeibullDistribution;
+import org.apache.commons.statistics.distribution.ContinuousDistribution;
 
 /**
  * 
@@ -48,17 +49,7 @@ public class Weibull extends AbstractDistribution implements Distribution {
 	 * @return double with the probability distribution function evaluated in x.
 	 */
 	public double pdf(double x, Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double alpha = ((WeibullPar) p).getAlpha(); // scale
-			double r = ((WeibullPar) p).getR(); //shape
-			if (x<0) {
-				return 0.0;
-			} else {
-				return (r / alpha) * Math.pow(x/alpha, r - 1) * Math.exp(-Math.pow((x/alpha),r));
-			}
-		} else {
-			throw new IncorrectDistributionParameterException("Remember: alpha and r must be gtz");
-		}
+		return dist(p).density(x);
 	}
 
 	/**
@@ -71,13 +62,7 @@ public class Weibull extends AbstractDistribution implements Distribution {
 	 * @return double with the cumulative distribution function evaluated in x.
 	 */
 	public double cdf(double x, Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double alpha = ((WeibullPar) p).getAlpha();
-			double r = ((WeibullPar) p).getR();
-			return 1.0 - Math.exp(-Math.pow((x/alpha),r));
-		} else {
-			throw new IncorrectDistributionParameterException("Remember: alpha and r must be gtz");
-		}
+		return dist(p).cumulativeProbability(x);
 	}
 
 	/**
@@ -91,13 +76,7 @@ public class Weibull extends AbstractDistribution implements Distribution {
 	 * The theoretic mean is calculated as r/alpha.
 	 */
 	public double theorMean(Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double alpha = ((WeibullPar) p).getAlpha();
-			double r = ((WeibullPar) p).getR();
-			return alpha * Gamma.gamma(1+1/r);
-		} else {
-			throw new IncorrectDistributionParameterException("Remember: alpha and r must be gtz");
-		}
+		return dist(p).getMean();
 	}
 
 	/**
@@ -111,13 +90,7 @@ public class Weibull extends AbstractDistribution implements Distribution {
 	 * The theoretic variance is calculated as r/(alpha^2).
 	 */
 	public double theorVariance(Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double alpha = ((WeibullPar) p).getAlpha();
-			double r = ((WeibullPar) p).getR();
-			return Math.pow(alpha,2)*(Gamma.gamma(1+2/r)-Math.pow(Gamma.gamma(1+1/r),2));
-		} else {
-			throw new IncorrectDistributionParameterException("Remember: alpha and r must be gtz");
-		}
+		return dist(p).getVariance();
 	}
 
 	/**
@@ -137,6 +110,16 @@ public class Weibull extends AbstractDistribution implements Distribution {
 		} else {
 			throw new IncorrectDistributionParameterException("Remember: alpha and r must be gtz");
 		}
+	}
+
+
+	/** Commons Math counterpart of this distribution, used for the analytical methods (not sampling). */
+	private static ContinuousDistribution dist(Parameter p) throws IncorrectDistributionParameterException {
+		if (!p.check()) {
+			throw new IncorrectDistributionParameterException("Remember: alpha and r must be gtz");
+		}
+		WeibullPar q = (WeibullPar) p;
+		return WeibullDistribution.of(q.getR(), q.getAlpha());
 	}
 
 } // end Weibull

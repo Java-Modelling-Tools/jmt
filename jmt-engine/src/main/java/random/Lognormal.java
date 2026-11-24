@@ -19,8 +19,8 @@
 package random;
 
 import jmt.common.exception.IncorrectDistributionParameterException;
-import math.Probability;
-import math.Normal;
+import org.apache.commons.statistics.distribution.LogNormalDistribution;
+import org.apache.commons.statistics.distribution.ContinuousDistribution;
 /**
  * 
  * This is the Lognormal distribution (see the constructor
@@ -58,13 +58,7 @@ public class Lognormal extends AbstractDistribution implements Distribution {
 	 * @return double with the probability distribution function evaluated in x.
 	 */
 	public double pdf(double x, Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double mu = ((LognormalPar) p).getMu();
-			double sigma = ((LognormalPar) p).getSigma();
-			return (1/(x*sigma*Math.sqrt(2*Math.PI))) * Math.exp(-Math.pow((Math.log(x)-mu),2)/(2*sigma*sigma)); 
-		} else {
-			throw new IncorrectDistributionParameterException("Remember: standardDeviation must be gtz");
-		}
+		return dist(p).density(x);
 	}
 
 	/**
@@ -77,13 +71,7 @@ public class Lognormal extends AbstractDistribution implements Distribution {
 	 * @return double with the cumulative distribution function evaluated in x.
 	 */
 	public double cdf(double x, Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double mu = ((LognormalPar) p).getMu();
-			double sigma = ((LognormalPar) p).getSigma();
-			return 0.5+0.5*Normal.erf((Math.log(x)-mu)/(Math.sqrt(2)*sigma));
-		} else {
-			throw new IncorrectDistributionParameterException("Remember: standardDeviation must be gtz");
-		}
+		return dist(p).cumulativeProbability(x);
 	}
 
 	/**
@@ -95,13 +83,7 @@ public class Lognormal extends AbstractDistribution implements Distribution {
 	 * @return double with the theoretic mean of the distribution.
 	 */
 	public double theorMean(Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double mu = ((LognormalPar) p).getMu();
-			double sigma = ((LognormalPar) p).getSigma();
-			return Math.exp(mu+sigma*sigma/2);
-		} else {
-			throw new IncorrectDistributionParameterException("Remember: standardDeviation must be gtz");
-		}
+		return dist(p).getMean();
 	}
 
 	/**
@@ -113,13 +95,7 @@ public class Lognormal extends AbstractDistribution implements Distribution {
 	 * @return double with the theoretic variance of the distribution.
 	 */
 	public double theorVariance(Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double mu = ((LognormalPar) p).getMu();
-			double sigma = ((LognormalPar) p).getSigma();
-			return (Math.exp(sigma*sigma)-1)*Math.exp(2*mu+sigma*sigma) ;
-		} else {
-			throw new IncorrectDistributionParameterException("Remember: standardDeviation must be gtz");
-		}
+		return dist(p).getVariance();
 	}
 
 	/**
@@ -144,6 +120,16 @@ public class Lognormal extends AbstractDistribution implements Distribution {
 		} else {
 			throw new IncorrectDistributionParameterException("Remember: sigma must be gtz");
 		}
+	}
+
+
+	/** Commons Math counterpart of this distribution, used for the analytical methods (not sampling). */
+	private static ContinuousDistribution dist(Parameter p) throws IncorrectDistributionParameterException {
+		if (!p.check()) {
+			throw new IncorrectDistributionParameterException("Remember: standardDeviation must be gtz");
+		}
+		LognormalPar q = (LognormalPar) p;
+		return LogNormalDistribution.of(q.getMu(), q.getSigma());
 	}
 
 } // end Lognormal

@@ -19,7 +19,8 @@
 package random;
 
 import jmt.common.exception.IncorrectDistributionParameterException;
-import math.Probability;
+import org.apache.commons.statistics.distribution.NormalDistribution;
+import org.apache.commons.statistics.distribution.ContinuousDistribution;
 
 /**
  * 
@@ -57,15 +58,7 @@ public class Normal extends AbstractDistribution implements Distribution {
 	 * @return double with the probability distribution function evaluated in x.
 	 */
 	public double pdf(double x, Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double variance = ((NormalPar) p).getStandardDeviation() * ((NormalPar) p).getStandardDeviation();
-			double SQRT_INV = 1.0 / Math.sqrt(2.0 * Math.PI * variance);
-			double mean = ((NormalPar) p).getMean();
-			double diff = x - mean;
-			return SQRT_INV * Math.exp(-(diff * diff) / (2.0 * variance));
-		} else {
-			throw new IncorrectDistributionParameterException("Remember: standardDeviation must be gtz");
-		}
+		return dist(p).density(x);
 	}
 
 	/**
@@ -78,13 +71,7 @@ public class Normal extends AbstractDistribution implements Distribution {
 	 * @return double with the cumulative distribution function evaluated in x.
 	 */
 	public double cdf(double x, Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			double mean = ((NormalPar) p).getMean();
-			double variance = ((NormalPar) p).getStandardDeviation() * ((NormalPar) p).getStandardDeviation();
-			return Probability.normal(mean, variance, x);
-		} else {
-			throw new IncorrectDistributionParameterException("Remember: standardDeviation must be gtz");
-		}
+		return dist(p).cumulativeProbability(x);
 	}
 
 	/**
@@ -96,11 +83,7 @@ public class Normal extends AbstractDistribution implements Distribution {
 	 * @return double with the theoretic mean of the distribution.
 	 */
 	public double theorMean(Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			return ((NormalPar) p).getMean();
-		} else {
-			throw new IncorrectDistributionParameterException("Remember: standardDeviation must be gtz");
-		}
+		return dist(p).getMean();
 	}
 
 	/**
@@ -112,11 +95,7 @@ public class Normal extends AbstractDistribution implements Distribution {
 	 * @return double with the theoretic variance of the distribution.
 	 */
 	public double theorVariance(Parameter p) throws IncorrectDistributionParameterException {
-		if (p.check()) {
-			return ((NormalPar) p).getStandardDeviation() * ((NormalPar) p).getStandardDeviation();
-		} else {
-			throw new IncorrectDistributionParameterException("Remember: standardDeviation must be gtz");
-		}
+		return dist(p).getVariance();
 	}
 
 	/**
@@ -141,6 +120,16 @@ public class Normal extends AbstractDistribution implements Distribution {
 		} else {
 			throw new IncorrectDistributionParameterException("Remember: standardDeviation must be gtz");
 		}
+	}
+
+
+	/** Commons Math counterpart of this distribution, used for the analytical methods (not sampling). */
+	private static ContinuousDistribution dist(Parameter p) throws IncorrectDistributionParameterException {
+		if (!p.check()) {
+			throw new IncorrectDistributionParameterException("Remember: standardDeviation must be gtz");
+		}
+		NormalPar q = (NormalPar) p;
+		return NormalDistribution.of(q.getMean(), q.getStandardDeviation());
 	}
 
 } // end Normal

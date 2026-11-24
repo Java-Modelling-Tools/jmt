@@ -5,7 +5,7 @@ import random.Parameter;
 
 import java.util.function.Function;
 
-import static math.Arithmetic.factorial;
+import org.apache.commons.statistics.distribution.PoissonDistribution;
 
 /**
  * Poisson distribution, typically used to model arrival processes in the JMT simulation engine.
@@ -94,6 +94,10 @@ public class Poisson extends DiscreteDistribution {
     }
 
     protected int nextRand(double lambda) {
+        // exp(-lambda) underflows near 745; a sum of independent Poissons is Poisson, so split (small lambda keeps its stream)
+        if (lambda > 500) {
+            return nextRand(lambda / 2) + nextRand(lambda / 2);
+        }
         // Knuth's algorithm for Poisson distribution
         double L = Math.exp(-lambda);
         double p = 1.0;
@@ -119,12 +123,12 @@ public class Poisson extends DiscreteDistribution {
         if (x < 0) {
             return 0.0;
         }
-        return Math.pow(lambda, x) * Math.exp(-lambda) / factorial(x);
+        return PoissonDistribution.of(lambda).probability(x);
     }
 
     @Override
     public double pmf(int x) {
-        return checkCached(pmf(lambda, x));
+        return cached ? pmf(lambda, x) : -1.0;
     }
 
     @Override
@@ -136,16 +140,12 @@ public class Poisson extends DiscreteDistribution {
         if (x < 0) {
             return 0.0;
         }
-        double sum = 0.0;
-        for (int k = 0; k <= x; k++) {
-            sum += pmf(lambda, k);
-        }
-        return sum;
+        return PoissonDistribution.of(lambda).cumulativeProbability(x);
     }
 
     @Override
     public double cdf(int x) {
-        return checkCached(cdf(lambda, x));
+        return cached ? cdf(lambda, x) : -1.0;
     }
 
     @Override
