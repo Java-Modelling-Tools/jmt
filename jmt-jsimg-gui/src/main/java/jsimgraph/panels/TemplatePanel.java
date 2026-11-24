@@ -63,7 +63,6 @@ import jsimgraph.controller.Mediator;
 import jsimgraph.template.ITemplate;
 import jsimgraph.template.TemplateConstants;
 import jsimgraph.template.TemplateData;
-import org.apache.commons.io.FileUtils;
 
 /**
  * @author S Jiang
@@ -218,7 +217,7 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 			try {
 				File template = templates[selectedRow].getFile();
 				File copy = File.createTempFile(template.getName(), "");
-				FileUtils.copyFile(templates[selectedRow].getFile(), copy);
+				Files.copy(template.toPath(), copy.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 				JarFile templateJarFile = new JarFile(copy);
 
 				// get the path of template
