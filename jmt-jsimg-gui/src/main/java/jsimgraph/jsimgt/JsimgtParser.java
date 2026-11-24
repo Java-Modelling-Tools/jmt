@@ -114,7 +114,7 @@ public final class JsimgtParser {
 				String from = e.getAttribute("from"), to = e.getAttribute("to");
 				ctx.requireSelector(from);
 				ctx.requireSelector(to);
-				connections.add(new ConnectDef(from, to, e.getAttribute("routing")));
+				connections.add(new ConnectDef(from, to, e.getAttribute("routing"), e.hasAttribute("when") ? e.getAttribute("when") : null));
 			}
 		}
 

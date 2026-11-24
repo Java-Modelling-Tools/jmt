@@ -129,4 +129,13 @@ public class ExpanderTest {
 		assertEquals(4, three.size());
 		assertEquals("osds[2]", three.get(3).key);
 	}
+
+	@Test
+	public void connectionsCanBeConditional() throws Exception {
+		String xml = "<jsimgt version=\"1\"><meta name=\"w\"/><parameters><choice name=\"mode\" label=\"m\" default=\"open\"><option value=\"open\"/><option value=\"closed\"/></choice></parameters>"
+				+ "<stations><station id=\"a\" kind=\"Server\"/><station id=\"b\" kind=\"Server\"/></stations>"
+				+ "<connections><connect from=\"a\" to=\"b\"/><connect from=\"b\" to=\"a\" when=\"${mode} = closed\"/></connections></jsimgt>";
+		assertEquals(1, expand(xml, v("mode", "open")).edges().size());
+		assertEquals(2, expand(xml, v("mode", "closed")).edges().size());
+	}
 }

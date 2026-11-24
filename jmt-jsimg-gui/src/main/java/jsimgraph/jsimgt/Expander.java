@@ -77,6 +77,7 @@ public final class Expander {
 		final List<Field> fields = new ArrayList<Field>();
 		final List<GNode> nodes = new ArrayList<GNode>();
 		int budget;
+		Map<String, String> globals;
 
 		Walk(TemplateSpec spec, Map<String, String> values) {
 			this.spec = spec;
@@ -98,6 +99,7 @@ public final class Expander {
 					l.add(p);
 				}
 			}
+			globals = env;
 			walk(spec.body(), env, "", "", new ArrayList<Integer>());
 		}
 
@@ -182,6 +184,9 @@ public final class Expander {
 		List<GEdge> edges() throws JsimgtException {
 			List<GEdge> edges = new ArrayList<GEdge>();
 			for (ConnectDef c : spec.connections()) {
+				if (c.when != null && !Expr.evalBool(c.when, globals)) {
+					continue;
+				}
 				int common = commonRepeats(c.from, c.to);
 				for (GNode f : nodes) {
 					if (!f.group.equals(c.from)) {

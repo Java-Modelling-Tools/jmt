@@ -87,11 +87,14 @@ public final class TemplateSpec {
 
 	public static final class ConnectDef {
 		public final String from, to, routing;
+		/** Condition on global parameters, or null when the connection is unconditional. */
+		public final String when;
 
-		public ConnectDef(String from, String to, String routing) {
+		public ConnectDef(String from, String to, String routing, String when) {
 			this.from = from;
 			this.to = to;
 			this.routing = routing;
+			this.when = when;
 		}
 	}
 

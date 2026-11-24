@@ -106,6 +106,7 @@
                   <xs:attribute name="from" type="xs:string" use="required"/>
                   <xs:attribute name="to" type="xs:string" use="required"/>
                   <xs:attribute name="routing" type="routing" default="equal"/>
+                  <xs:attribute name="when" type="xs:string"/>
                 </xs:complexType>
               </xs:element>
             </xs:sequence>
