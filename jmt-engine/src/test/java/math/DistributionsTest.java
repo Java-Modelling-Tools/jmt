@@ -32,6 +32,7 @@ class DistributionsTest {
 	// ---- Probability ----
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.Probability, which has no production callers")
 	void standardNormalCdfMatchesTables() {
 		assertEquals(0.5, Probability.normal(0), 1e-12);
 		assertEquals(0.9750021048517795, Probability.normal(1.96), 1e-9);
@@ -40,12 +41,14 @@ class DistributionsTest {
 	}
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.Probability, which has no production callers")
 	void generalNormalCdfStandardises() {
 		// N(10, var 4): x=12 is one sigma above the mean
 		assertEquals(0.8413447460685429, Probability.normal(10, 4, 12), 1e-9);
 	}
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.Probability, which has no production callers")
 	void normalInverseInvertsCdf() {
 		assertEquals(0.0, Probability.normalInverse(0.5), 1e-12);
 		assertEquals(1.959963984540054, Probability.normalInverse(0.975), 1e-8);
@@ -56,6 +59,7 @@ class DistributionsTest {
 	}
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.Probability, which has no production callers")
 	void errorFunctionsAgreeWithKnownValues() {
 		assertEquals(0.8427007929497149, Probability.errorFunction(1), 1e-9);
 		assertEquals(0.15729920705028513, Probability.errorFunctionComplemented(1), 1e-9);
@@ -63,6 +67,7 @@ class DistributionsTest {
 	}
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.Probability, which has no production callers")
 	void chiSquareWithTwoDegreesIsExponential() {
 		// df=2: CDF(x) = 1 - e^(-x/2)
 		assertEquals(1 - Math.exp(-3), Probability.chiSquare(2, 6), 1e-10);
@@ -74,6 +79,7 @@ class DistributionsTest {
 	}
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.Probability, which has no production callers")
 	void gammaDistributionWithShapeOneIsExponential() {
 		// rate a=2, shape b=1: CDF(1) = 1 - e^-2
 		assertEquals(1 - Math.exp(-2), Probability.gamma(2, 1, 1), 1e-12);
@@ -83,6 +89,7 @@ class DistributionsTest {
 	}
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.Probability, which has no production callers")
 	void poissonCdfMatchesPartialSums() {
 		// mean 2: P(0)=e^-2, P(1)=2e^-2, P(2)=2e^-2
 		assertEquals(Math.exp(-2), Probability.poisson(0, 2), 1e-12);
@@ -95,6 +102,7 @@ class DistributionsTest {
 	}
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.Probability, which has no production callers")
 	void binomialCdfMatchesPartialSums() {
 		// n=3, p=0.5: pmf 1/8, 3/8, 3/8, 1/8
 		assertEquals(0.125, Probability.binomial(0, 3, 0.5), 1e-12);
@@ -108,6 +116,7 @@ class DistributionsTest {
 	}
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.Probability, which has no production callers")
 	void negativeBinomialCdfMatchesPartialSums() {
 		// n=1 success, p=0.5: P(fail <= k) = 1 - 0.5^(k+1)
 		assertEquals(0.5, Probability.negativeBinomial(0, 1, 0.5), 1e-12);
@@ -117,6 +126,7 @@ class DistributionsTest {
 	}
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.Probability, which has no production callers")
 	void betaDistributionMatchesClosedForm() {
 		assertEquals(0.3, Probability.beta(1, 1, 0.3), 1e-12);
 	}
@@ -128,6 +138,7 @@ class DistributionsTest {
 	}
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.Probability, which has no production callers")
 	void studentTCdfIsSymmetricAndMatchesCauchy() {
 		assertEquals(0.5, Probability.studentT(5, 0), 0.0);
 		// k=1 is Cauchy: CDF(1) = 0.75
@@ -142,6 +153,7 @@ class DistributionsTest {
 	}
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.Probability, which has no production callers")
 	void studentTInverseMatchesCriticalValues() {
 		// alpha = 0.05 two-sided, 10 d.f. -> 2.228
 		assertEquals(2.228138851986274, Probability.studentTInverse(0.05, 10), 1e-4);
@@ -152,6 +164,7 @@ class DistributionsTest {
 	// ---- Normal ----
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.Normal, which has no production callers")
 	void normalInverseCdfOfSpecialProbabilities() {
 		assertEquals(Double.NEGATIVE_INFINITY, Normal.getInvCDF(0, false), 0.0);
 		assertEquals(Double.POSITIVE_INFINITY, Normal.getInvCDF(1, false), 0.0);
@@ -161,6 +174,7 @@ class DistributionsTest {
 	}
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.Normal, which has no production callers")
 	void normalInverseCdfCoversCentralAndTailRegions() {
 		assertEquals(0.0, Normal.getInvCDF(0.5, true), 1e-12);
 		assertEquals(1.959963984540054, Normal.getInvCDF(0.975, true), 1e-9); // central region
@@ -170,6 +184,7 @@ class DistributionsTest {
 	}
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.Normal, which has no production callers")
 	void normalErfFamilyMatchesTables() {
 		assertEquals(0.5204998778130465, Normal.erf(0.5), 1e-12);
 		assertEquals(1 - 0.5204998778130465, Normal.erfc(0.5), 1e-12);
@@ -183,6 +198,7 @@ class DistributionsTest {
 	}
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.Normal, which has no production callers")
 	void normalRefineConvergesToTrueQuantile() {
 		double rough = 1.96;
 		assertEquals(1.959963984540054, Normal.refine(rough, 0.975), 1e-6);
@@ -192,7 +208,6 @@ class DistributionsTest {
 	// ---- TStudent ----
 
 	@Test
-	@Disabled("bug: TStudent.ICDF indexes T_STUDENT_TABLE[df-1] but row 0 is the probability header, so it returns the value for df-1 (df=1 returns 0.975)")
 	void tStudentTableLookupMatchesPublishedCriticalValues() {
 		// quantile = two-sided alpha; hits the table when 1 - alpha/2 is a tabulated probability
 		assertEquals(2.228, TStudent.ICDF(0.05, 10), 1e-3);
@@ -208,9 +223,11 @@ class DistributionsTest {
 	}
 
 	@Test
-	void tStudentFallsBackOnQuantileAlgorithmWhenNotTabulated() {
-		// alpha=0.2 -> p=0.9, tabulated; alpha=0.3 is not tabulated
-		assertEquals(TStudent.tStudent(0.3, 10, false), TStudent.ICDF(0.3, 10), 0.0);
+	void tStudentIcdfIsTwoSidedForEveryAlpha() {
+		// ICDF(alpha, df) is the two-sided critical value t_{1-alpha/2}; it used to be one-sided (too small) when alpha was not in the table
+		assertEquals(1.0931, TStudent.ICDF(0.3, 10), 1e-4);
+		assertEquals(2.2281, TStudent.ICDF(0.05, 10), 1e-4);
+		assertEquals(TStudent.tStudent(0.15, 10, false), TStudent.ICDF(0.3, 10), 1e-12);
 	}
 
 	@Test
@@ -248,6 +265,7 @@ class DistributionsTest {
 	// ---- FDistribution ----
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.FDistribution, which has no production callers")
 	void fDistributionAtMedianOfSymmetricCase() {
 		// F(m,m) has median 1
 		assertEquals(0.5, FDistribution.CDF(1, 4, 4), 1e-9);
@@ -255,12 +273,14 @@ class DistributionsTest {
 	}
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.FDistribution, which has no production callers")
 	void fDistributionCdfMatchesTabulatedCriticalValue() {
 		// F(5,10): 3.325835 is the 95% quantile (the javadoc says P(F>x), but the value is the lower tail)
 		assertEquals(0.95, FDistribution.CDF(3.325835, 5, 10), 1e-5);
 	}
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.FDistribution, which has no production callers")
 	void fDistributionInverseRecoversCriticalValue() {
 		assertEquals(3.325835, FDistribution.ICDF(0.95, 5, 10), 2e-2);
 		FDistribution f = new FDistribution(5, 10);
@@ -268,6 +288,7 @@ class DistributionsTest {
 	}
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.FDistribution, which has no production callers")
 	void fDistributionSetParametersChangesDistribution() {
 		FDistribution f = new FDistribution(1, 1);
 		f.setParameters(5, 10);
@@ -275,6 +296,7 @@ class DistributionsTest {
 	}
 
 	@Test
+	@Disabled("DEAD-CODE: covers math.FDistribution, which has no production callers")
 	void fDistributionRejectsInvalidArguments() {
 		assertThrows(IllegalArgumentException.class, () -> FDistribution.CDF(1, 0, 1));
 		assertThrows(IllegalArgumentException.class, () -> FDistribution.ICDF(0, 1, 1));

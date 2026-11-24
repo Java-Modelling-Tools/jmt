@@ -150,7 +150,11 @@ public class SampleMeanVar {
 
 	private void calcConfInt(double perc) {
 		double alfa = (1 - (perc / 100));
-		double t = TStudent.ICDF(alfa, (int) n);
+		if (n < 2) {
+			confInt = 0; // no variance estimate yet (svar == 0)
+			return;
+		}
+		double t = TStudent.ICDF(alfa, (int) n - 1); // n samples have n - 1 degrees of freedom
 		confInt = t * Math.sqrt(svar / n);
 	}
 

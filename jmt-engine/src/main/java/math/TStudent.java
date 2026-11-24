@@ -24,6 +24,8 @@
 
 package math;
 
+import org.apache.commons.statistics.distribution.TDistribution;
+
 /** This Class computes Cumulative Distribution Function and ICDF for the
  *  TStudent distribution
  *
@@ -40,34 +42,7 @@ public class TStudent {
 	 * @param   freedomDegrees
 	 */
 	public static double ICDF(double quantile, int freedomDegrees) {
-		double t = 0;
-		int j = 0;
-		double p = 1 - (quantile / 2);
-		if (p == .6) {
-			j = 0;
-		} else if (p == .75) {
-			j = 1;
-		} else if (p == .90) {
-			j = 2;
-		} else if (p == .95) {
-			j = 3;
-		} else if (p == .975) {
-			j = 4;
-		} else if (p == .99) {
-			j = 5;
-		} else if (p == .995) {
-			j = 6;
-		} else if (p == .9995) {
-			j = 7;
-		} else {
-			return tStudent(quantile, freedomDegrees, false);
-		}
-		if (freedomDegrees <= 30) {
-			t = T_STUDENT_TABLE[freedomDegrees - 1][j];
-		} else {
-			t = T_STUDENT_TABLE[30][j] - (1 - 30 / ((double) freedomDegrees)) * (T_STUDENT_TABLE[30][j] - T_STUDENT_TABLE[31][j]);
-		}
-		return t;
+		return tStudent(1 - quantile / 2, freedomDegrees, true);
 	}
 
 	/** tStudent
@@ -78,58 +53,10 @@ public class TStudent {
 	 *  @param   lower_tail if it the lower tail part
 	 */
 	public static double tStudent(double p, double ndf, boolean lower_tail) {
-		// Algorithm 396: Student's t-quantiles by
-		// G.W. Hill CACM 13(10), 619-620, October 1970
 		if (p <= 0 || p >= 1 || ndf < 1) {
 			throw new IllegalArgumentException("Invalid p or df in call to qt(double,double,boolean).");
 		}
-		double eps = 1e-12;
-		double M_PI_2 = 1.570796326794896619231321691640; // pi/2
-		boolean neg;
-		double P, q, prob, a, b, c, d, y, x;
-		if ((lower_tail && p > 0.5) || (!lower_tail && p < 0.5)) {
-			neg = false;
-			P = 2 * (lower_tail ? (1 - p) : p);
-		} else {
-			neg = true;
-			P = 2 * (lower_tail ? p : (1 - p));
-		}
-
-		if (Math.abs(ndf - 2) < eps) { /* df ~= 2 */
-			q = Math.sqrt(2 / (P * (2 - P)) - 2);
-		} else if (ndf < 1 + eps) { /* df ~= 1 */
-			prob = P * M_PI_2;
-			q = Math.cos(prob) / Math.sin(prob);
-		} else { /*-- usual case, including, e.g., df = 1.1 */
-			a = 1 / (ndf - 0.5);
-			b = 48 / (a * a);
-			c = ((20700 * a / b - 98) * a - 16) * a + 96.36;
-			d = ((94.5 / (b + c) - 3) / b + 1) * Math.sqrt(a * M_PI_2) * ndf;
-			y = Math.pow(d * P, 2 / ndf);
-			if (y > 0.05 + a) {
-				/* Asymptotic inverse expansion about normal */
-				x = qnorm(0.5 * P, false);
-				y = x * x;
-				if (ndf < 5) {
-					c += 0.3 * (ndf - 4.5) * (x + 0.6);
-				}
-				c = (((0.05 * d * x - 5) * x - 7) * x - 2) * x + b + c;
-				y = (((((0.4 * y + 6.3) * y + 36) * y + 94.5) / c - y - 3) / b + 1) * x;
-				y = a * y * y;
-				if (y > 0.002) {
-					y = Math.exp(y) - 1;
-				} else { /* Taylor of    e^y -1 : */
-					y = (0.5 * y + 1) * y;
-				}
-			} else {
-				y = ((1 / (((ndf + 6) / (ndf * y) - 0.089 * d - 0.822) * (ndf + 2) * 3) + 0.5 / (ndf + 4)) * y - 1) * (ndf + 1) / (ndf + 2) + 1 / y;
-			}
-			q = Math.sqrt(ndf * y);
-		}
-		if (neg) {
-			q = -q;
-		}
-		return q;
+		return TDistribution.of(ndf).inverseCumulativeProbability(lower_tail ? p : 1 - p);
 	}
 
 	public static double qnorm(double p, boolean upper) {
