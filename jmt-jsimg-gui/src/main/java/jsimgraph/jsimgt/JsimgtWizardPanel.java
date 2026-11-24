@@ -63,6 +63,31 @@ public class JsimgtWizardPanel extends WizardPanel {
 		initComponents();
 	}
 
+	ModelBuilder builder() {
+		return builder;
+	}
+
+	@Override
+	public void addNotify() {
+		super.addNotify();
+		java.awt.Window w = SwingUtilities.getWindowAncestor(this);
+		if (w != null && !hooked) {
+			hooked = true;
+			// the window's X button closes without going through our Close button
+			w.addWindowListener(new java.awt.event.WindowAdapter() {
+				public void windowClosed(java.awt.event.WindowEvent e) {
+					builder.discardUnused();
+				}
+
+				public void windowClosing(java.awt.event.WindowEvent e) {
+					builder.discardUnused();
+				}
+			});
+		}
+	}
+
+	private boolean hooked;
+
 	private void initComponents() {
 		setLayout(new BorderLayout(5, 5));
 		JLabel desc = new JLabel("<html>" + escape(spec.meta().description) + "</html>");

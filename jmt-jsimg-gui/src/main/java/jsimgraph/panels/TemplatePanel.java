@@ -27,8 +27,6 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
-import java.net.URL;
-import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -39,8 +37,6 @@ import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.jar.JarFile;
-import java.util.jar.Manifest;
 
 import javax.swing.JButton;
 import javax.swing.JOptionPane;
@@ -92,6 +88,7 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 	}
 
 	public void updateTemplates() {
+		TemplateFileOperation.installBundledTemplates(TEMPLATE_FOLDER);
 		templates = TemplateFileOperation.readTemplates(TEMPLATE_FOLDER);
 		templateTable.tableChanged(new TableModelEvent(templateTable.getModel()));
 	}

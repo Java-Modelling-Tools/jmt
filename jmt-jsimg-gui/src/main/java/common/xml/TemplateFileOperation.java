@@ -418,6 +418,31 @@ public class TemplateFileOperation {
 		tf.transform(new DOMSource(doc), sr);
 	}
 
+	private static final String[] BUNDLED = { "Parallel", "ThreeTierIntranet", "Ceph", "RAID" };
+
+	/** Seeds an empty templates folder with the bundled official templates; never overwrites or re-adds. */
+	public static void installBundledTemplates(String dir) {
+		File folder = new File(dir);
+		folder.mkdirs();
+		String[] present = folder.list(new FilenameFilter() {
+			public boolean accept(File d, String name) {
+				return name.toLowerCase().endsWith(".jsimgt");
+			}
+		});
+		if (present != null && present.length > 0) {
+			return;
+		}
+		for (String n : BUNDLED) {
+			try (InputStream in = TemplateFileOperation.class.getResourceAsStream("/jsimgraph/jsimgt/examples/" + n + ".jsimgt")) {
+				if (in != null) {
+					java.nio.file.Files.copy(in, new File(folder, n + ".jsimgt").toPath());
+				}
+			} catch (IOException e) {
+				e.printStackTrace();
+			}
+		}
+	}
+
 	// find all available local templates
 	public static File[] findTemplateFiles(String dir) {
 		File folder = new File(dir);

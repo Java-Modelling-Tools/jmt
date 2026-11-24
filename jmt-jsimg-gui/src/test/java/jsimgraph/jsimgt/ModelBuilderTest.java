@@ -95,4 +95,26 @@ public class ModelBuilderTest {
 		});
 		assertEquals(5, m.getModel().getStationKeys().size());
 	}
+
+	@Test
+	public void closingTheWindowDiscardsEditedPrototypes() throws Exception {
+		Assume.assumeFalse(GraphicsEnvironment.isHeadless());
+		final Mediator m = mediator();
+		final TemplateSpec spec = JsimgtParser.parse(ModelBuilderTest.class.getResourceAsStream("/jsimgraph/jsimgt/examples/Parallel.jsimgt"));
+		SwingUtilities.invokeAndWait(new Runnable() {
+			public void run() {
+				javax.swing.JDialog d = new javax.swing.JDialog();
+				JsimgtWizardPanel panel = new JsimgtWizardPanel(m, spec);
+				d.add(panel);
+				d.pack();
+				panel.builder().prototype("q.srv");
+				d.dispose(); // what the window's X button ends up doing
+			}
+		});
+		SwingUtilities.invokeAndWait(new Runnable() { // window events are delivered asynchronously
+			public void run() {
+			}
+		});
+		assertEquals(0, m.getModel().getStationKeys().size());
+	}
 }

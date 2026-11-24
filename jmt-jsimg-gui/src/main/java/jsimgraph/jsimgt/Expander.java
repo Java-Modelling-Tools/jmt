@@ -55,6 +55,13 @@ public final class Expander {
 		}
 	}
 
+	private static void addField(List<Field> fields, Field f) throws JsimgtException {
+		if (fields.size() >= Limits.MAX_FIELDS) {
+			throw new JsimgtException("The template asks for too many parameters (limit " + Limits.MAX_FIELDS + ")");
+		}
+		fields.add(f);
+	}
+
 	private Expander() {
 	}
 
@@ -89,7 +96,7 @@ public final class Expander {
 			for (ParamDef p : spec.params()) {
 				if (p.per == null) {
 					env.put(p.name, resolve(p, p.name));
-					fields.add(new Field(p.name, p.label, p));
+					addField(fields, new Field(p.name, p.label, p));
 				} else {
 					List<ParamDef> l = perRepeat.get(p.per);
 					if (l == null) {
@@ -136,7 +143,7 @@ public final class Expander {
 							for (ParamDef p : per) {
 								String k = p.name + "[" + tuple + "]";
 								inner.put(p.name, resolve(p, k));
-								fields.add(new Field(k, p.label + " " + tuple.replace(',', '.'), p));
+								addField(fields, new Field(k, p.label + " " + tuple.replace(',', '.'), p));
 							}
 						}
 						walk(r.items, inner, group + r.id + ".", key + r.id + "[" + i + "].", idx);
@@ -182,23 +189,46 @@ public final class Expander {
 		}
 
 		List<GEdge> edges() throws JsimgtException {
+			Map<String, List<GNode>> byGroup = new HashMap<String, List<GNode>>();
+			for (GNode n : nodes) {
+				List<GNode> l = byGroup.get(n.group);
+				if (l == null) {
+					l = new ArrayList<GNode>();
+					byGroup.put(n.group, l);
+				}
+				l.add(n);
+			}
 			List<GEdge> edges = new ArrayList<GEdge>();
 			for (ConnectDef c : spec.connections()) {
 				if (c.when != null && !Expr.evalBool(c.when, globals)) {
 					continue;
 				}
+				List<GNode> from = byGroup.get(c.from), to = byGroup.get(c.to);
+				if (from == null || to == null) {
+					continue;
+				}
 				int common = commonRepeats(c.from, c.to);
-				for (GNode f : nodes) {
-					if (!f.group.equals(c.from)) {
+				// bucket the targets by the indices they must share with the source, so cost is O(from + to + edges)
+				Map<String, List<GNode>> buckets = new HashMap<String, List<GNode>>();
+				for (GNode t : to) {
+					String k = Arrays.toString(Arrays.copyOf(t.indices, common));
+					List<GNode> l = buckets.get(k);
+					if (l == null) {
+						l = new ArrayList<GNode>();
+						buckets.put(k, l);
+					}
+					l.add(t);
+				}
+				for (GNode f : from) {
+					List<GNode> match = buckets.get(Arrays.toString(Arrays.copyOf(f.indices, common)));
+					if (match == null) {
 						continue;
 					}
-					for (GNode t : nodes) {
-						if (t.group.equals(c.to) && Arrays.equals(Arrays.copyOf(f.indices, common), Arrays.copyOf(t.indices, common))) {
-							if (edges.size() >= Limits.MAX_EDGES) {
-								throw new JsimgtException("The template would create more than the limit of " + Limits.MAX_EDGES + " connections");
-							}
-							edges.add(new GEdge(f, t, c.routing));
+					for (GNode t : match) {
+						if (edges.size() >= Limits.MAX_EDGES) {
+							throw new JsimgtException("The template would create more than the limit of " + Limits.MAX_EDGES + " connections");
 						}
+						edges.add(new GEdge(f, t, c.routing));
 					}
 				}
 			}

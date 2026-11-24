@@ -199,7 +199,8 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		cellFactory = new CellFactory(this);
 		customizableDialogFactory = new CustomizableDialogFactory(mainWindow);
 
-		if (Defaults.getAsBoolean("showDefaultTemplates")) {
+		// shortcut: startup download prompt disabled (jar templates cannot be loaded any more), re-enable when the index serves .jsimgt (project 3)
+		if (false && Defaults.getAsBoolean("showDefaultTemplates")) {
 			int result = JOptionPane.showConfirmDialog(mainWindow, "Would you like to download some recommended templates for JSIMGraph?");
 			if (result == JOptionPane.YES_OPTION) {
 				downloadDefaultTemplates();

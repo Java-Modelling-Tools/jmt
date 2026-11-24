@@ -108,4 +108,21 @@ public class JsimgtParserTest {
 	public void rejectsNonXml() {
 		rejects("not xml at all", "valid .jsimgt");
 	}
+
+	@Test
+	public void rejectsMarkupInUserVisibleText() {
+		rejects(PARALLEL.replace("label=\"Number of queue stations\"", "label=\"&lt;html&gt;&lt;img src='http://evil/x.png'&gt;\""), "markup");
+		rejects(PARALLEL.replace("<meta name=\"Parallel\"", "<meta tooltip=\"&lt;html&gt;x\" name=\"Parallel\""), "markup");
+		rejects(PARALLEL.replace("label=\"Edit Fork\"", "label=\"a&lt;b\""), "markup");
+		rejects(PARALLEL.replace("name=\"Queue ${i}\"", "name=\"&lt;html&gt;\""), "markup");
+	}
+
+	@Test
+	public void rejectsTooManyConnections() {
+		StringBuilder sb = new StringBuilder();
+		for (int i = 0; i <= Limits.MAX_CONNECTS; i++) {
+			sb.append("<connect from=\"a\" to=\"a\"/>");
+		}
+		rejects(with("<station id=\"a\" kind=\"Fork\"/>", sb.toString()), "connections");
+	}
 }

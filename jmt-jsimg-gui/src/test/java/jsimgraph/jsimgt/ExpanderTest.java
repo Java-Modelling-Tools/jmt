@@ -138,4 +138,23 @@ public class ExpanderTest {
 		assertEquals(1, expand(xml, v("mode", "open")).edges().size());
 		assertEquals(2, expand(xml, v("mode", "closed")).edges().size());
 	}
+
+	@Test
+	public void tooManyWizardFieldsAreRejected() throws Exception {
+		String xml = "<jsimgt version=\"1\"><meta name=\"f\"/><parameters><int name=\"k\" label=\"K\" default=\"1\" per=\"r\"/></parameters>"
+				+ "<stations><repeat id=\"r\" count=\"300\"><station id=\"s\" kind=\"Server\"/></repeat></stations></jsimgt>";
+		rejects(xml, v(), "parameters");
+	}
+
+	@Test(timeout = 5000)
+	public void connectionsToAbsentGroupsAreCheap() throws Exception {
+		StringBuilder c = new StringBuilder();
+		for (int i = 0; i < Limits.MAX_CONNECTS; i++) {
+			c.append("<connect from=\"r.s\" to=\"x\"/>");
+		}
+		String xml = "<jsimgt version=\"1\"><meta name=\"h\"/><parameters><int name=\"n\" label=\"n\" default=\"1\"/></parameters>"
+				+ "<stations><repeat id=\"r\" count=\"900\"><station id=\"s\" kind=\"Server\"/></repeat><when test=\"${n} = 0\"><station id=\"x\" kind=\"Sink\"/></when></stations>"
+				+ "<connections>" + c + "</connections></jsimgt>";
+		assertEquals(0, expand(xml, v()).edges().size());
+	}
 }

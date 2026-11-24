@@ -72,6 +72,9 @@ public final class JsimgtParser {
 		Element root = doc.getDocumentElement();
 
 		Element m = child(root, "meta");
+		for (String a : new String[] { "name", "author", "version", "date", "description", "tooltip" }) {
+			text(m.getAttribute(a), "meta " + a);
+		}
 		Meta meta = new Meta(m.getAttribute("name"), m.getAttribute("author"), m.getAttribute("version"), m.getAttribute("date"),
 				m.getAttribute("description"), m.getAttribute("tooltip"));
 
@@ -111,6 +114,9 @@ public final class JsimgtParser {
 		Element ce = child(root, "connections");
 		if (ce != null) {
 			for (Element e : children(ce)) {
+				if (connections.size() >= Limits.MAX_CONNECTS) {
+					throw new JsimgtException("Too many connections (limit " + Limits.MAX_CONNECTS + " <connect> elements)");
+				}
 				String from = e.getAttribute("from"), to = e.getAttribute("to");
 				ctx.requireSelector(from);
 				ctx.requireSelector(to);
@@ -123,6 +129,7 @@ public final class JsimgtParser {
 		if (ee != null) {
 			for (Element e : children(ee)) {
 				ctx.requireSelector(e.getAttribute("target"));
+				text(e.getAttribute("label"), "edit label");
 				editors.add(new EditDef(e.getAttribute("target"), e.getAttribute("label")));
 			}
 		}
@@ -207,6 +214,7 @@ public final class JsimgtParser {
 				List<String> p = new ArrayList<String>(path);
 				p.add(id);
 				ctx.stations.put(join(p), e.getAttribute("kind"));
+				text(e.getAttribute("name"), "station name");
 				items.add(new StationDef(id, e.getAttribute("kind"), e.hasAttribute("name") ? e.getAttribute("name") : null));
 			} else if ("repeat".equals(tag)) {
 				String id = e.getAttribute("id");
@@ -236,14 +244,23 @@ public final class JsimgtParser {
 		return sb.toString();
 	}
 
-	private static ParamDef parseParam(Element e) {
+	/** Swing renders text starting with an html tag as HTML (images, objects), so user-visible text may not contain markup. */
+	private static void text(String s, String what) throws JsimgtException {
+		if (s.indexOf('<') >= 0) {
+			throw new JsimgtException("The " + what + " must not contain markup ('<')");
+		}
+	}
+
+	private static ParamDef parseParam(Element e) throws JsimgtException {
 		String name = e.getAttribute("name"), label = e.getAttribute("label"), def = e.getAttribute("default");
+		text(label, "parameter label");
 		if ("int".equals(e.getLocalName())) {
 			return new ParamDef(name, label, Type.INT, def, num(e, "min"), num(e, "max"), Boolean.parseBoolean(e.getAttribute("optional")),
 					e.hasAttribute("per") ? e.getAttribute("per") : null, null);
 		}
 		List<String> options = new ArrayList<String>();
 		for (Element o : children(e)) {
+			text(o.getAttribute("label"), "option label");
 			options.add(o.getAttribute("value"));
 		}
 		return new ParamDef(name, label, Type.CHOICE, def, null, null, false, null, options);
