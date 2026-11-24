@@ -11,6 +11,8 @@ package math;
 /**
  * Polynomial functions.
  */
+// DEAD-CODE: no production callers (replaced by commons-numbers); candidate for removal
+@Deprecated
 public class Polynomial extends Constants {
 	/**
 	 * Makes this class non instantiable, but still let's others inherit from it.

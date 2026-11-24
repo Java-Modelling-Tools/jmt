@@ -20,7 +20,7 @@ package common.distributions;
 
 import javax.swing.ImageIcon;
 
-import math.Gamma;
+import org.apache.commons.numbers.gamma.Gamma;
 import common.JMTImageLoader;
 
 /**
@@ -139,7 +139,7 @@ public class Weibull extends Distribution {
 		Double r = 0.0;
 		Double alpha = 0.0;
 		r= Math.pow(c, -1.086); // Justus approximation 1976
-		alpha = mean / Gamma.gamma(1+1/r);
+		alpha = mean / Gamma.value(1+1/r);
 		
 		if (getParameter("r").setValue(r) && getParameter("alpha").setValue(alpha)) {
 			this.mean = mean;
@@ -158,8 +158,8 @@ public class Weibull extends Distribution {
 	public void updateCM() {
 		double alpha = ((Double) getParameter("alpha").getValue()).doubleValue();
 		double r = ((Double) getParameter("r").getValue()).doubleValue();
-		mean = alpha * Gamma.gamma(1+1/r);
-		c = Math.sqrt(Math.pow(alpha,2)*(Gamma.gamma(1+2/r)-Math.pow(Gamma.gamma(1+1/r),2)))/mean;
+		mean = alpha * Gamma.value(1+1/r);
+		c = Math.sqrt(Math.pow(alpha,2)*(Gamma.value(1+2/r)-Math.pow(Gamma.value(1+1/r),2)))/mean;
 	}
 
 }

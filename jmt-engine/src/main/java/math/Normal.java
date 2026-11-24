@@ -20,6 +20,8 @@ package math;
 /**
  * The normal (Gaussian) distribution, implemented with the polar method of Marsaglia.
  */
+// DEAD-CODE: no production callers (only tests); candidate for removal
+@Deprecated
 public class Normal {
 	/* ********************************************
 	 * Original algorythm and Perl implementation can

@@ -29,6 +29,8 @@ package math;
  *
  * @author  Federico Granata
  */
+// DEAD-CODE: no production callers (replaced by commons-numbers); candidate for removal
+@Deprecated
 public class GammaFun {
 
 	/** return the Log of the Gamma function */

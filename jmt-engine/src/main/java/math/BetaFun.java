@@ -18,6 +18,8 @@ package math;
  * * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
  * * GNU General Public License for more details at http://www.gnu.org * * */
+// DEAD-CODE: no production callers (only tests); candidate for removal
+@Deprecated
 public class BetaFun {
 
 	public static double lnBeta(double a, double b) {

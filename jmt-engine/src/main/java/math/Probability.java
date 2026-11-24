@@ -20,6 +20,8 @@ package math;
  * @author wolfgang.hoschek@cern.ch
  * @version 0.91, 08-Dec-99
  */
+// DEAD-CODE: no production callers (only tests); candidate for removal
+@Deprecated
 public class Probability extends Constants {
 	/*************************************************
 	 *    COEFFICIENTS FOR METHOD  normalInverse()   *

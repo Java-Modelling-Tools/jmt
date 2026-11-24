@@ -16,7 +16,7 @@ import solvers.utilities.MiscMathsFunctions;
 import java.math.BigDecimal;
 import java.math.MathContext;
 
-import static math.GammaFun.lnGamma;
+import org.apache.commons.numbers.gamma.LogGamma;
 import static solvers.queueingnet.montecarloLogistic.Utils.check_inputs;
 import static solvers.queueingnet.montecarloLogistic.Utils.isInvalidModel;
 
@@ -206,14 +206,14 @@ public abstract class LogisticCore {
 		double logC = 0;
 		if (!has_multi && !has_delay) {
 			double eta = (double) this.N + this.K * (1 + this.epsilon * (double) this.N);
-			logC = lnGamma(eta);
+			logC = LogGamma.value(eta);
 		}
 
 		if (!has_multi)
-			logC -= this.K*lnGamma(1. + this.epsilon*this.N);
+			logC -= this.K*LogGamma.value(1. + this.epsilon*this.N);
 
 		for (int i=0; i<this.pop.size(); i++)
-			logC -= lnGamma(this.pop.get(i) + 1);
+			logC -= LogGamma.value(this.pop.get(i) + 1);
 
 		BigDecimal I = this.MCI.compute();
 

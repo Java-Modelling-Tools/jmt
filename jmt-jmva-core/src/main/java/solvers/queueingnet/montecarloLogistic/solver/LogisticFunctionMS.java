@@ -1,6 +1,6 @@
 package solvers.queueingnet.montecarloLogistic.solver;
 
-import static math.GammaFun.lnGamma;
+import org.apache.commons.numbers.gamma.LogGamma;
 import static solvers.queueingnet.montecarloLogistic.Utils.checkMatrixNonnegative;
 import static solvers.queueingnet.montecarloLogistic.Utils.check_inputs;
 import static solvers.utilities.MiscMathsFunctions.exp;
@@ -306,11 +306,11 @@ public class LogisticFunctionMS extends SafeFunction {
 			double beta = 0;
 			for (int i=0; i<K; i++) {
 				beta += v[i] * Math.log(servers.get(i));
-				beta -= lnGamma(v[i]+1);
+				beta -= LogGamma.value(v[i]+1);
 				beta += Math.log(1-(double)v[i]/servers.get(i));
 			}
 
-			beta += lnGamma(P+K-V) - lnGamma(P-V+1);
+			beta += LogGamma.value(P+K-V) - LogGamma.value(P-V+1);
 			BigDecimal alpha = exp( beta, MC);
 
 			States.add(new state(new DenseDoubleMatrix1D(ints2doubles(v)) ,alpha, true));

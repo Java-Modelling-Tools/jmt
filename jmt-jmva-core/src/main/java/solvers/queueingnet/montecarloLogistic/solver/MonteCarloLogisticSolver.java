@@ -1,6 +1,6 @@
 package solvers.queueingnet.montecarloLogistic.solver;
 
-import static math.GammaFun.lnGamma;
+import org.apache.commons.numbers.gamma.LogGamma;
 import static solvers.queueingnet.montecarloLogistic.Utils.augmentDemandsAtServer;
 import static solvers.queueingnet.montecarloLogistic.Utils.augmentSeverCountAtServer;
 import static solvers.queueingnet.montecarloLogistic.Utils.pprod;
@@ -236,11 +236,11 @@ public class MonteCarloLogisticSolver extends QNSolver {
 				nk_sum += nk[i];
 
 				logF += nk[i]*Math.log(demands[k][i]);
-				logF -= lnGamma(nk[i]+1);
+				logF -= LogGamma.value(nk[i]+1);
 				pop_minus[i] -= nk[i];
 			}
 
-			logF += lnGamma(nk_sum+1) - logbeta(nk_sum, serv[k]);
+			logF += LogGamma.value(nk_sum+1) - logbeta(nk_sum, serv[k]);
 
 			BigDecimal F = exp(logF, MC);
 
@@ -261,8 +261,8 @@ public class MonteCarloLogisticSolver extends QNSolver {
 
 	private double logbeta(int n, int m) {
 		if (n>m)
-			return lnGamma(m+1) + (n-m)*Math.log(m);
-		return lnGamma(n+1);
+			return LogGamma.value(m+1) + (n-m)*Math.log(m);
+		return LogGamma.value(n+1);
 	}
 
 	public double[] getStatPoint() {

@@ -28,6 +28,8 @@ package math;
  *
  * @author  Federico Granata
  */
+// DEAD-CODE: no production callers (only tests); candidate for removal
+@Deprecated
 public class FDistribution {
 	private double num;// numerator degrees of freedom
 	private double den;// denominator degrees of freedom

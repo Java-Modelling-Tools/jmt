@@ -11,7 +11,7 @@ import cern.colt.matrix.linalg.Algebra;
 import cern.jet.math.Functions;
 import cern.jet.random.ChiSquare;
 import cern.jet.random.engine.MersenneTwister64;
-import math.Gamma;
+import org.apache.commons.numbers.gamma.Gamma;
 import solvers.exceptions.InternalErrorException;
 
 /**
@@ -59,8 +59,8 @@ public class MultiVariateStudentT implements MultiVariateRealDistribution {
 		this.NC = this.A.det(this.cov);
 		this.NC *= Math.pow(Math.PI * df, ndim);
 		this.NC = Math.pow(this.NC, 0.5);
-		this.NC *= Gamma.gamma(0.5 * df);
-		this.NC /= Gamma.gamma(0.5 * (df + ndim));
+		this.NC *= Gamma.value(0.5 * df);
+		this.NC /= Gamma.value(0.5 * (df + ndim));
 	}
 
 	/**

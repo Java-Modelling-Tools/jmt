@@ -19,6 +19,8 @@ package math;
  * @author wolfgang.hoschek@cern.ch
  * @version 0.9, 22-Jun-99
  */
+// DEAD-CODE: no production callers (replaced by commons-numbers); candidate for removal
+@Deprecated
 public class Gamma extends Constants {
 	/**
 	 * Makes this class non instantiable, but still let's others inherit from it.
