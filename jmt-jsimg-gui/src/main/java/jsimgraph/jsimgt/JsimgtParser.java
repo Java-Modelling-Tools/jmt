@@ -1,0 +1,274 @@
+/**
+ * Copyright (C) 2026, Laboratorio di Valutazione delle Prestazioni - Politecnico di Milano
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ */
+
+package jsimgraph.jsimgt;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.transform.stream.StreamSource;
+import javax.xml.validation.Schema;
+import javax.xml.validation.SchemaFactory;
+
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.xml.sax.ErrorHandler;
+import org.xml.sax.SAXException;
+import org.xml.sax.SAXParseException;
+
+import jsimgraph.jsimgt.TemplateSpec.ConnectDef;
+import jsimgraph.jsimgt.TemplateSpec.EditDef;
+import jsimgraph.jsimgt.TemplateSpec.Item;
+import jsimgraph.jsimgt.TemplateSpec.Meta;
+import jsimgraph.jsimgt.TemplateSpec.ParamDef;
+import jsimgraph.jsimgt.TemplateSpec.RepeatDef;
+import jsimgraph.jsimgt.TemplateSpec.StationDef;
+import jsimgraph.jsimgt.TemplateSpec.Type;
+import jsimgraph.jsimgt.TemplateSpec.WhenDef;
+
+/** Reads and validates a .jsimgt file. Data only: nothing in the file is ever executed. */
+public final class JsimgtParser {
+
+	private static Schema schema;
+
+	private JsimgtParser() {
+	}
+
+	private static synchronized Schema schema() throws JsimgtException {
+		if (schema == null) {
+			try (InputStream xsd = JsimgtParser.class.getResourceAsStream("/jsimgraph/jsimgt/jsimgt.xsd")) {
+				schema = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI).newSchema(new StreamSource(xsd));
+			} catch (SAXException | IOException e) {
+				throw new JsimgtException("Internal error: cannot load the .jsimgt schema", e);
+			}
+		}
+		return schema;
+	}
+
+	public static TemplateSpec parse(InputStream in) throws JsimgtException {
+		byte[] data = readLimited(in);
+		Document doc = parseXml(data);
+		Element root = doc.getDocumentElement();
+
+		Element m = child(root, "meta");
+		Meta meta = new Meta(m.getAttribute("name"), m.getAttribute("author"), m.getAttribute("version"), m.getAttribute("date"),
+				m.getAttribute("description"), m.getAttribute("tooltip"));
+
+		byte[] image = null;
+		Element img = child(root, "image");
+		if (img != null) {
+			try {
+				image = Base64.getMimeDecoder().decode(img.getTextContent().trim());
+			} catch (IllegalArgumentException e) {
+				throw new JsimgtException("The embedded image is not valid base64");
+			}
+			if (image.length > Limits.MAX_IMAGE_BYTES) {
+				throw new JsimgtException("The embedded image is too large (limit " + Limits.MAX_IMAGE_BYTES + " bytes)");
+			}
+		}
+
+		Context ctx = new Context();
+		List<Item> body = parseItems(child(root, "stations"), ctx, new ArrayList<String>());
+
+		List<ParamDef> params = new ArrayList<ParamDef>();
+		Element pe = child(root, "parameters");
+		if (pe != null) {
+			Set<String> names = new HashSet<String>();
+			for (Element e : children(pe)) {
+				ParamDef p = parseParam(e);
+				if (!names.add(p.name)) {
+					throw new JsimgtException("Duplicate parameter '" + p.name + "'");
+				}
+				if (p.per != null && !ctx.repeatIds.contains(p.per)) {
+					throw new JsimgtException("Parameter '" + p.name + "' is per unknown repeat '" + p.per + "'");
+				}
+				params.add(p);
+			}
+		}
+
+		List<ConnectDef> connections = new ArrayList<ConnectDef>();
+		Element ce = child(root, "connections");
+		if (ce != null) {
+			for (Element e : children(ce)) {
+				String from = e.getAttribute("from"), to = e.getAttribute("to");
+				ctx.requireSelector(from);
+				ctx.requireSelector(to);
+				connections.add(new ConnectDef(from, to, e.getAttribute("routing")));
+			}
+		}
+
+		List<EditDef> editors = new ArrayList<EditDef>();
+		Element ee = child(root, "editors");
+		if (ee != null) {
+			for (Element e : children(ee)) {
+				ctx.requireSelector(e.getAttribute("target"));
+				editors.add(new EditDef(e.getAttribute("target"), e.getAttribute("label")));
+			}
+		}
+		return new TemplateSpec(meta, image, params, body, connections, editors);
+	}
+
+	private static byte[] readLimited(InputStream in) throws JsimgtException {
+		try {
+			ByteArrayOutputStream out = new ByteArrayOutputStream();
+			byte[] buf = new byte[8192];
+			int n;
+			while ((n = in.read(buf)) != -1) {
+				out.write(buf, 0, n);
+				if (out.size() > Limits.MAX_FILE_BYTES) {
+					throw new JsimgtException("The template file is too large (limit " + Limits.MAX_FILE_BYTES + " bytes)");
+				}
+			}
+			return out.toByteArray();
+		} catch (IOException e) {
+			throw new JsimgtException("Cannot read the template file: " + e.getMessage(), e);
+		}
+	}
+
+	private static Document parseXml(byte[] data) throws JsimgtException {
+		try {
+			DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
+			f.setNamespaceAware(true);
+			f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+			f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+			f.setXIncludeAware(false);
+			f.setExpandEntityReferences(false);
+			f.setSchema(schema());
+			javax.xml.parsers.DocumentBuilder b = f.newDocumentBuilder();
+			b.setErrorHandler(new ErrorHandler() {
+				public void warning(SAXParseException e) {
+				}
+
+				public void error(SAXParseException e) throws SAXException {
+					throw e;
+				}
+
+				public void fatalError(SAXParseException e) throws SAXException {
+					throw e;
+				}
+			});
+			return b.parse(new ByteArrayInputStream(data));
+		} catch (SAXParseException e) {
+			if (e.getMessage() != null && e.getMessage().contains("DOCTYPE")) {
+				throw new JsimgtException("DOCTYPE declarations are not allowed in a .jsimgt file");
+			}
+			throw new JsimgtException("Not a valid .jsimgt file (line " + e.getLineNumber() + "): " + e.getMessage(), e);
+		} catch (SAXException | IOException | ParserConfigurationException e) {
+			throw new JsimgtException("Not a valid .jsimgt file: " + e.getMessage(), e);
+		}
+	}
+
+	private static class Context {
+		final Map<String, String> stations = new LinkedHashMap<String, String>(); // path -> kind
+		final Set<String> ids = new HashSet<String>();
+		final Set<String> repeatIds = new HashSet<String>();
+
+		void claim(String id) throws JsimgtException {
+			if (!ids.add(id)) {
+				throw new JsimgtException("Duplicate id '" + id + "'");
+			}
+		}
+
+		void requireSelector(String sel) throws JsimgtException {
+			if (!stations.containsKey(sel)) {
+				throw new JsimgtException("Unknown station selector '" + sel + "' (nested stations need the full path, e.g. 'repeat.station')");
+			}
+		}
+	}
+
+	private static List<Item> parseItems(Element parent, Context ctx, List<String> path) throws JsimgtException {
+		List<Item> items = new ArrayList<Item>();
+		for (Element e : children(parent)) {
+			String tag = e.getLocalName();
+			if ("station".equals(tag)) {
+				String id = e.getAttribute("id");
+				ctx.claim(id);
+				List<String> p = new ArrayList<String>(path);
+				p.add(id);
+				ctx.stations.put(join(p), e.getAttribute("kind"));
+				items.add(new StationDef(id, e.getAttribute("kind"), e.hasAttribute("name") ? e.getAttribute("name") : null));
+			} else if ("repeat".equals(tag)) {
+				String id = e.getAttribute("id");
+				ctx.claim(id);
+				ctx.repeatIds.add(id);
+				if (path.size() + 1 > Limits.MAX_NESTING) {
+					throw new JsimgtException("Repeat nesting deeper than " + Limits.MAX_NESTING + " levels at '" + id + "'");
+				}
+				List<String> p = new ArrayList<String>(path);
+				p.add(id);
+				items.add(new RepeatDef(id, e.getAttribute("count"), e.getAttribute("index"), parseItems(e, ctx, p)));
+			} else {
+				items.add(new WhenDef(e.getAttribute("test"), parseItems(e, ctx, path)));
+			}
+		}
+		return items;
+	}
+
+	private static String join(List<String> p) {
+		StringBuilder sb = new StringBuilder();
+		for (String s : p) {
+			if (sb.length() > 0) {
+				sb.append('.');
+			}
+			sb.append(s);
+		}
+		return sb.toString();
+	}
+
+	private static ParamDef parseParam(Element e) {
+		String name = e.getAttribute("name"), label = e.getAttribute("label"), def = e.getAttribute("default");
+		if ("int".equals(e.getLocalName())) {
+			return new ParamDef(name, label, Type.INT, def, num(e, "min"), num(e, "max"), Boolean.parseBoolean(e.getAttribute("optional")),
+					e.hasAttribute("per") ? e.getAttribute("per") : null, null);
+		}
+		List<String> options = new ArrayList<String>();
+		for (Element o : children(e)) {
+			options.add(o.getAttribute("value"));
+		}
+		return new ParamDef(name, label, Type.CHOICE, def, null, null, false, null, options);
+	}
+
+	private static Integer num(Element e, String attr) {
+		return e.hasAttribute(attr) ? Integer.valueOf(e.getAttribute(attr)) : null;
+	}
+
+	private static Element child(Element parent, String name) {
+		for (Element e : children(parent)) {
+			if (name.equals(e.getLocalName())) {
+				return e;
+			}
+		}
+		return null;
+	}
+
+	private static List<Element> children(Element parent) {
+		List<Element> list = new ArrayList<Element>();
+		for (Node n = parent.getFirstChild(); n != null; n = n.getNextSibling()) {
+			if (n instanceof Element) {
+				list.add((Element) n);
+			}
+		}
+		return list;
+	}
+}
