@@ -12,6 +12,7 @@ package jsimgraph.jsimgt;
 /** Hard limits applied to every .jsimgt file and expansion. */
 public final class Limits {
 	public static final int MAX_STATIONS = 2000;
+	public static final int MAX_EDGES = 20000;
 	public static final int MAX_FILE_BYTES = 1024 * 1024;
 	public static final int MAX_IMAGE_BYTES = 256 * 1024;
 	public static final int MAX_NESTING = 4;
