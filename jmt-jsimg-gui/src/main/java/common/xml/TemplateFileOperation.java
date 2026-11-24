@@ -427,13 +427,15 @@ public class TemplateFileOperation {
 		File[] listOfFiles = folder.listFiles(new FilenameFilter() {
 			@Override
 			public boolean accept(File dir, String name) {
-				return name.toLowerCase().endsWith(".jar");
+				return name.toLowerCase().endsWith(".jsimgt");
 			}
 
 		});
 		return listOfFiles;
 	}
 
+	/** @deprecated jar templates are no longer supported; templates are .jsimgt files. */
+	@Deprecated
 	public static String readManifest(File file, String attr) throws IOException {
 		String value = null;
 		JarFile templateJarFile = new JarFile(file);
@@ -454,18 +456,22 @@ public class TemplateFileOperation {
 				File tempFile = files[i];
 				temp.setFile(tempFile);
 
-				temp.setName(readManifest(tempFile, TemplateConstants.MF_NAME));
+				java.io.InputStream in = new java.io.FileInputStream(tempFile);
+				jsimgraph.jsimgt.TemplateSpec.Meta meta;
+				try {
+					meta = jsimgraph.jsimgt.JsimgtParser.parse(in).meta();
+				} finally {
+					in.close();
+				}
+				temp.setName(meta.name);
 				temp.setFileName(tempFile.getName());
-				temp.setAuthor(readManifest(tempFile, TemplateConstants.MF_AUTHOR));
-				temp.setVersion(readManifest(tempFile, TemplateConstants.MF_VERSION));
-				temp.setDate(readManifest(tempFile, TemplateConstants.MF_DATE));
-				temp.setShortDescription(readManifest(tempFile,
-						TemplateConstants.MF_SHORT_DESCRIPTION));
-				temp.setToolTip(readManifest(tempFile, TemplateConstants.MF_TOOLTIP));
-				temp.setUpdateAddress(readManifest(tempFile,
-						TemplateConstants.MF_UPDATE_ADDRESS));
-				temp.setDescriptionAddress(readManifest(tempFile,
-						TemplateConstants.MF_DESCRIPTION_ADDRESS));
+				temp.setAuthor(meta.author);
+				temp.setVersion(meta.version);
+				temp.setDate(meta.date);
+				temp.setShortDescription(meta.description);
+				temp.setToolTip(meta.tooltip);
+				temp.setUpdateAddress("");
+				temp.setDescriptionAddress("");
 				temp.setMd5(MD5Checksum.getMD5Checksum(tempFile
 						.getAbsolutePath()));
 			} catch (Exception e) {

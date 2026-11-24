@@ -60,7 +60,10 @@ import common.Defaults;
 import common.panels.CustomizableDialogFactory;
 import common.xml.TemplateFileOperation;
 import jsimgraph.controller.Mediator;
-import jsimgraph.template.ITemplate;
+import jsimgraph.jsimgt.JsimgtException;
+import jsimgraph.jsimgt.JsimgtParser;
+import jsimgraph.jsimgt.JsimgtWizardPanel;
+import jsimgraph.jsimgt.TemplateSpec;
 import jsimgraph.template.TemplateConstants;
 import jsimgraph.template.TemplateData;
 
@@ -78,7 +81,6 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 	private TemplateTable templateTable;
 	private JScrollPane tempPane;
 	private TemplatePanel parent;
-	private ITemplate myTemp;
 	private JButton remove;
 	private JButton update;
 
@@ -215,26 +217,17 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 			// close the template panel dialog
 			SwingUtilities.getWindowAncestor(parent).setVisible(false);
 			try {
-				File template = templates[selectedRow].getFile();
-				File copy = File.createTempFile(template.getName(), "");
-				Files.copy(template.toPath(), copy.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-				JarFile templateJarFile = new JarFile(copy);
-
-				// get the path of template
-				Manifest m = templateJarFile.getManifest();
-				String mainClass = m.getMainAttributes().getValue("Main-Class").toString();
-
-				URL url = new URL("file:" + copy.getAbsolutePath());
-				URLClassLoader myLoader = new URLClassLoader(new URL[] { url }, Thread.currentThread().getContextClassLoader());
-				Class<?> myClass = myLoader.loadClass(mainClass);
-
-				// instantiate the template
-				myTemp = (ITemplate) myClass.getConstructor(mediator.getClass()).newInstance(mediator);
-				// shows the input panel of the template
-				myTemp.showDialog(mediator.getMainWindow());
-
-				templateJarFile.close();
-				myLoader.close();
+				java.io.InputStream in = new java.io.FileInputStream(templates[selectedRow].getFile());
+				TemplateSpec spec;
+				try {
+					spec = JsimgtParser.parse(in);
+				} finally {
+					in.close();
+				}
+				customizableDialogFactory.getDialog((int) (560 * CommonConstants.widthScaling), (int) (420 * CommonConstants.heightScaling),
+						new JsimgtWizardPanel(mediator, spec), spec.meta().name);
+			} catch (JsimgtException e) {
+				JOptionPane.showMessageDialog(mediator.getMainWindow(), e.getMessage(), "Cannot open template", JOptionPane.ERROR_MESSAGE);
 			} catch (Exception e) {
 				e.printStackTrace();
 			}
