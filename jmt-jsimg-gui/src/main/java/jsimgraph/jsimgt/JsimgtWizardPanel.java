@@ -18,14 +18,19 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.io.File;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
+import javax.swing.JFileChooser;
+import javax.swing.JOptionPane;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
@@ -35,6 +40,7 @@ import javax.swing.border.TitledBorder;
 
 import jmt.framework.gui.wizard.WizardPanel;
 import jsimgraph.controller.Mediator;
+import jsimgraph.definitions.JSimGraphModel;
 import jsimgraph.jsimgt.ExpandedGraph.GNode;
 import jsimgraph.jsimgt.TemplateSpec.EditDef;
 
@@ -108,7 +114,9 @@ public class JsimgtWizardPanel extends WizardPanel {
 		}
 		JPanel center = new JPanel(new BorderLayout(5, 5));
 		center.add(form, BorderLayout.NORTH);
-		center.add(editPane, BorderLayout.CENTER);
+		if (spec.embedded() == null) { // version 2 stations are edited on the canvas afterwards, as usual
+			center.add(editPane, BorderLayout.CENTER);
+		}
 
 		JButton insert = new JButton("Insert"), close = new JButton("Close");
 		insert.addActionListener(new ActionListener() {
@@ -229,12 +237,73 @@ public class JsimgtWizardPanel extends WizardPanel {
 	private void insert() {
 		readInputs();
 		try {
+			if (spec.embedded() != null) {
+				if (insertEmbedded(this::chooseLogFolder, this::confirmReplace)) {
+					closeDialog();
+				}
+				return;
+			}
 			ExpandedGraph g = Expander.expand(spec, values);
 			builder.build(g, Layout.compute(g));
 			closeDialog();
 		} catch (JsimgtException ex) {
 			message.setText("<html><font color=red>" + escape(ex.getMessage()) + "</font></html>");
 		}
+	}
+
+	void setValue(String key, String value) {
+		((JTextField) inputs.get(key)).setText(value);
+	}
+
+	/**
+	 * Creates the model of a version-2 template on the canvas. Everything that can fail or be cancelled happens before
+	 * the current model is touched.
+	 * @return false when the user cancelled
+	 */
+	boolean insertEmbedded(Supplier<File> logFolder, BooleanSupplier replace) throws JsimgtException {
+		readInputs();
+		ModelTemplate.instantiate(spec, values, new JSimGraphModel(null));
+		File logs = null;
+		if (ModelTemplate.hasLogger(spec)) {
+			logs = logFolder.get();
+			if (logs == null) {
+				return false;
+			}
+			if (!logs.isDirectory()) {
+				throw new JsimgtException(logs + " is not a folder");
+			}
+		}
+		if (!isEmpty()) {
+			if (!replace.getAsBoolean()) {
+				return false;
+			}
+			mediator.newModel(); // asks to save, and may be cancelled
+			if (!isEmpty()) {
+				return false;
+			}
+		}
+		ModelTemplate.instantiate(spec, values, mediator.getModel());
+		if (logs != null) {
+			mediator.getModel().setLoggingGlbParameter("path", logs.getAbsolutePath());
+		}
+		mediator.populateGraph();
+		return true;
+	}
+
+	private boolean isEmpty() {
+		return mediator.getModel().getStationKeys().isEmpty() && mediator.getModel().getClassKeys().isEmpty();
+	}
+
+	private File chooseLogFolder() {
+		JFileChooser chooser = new JFileChooser(mediator.getModel().getLoggingGlbParameter("path"));
+		chooser.setDialogTitle("Choose the folder for this model's log files");
+		chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+		return chooser.showDialog(this, "Use folder") == JFileChooser.APPROVE_OPTION ? chooser.getSelectedFile() : null;
+	}
+
+	private boolean confirmReplace() {
+		return JOptionPane.showConfirmDialog(this, "This template creates a new model, replacing the current one. Continue?",
+				spec.meta().name, JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION;
 	}
 
 	private void closeDialog() {

@@ -59,6 +59,7 @@ import jsimgraph.controller.Mediator;
 import jsimgraph.jsimgt.JsimgtException;
 import jsimgraph.jsimgt.JsimgtParser;
 import jsimgraph.jsimgt.JsimgtWizardPanel;
+import jsimgraph.jsimgt.SaveTemplateDialog;
 import jsimgraph.jsimgt.TemplateSpec;
 import jsimgraph.jsimgt.share.CommunityClient;
 import jsimgraph.jsimgt.share.CommunityDialog;
@@ -112,6 +113,7 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 
 		JButton add = new JButton("Community...");
 		JButton share = new JButton("Share...");
+		JButton saveModel = new JButton("Save current model...");
 		remove = new JButton("Remove");
 		remove.setEnabled(false);
 		update = new JButton("Update");
@@ -139,6 +141,14 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 		share.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent arg0) {
 				customizableDialogFactory.getDialog(640, 380, new ShareDialog(new File(TEMPLATE_FOLDER), new Http(false)), "Share a template");
+			}
+		});
+
+		saveModel.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent arg0) {
+				customizableDialogFactory.getDialog(700, 460, new SaveTemplateDialog(mediator, new File(TEMPLATE_FOLDER)),
+						"Save current model as a template");
+				updateTemplates();
 			}
 		});
 
@@ -234,6 +244,7 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 
 		JPanel bottomPanel = new JPanel();
 		bottomPanel.add(create);
+		bottomPanel.add(saveModel);
 		bottomPanel.add(close);
 
 		this.add(buttonPanel, BorderLayout.NORTH);
