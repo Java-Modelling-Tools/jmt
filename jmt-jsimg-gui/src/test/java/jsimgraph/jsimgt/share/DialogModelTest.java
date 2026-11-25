@@ -67,6 +67,26 @@ public class DialogModelTest {
 	}
 
 	@Test
+	public void installsEverySelectedTemplateAndNamesTheOneThatFails() throws Exception {
+		String ok = "<template file=\"%s.jsimgt\" name=\"%s\" version=\"1.0\" sha256=\"%s\"/>";
+		String sha = CommunityClientTest.sha(parallel);
+		files.put("/index.xml", ("<templates>" + String.format(ok, "one", "One", sha) + String.format(ok, "broken", "Broken", sha)
+				+ String.format(ok, "two", "Two", sha) + "</templates>").getBytes("UTF-8"));
+		files.put("/templates/one.jsimgt", parallel);
+		files.put("/templates/two.jsimgt", parallel); // "broken" is not on the server
+		CommunityDialog d = dialog();
+		d.loadForTest();
+		d.model.fireTableDataChanged();
+		d.table.selectAll();
+		assertEquals(3, d.selectedRows().size());
+		String problems = d.installAll(d.selectedRows());
+		assertTrue(problems, problems.contains("Broken"));
+		assertTrue(new File(dir, "one.jsimgt").isFile());
+		assertTrue(new File(dir, "two.jsimgt").isFile());
+		assertNull(d.installAll(d.loadForTest().subList(0, 1)));
+	}
+
+	@Test
 	public void offlineShowsErrorNotRows() throws Exception {
 		CommunityDialog d = dialog();
 		server.stop(0);

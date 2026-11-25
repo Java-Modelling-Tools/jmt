@@ -17,10 +17,22 @@ public class TemplateFileOperation {
 
 	private static final String[] BUNDLED = { "Parallel", "ThreeTierIntranet", "Ceph", "RAID" };
 
-	/** Seeds an empty templates folder with the bundled official templates; never overwrites or re-adds. */
+	/** Present once the folder has been set up: from then on its content is the user's, even when empty. */
+	private static final String SET_UP = ".bundled";
+
+	/** Puts the official templates into a new templates folder, the first time only. */
 	public static void installBundledTemplates(String dir) {
 		File folder = new File(dir);
 		folder.mkdirs();
+		File marker = new File(folder, SET_UP);
+		if (marker.exists()) {
+			return;
+		}
+		try {
+			marker.createNewFile();
+		} catch (IOException e) {
+			e.printStackTrace();
+		}
 		String[] present = folder.list(new FilenameFilter() {
 			public boolean accept(File d, String name) {
 				return name.toLowerCase().endsWith(".jsimgt");

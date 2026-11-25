@@ -106,6 +106,7 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 	}
 
 	public void initComponents() {
+		TemplateFileOperation.installBundledTemplates(TEMPLATE_FOLDER);
 		templates = TemplateFileOperation.readTemplates(TEMPLATE_FOLDER);
 		templateTable = new TemplateTable();
 
@@ -321,6 +322,9 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 			String tip = null;
 			Point p = e.getPoint();
 			int rowIndex = rowAtPoint(p);
+			if (rowIndex < 0) { // pointer below the rows, or the list is empty
+				return null;
+			}
 			try {
 				tip = templates[rowIndex].getToolTip();
 			} catch (Exception e1) {

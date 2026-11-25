@@ -26,4 +26,28 @@ public class TemplateInstallTest {
 		TemplateData[] listed = TemplateFileOperation.readTemplates(dir.getAbsolutePath());
 		assertEquals(3, listed.length); // the broken/removed one is skipped, the other three are listed
 	}
+
+	@Test
+	public void removingEveryTemplateLeavesTheListEmpty() throws Exception {
+		File dir = Files.createTempDirectory("tpl").toFile();
+		TemplateFileOperation.installBundledTemplates(dir.getAbsolutePath());
+		for (File f : TemplateFileOperation.findTemplateFiles(dir.getAbsolutePath())) {
+			Files.delete(f.toPath());
+		}
+		TemplateFileOperation.installBundledTemplates(dir.getAbsolutePath());
+		assertEquals(0, TemplateFileOperation.readTemplates(dir.getAbsolutePath()).length);
+	}
+
+	/** A folder filled before this rule existed must not get the defaults back either, once emptied. */
+	@Test
+	public void aFolderThatAlreadyHadTemplatesIsNotRefilledLater() throws Exception {
+		File dir = Files.createTempDirectory("tpl").toFile();
+		File mine = new File(dir, "mine.jsimgt");
+		Files.write(mine.toPath(), "x".getBytes("UTF-8"));
+		TemplateFileOperation.installBundledTemplates(dir.getAbsolutePath());
+		assertEquals(1, TemplateFileOperation.findTemplateFiles(dir.getAbsolutePath()).length);
+		Files.delete(mine.toPath());
+		TemplateFileOperation.installBundledTemplates(dir.getAbsolutePath());
+		assertEquals(0, TemplateFileOperation.findTemplateFiles(dir.getAbsolutePath()).length);
+	}
 }

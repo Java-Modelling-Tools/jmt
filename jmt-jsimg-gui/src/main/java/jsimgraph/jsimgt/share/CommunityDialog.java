@@ -26,7 +26,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.table.AbstractTableModel;
 
-/** Lists the community templates and installs/updates the selected one. */
+/** Lists the community templates and installs/updates the selected ones. */
 public class CommunityDialog extends JPanel {
 	private static final long serialVersionUID = 1L;
 	private static final String[] COLS = { "Name", "Author", "Version", "Description", "Status" };
@@ -48,7 +48,7 @@ public class CommunityDialog extends JPanel {
 	private final JLabel message = new JLabel(" ");
 	private final JButton install = new JButton("Install / Update");
 	private final JButton refresh = new JButton("Refresh");
-	private final AbstractTableModel model = new AbstractTableModel() {
+	final AbstractTableModel model = new AbstractTableModel() {
 		private static final long serialVersionUID = 1L;
 
 		public int getRowCount() {
@@ -75,7 +75,7 @@ public class CommunityDialog extends JPanel {
 			}
 		}
 	};
-	private final JTable table = new JTable(model);
+	final JTable table = new JTable(model);
 
 	public CommunityDialog(File dir, CommunityClient client) {
 		this.dir = dir;
@@ -101,9 +101,9 @@ public class CommunityDialog extends JPanel {
 			private static final long serialVersionUID = 1L;
 
 			public void actionPerformed(ActionEvent e) {
-				int i = table.getSelectedRow();
-				if (i >= 0) {
-					installAsync(rows.get(i));
+				List<Row> selected = selectedRows();
+				if (!selected.isEmpty()) {
+					installAsync(selected);
 				}
 			}
 		});
@@ -137,6 +137,10 @@ public class CommunityDialog extends JPanel {
 	}
 
 	public void refresh() {
+		refresh(null);
+	}
+
+	private void refresh(final String problem) {
 		message.setText("Loading...");
 		new SwingWorker<Void, Void>() {
 			protected Void doInBackground() {
@@ -146,22 +150,38 @@ public class CommunityDialog extends JPanel {
 
 			protected void done() {
 				model.fireTableDataChanged();
-				message.setText(lastError != null ? lastError : rows.size() + " community templates");
+				message.setText(problem != null ? problem : lastError != null ? lastError : rows.size() + " community templates");
 			}
 		}.execute();
 	}
 
-	private void installAsync(final Row r) {
+	List<Row> selectedRows() {
+		List<Row> selected = new ArrayList<Row>();
+		for (int i : table.getSelectedRows()) {
+			selected.add(rows.get(i));
+		}
+		return selected;
+	}
+
+	/** Installs each one, going on past failures. @return what failed, or null */
+	String installAll(List<Row> selected) {
+		List<String> problems = new ArrayList<String>();
+		for (Row r : selected) {
+			try {
+				client.install(r.entry, dir);
+			} catch (ShareException e) {
+				problems.add(r.entry.name + ": " + e.getMessage());
+			}
+		}
+		return problems.isEmpty() ? null : String.join("; ", problems);
+	}
+
+	private void installAsync(final List<Row> selected) {
 		install.setEnabled(false);
-		message.setText("Installing " + r.entry.name + "...");
+		message.setText("Installing " + selected.size() + " template(s)...");
 		new SwingWorker<String, Void>() {
 			protected String doInBackground() {
-				try {
-					client.install(r.entry, dir);
-					return null;
-				} catch (ShareException e) {
-					return e.getMessage();
-				}
+				return installAll(selected);
 			}
 
 			protected void done() {
@@ -172,11 +192,7 @@ public class CommunityDialog extends JPanel {
 				} catch (Exception e) {
 					err = "Installation failed";
 				}
-				if (err == null) {
-					refresh();
-				} else {
-					message.setText(err);
-				}
+				refresh(err); // some may have been installed even when others failed
 			}
 		}.execute();
 	}
