@@ -42,7 +42,12 @@ public final class TemplateWriter {
 
 	public static byte[] write(TemplateSpec.Meta meta, List<ParamDef> params, List<GroupDef> groups, List<BindDef> binds,
 			CommonModel model) throws JsimgtException {
-		Element archive = XMLArchiver.getDocument(model, meta.name).getDocumentElement();
+		Element archive;
+		try {
+			archive = XMLArchiver.getDocument(model, meta.name).getDocumentElement();
+		} catch (RuntimeException e) { // JMT's writer assumes a complete model
+			throw new JsimgtException("The model cannot be written; complete its definition first (" + e + ")", e);
+		}
 		ModelGuard.scrub(archive);
 		ModelGuard.check(archive); // first, so the author is told about the model and not about the file
 		byte[] bytes = serialize(meta, params, groups, binds, archive);

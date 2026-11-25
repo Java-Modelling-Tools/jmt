@@ -10,6 +10,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.awt.GraphicsEnvironment;
+import java.awt.geom.Point2D;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
@@ -21,6 +22,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
 import org.junit.Assume;
@@ -28,6 +30,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import jsimgraph.JGraphMod.JmtCell;
 import jsimgraph.controller.Mediator;
 import jsimgraph.mainGui.JSIMGraphMain;
 
@@ -168,5 +171,53 @@ public class SaveTemplateModelTest {
 		assertTrue(insert(m, withLogger, () -> folder.getRoot(), YES));
 		assertEquals(4, m.getModel().getStationKeys().size());
 		assertEquals(folder.getRoot().getAbsolutePath(), m.getModel().getLoggingGlbParameter("path"));
+	}
+
+	/** Stations drawn on the canvas reach the data model without a position until the model is saved. */
+	@Test
+	public void aHandDrawnModelThatWasNeverSavedCanBecomeATemplate() throws Exception {
+		Assume.assumeFalse(GraphicsEnvironment.isHeadless());
+		Mediator m = mediator();
+		File dir = folder.newFolder();
+		File saved = onEdt(() -> {
+			m.getModel().addClass();
+			JmtCell source = m.getCellFactory().createCell("SourceCell"), queue = m.getCellFactory().createCell("ServerCell"),
+					sink = m.getCellFactory().createCell("SinkCell");
+			m.InsertCell(new Point2D.Double(50, 50), source);
+			m.InsertCell(new Point2D.Double(200, 50), queue);
+			m.InsertCell(new Point2D.Double(350, 50), sink);
+			m.connect(source, queue);
+			m.connect(queue, sink);
+			SaveTemplateDialog d = new SaveTemplateDialog(m, dir);
+			d.setDetails("Drawn", "me", "drawn");
+			return d.save(false);
+		});
+		assertEquals(3, load(saved).embedded().model.getElementsByTagName("node").getLength());
+	}
+
+	@Test
+	public void offersToSaveAnUnsavedModelFirst() throws Exception {
+		Assume.assumeFalse(GraphicsEnvironment.isHeadless());
+		Mediator m = mediator();
+		onEdt(() -> {
+			m.getModel().addClass(); // now unsaved
+			int[] saves = { 0 };
+			Runnable works = () -> {
+				saves[0]++;
+				m.getModel().resetSaveState();
+			};
+			Runnable abandoned = () -> saves[0]++; // "save as" closed without a file: the model stays unsaved
+			assertFalse(SaveTemplateDialog.saveModelFirst(m, () -> JOptionPane.CANCEL_OPTION, works));
+			assertFalse(SaveTemplateDialog.saveModelFirst(m, () -> JOptionPane.CLOSED_OPTION, works));
+			assertTrue(SaveTemplateDialog.saveModelFirst(m, () -> JOptionPane.NO_OPTION, works));
+			assertEquals(0, saves[0]);
+			assertFalse(SaveTemplateDialog.saveModelFirst(m, () -> JOptionPane.YES_OPTION, abandoned));
+			assertTrue(SaveTemplateDialog.saveModelFirst(m, () -> JOptionPane.YES_OPTION, works));
+			assertEquals(2, saves[0]);
+			assertTrue(SaveTemplateDialog.saveModelFirst(m, () -> {
+				throw new AssertionError("asked although saved");
+			}, works));
+			return null;
+		});
 	}
 }

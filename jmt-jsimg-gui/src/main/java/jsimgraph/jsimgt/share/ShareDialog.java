@@ -12,6 +12,10 @@ package jsimgraph.jsimgt.share;
 import java.awt.BorderLayout;
 import java.awt.Desktop;
 import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.awt.Toolkit;
+import java.awt.datatransfer.StringSelection;
 import java.awt.event.ActionEvent;
 import java.io.File;
 import java.io.FileInputStream;
@@ -26,6 +30,7 @@ import javax.swing.AbstractAction;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
@@ -42,10 +47,17 @@ public class ShareDialog extends JPanel {
 
 	private final File dir;
 	private final Http http;
-	private final JTextField path = new JTextField();
+	final JTextField path = new JTextField();
 	private final JTextArea info = new JTextArea(6, 40);
-	private final JLabel status = new JLabel(" ");
-	private final JButton submit = new JButton("Log in to GitHub and submit");
+	/** A field rather than a label, so that error messages and the pull request address can be copied. */
+	final JTextField status = new JTextField();
+	/** Replaced by tests, which cannot answer a modal message. */
+	Runnable announceSent = () -> JOptionPane.showMessageDialog(this, "Model sent");
+	final JPanel codePanel = new JPanel(new GridLayout(0, 1, 0, 4));
+	final JTextField code = readOnly();
+	final JTextField address = readOnly();
+	final JButton copy = new JButton("Copy code");
+	final JButton submit = new JButton("Log in to GitHub and submit");
 	private final JButton cancel = new JButton("Cancel");
 	private final AtomicBoolean cancelled = new AtomicBoolean();
 	private TemplateSpec.Meta meta;
@@ -72,12 +84,26 @@ public class ShareDialog extends JPanel {
 		JPanel buttons = new JPanel();
 		buttons.add(submit);
 		buttons.add(cancel);
-		south.add(status, BorderLayout.NORTH);
+		code.setFont(new Font(Font.MONOSPACED, Font.BOLD, address.getFont().getSize() * 3));
+		code.setHorizontalAlignment(JTextField.CENTER);
+		address.setHorizontalAlignment(JTextField.CENTER);
+		JPanel codeRow = new JPanel(new BorderLayout(6, 0));
+		codeRow.add(code, BorderLayout.CENTER);
+		codeRow.add(copy, BorderLayout.EAST);
+		codePanel.add(new JLabel("Paste this code (already copied) into the page that opens in your browser:", JLabel.CENTER));
+		codePanel.add(codeRow);
+		codePanel.add(address);
+		codePanel.setVisible(false);
+		copy.addActionListener(e -> copyCode());
+		status.setEditable(false);
+		status.setBorder(null);
+		south.add(codePanel, BorderLayout.NORTH);
+		south.add(status, BorderLayout.CENTER);
 		south.add(buttons, BorderLayout.SOUTH);
 		add(top, BorderLayout.NORTH);
 		add(new JScrollPane(info), BorderLayout.CENTER);
 		add(south, BorderLayout.SOUTH);
-		setPreferredSize(new Dimension(620, 340));
+		setPreferredSize(new Dimension(620, 380));
 		submit.setEnabled(false);
 		// closing the window (any way) abandons a running login/submission
 		addHierarchyListener(new java.awt.event.HierarchyListener() {
@@ -94,7 +120,7 @@ public class ShareDialog extends JPanel {
 			public void actionPerformed(ActionEvent e) {
 				JFileChooser fc = new JFileChooser(ShareDialog.this.dir);
 				if (fc.showOpenDialog(ShareDialog.this) == JFileChooser.APPROVE_OPTION) {
-					choose(fc.getSelectedFile());
+					select(fc.getSelectedFile());
 				}
 			}
 		});
@@ -110,12 +136,32 @@ public class ShareDialog extends JPanel {
 
 			public void actionPerformed(ActionEvent e) {
 				cancelled.set(true);
-				java.awt.Window w = javax.swing.SwingUtilities.getWindowAncestor(ShareDialog.this);
-				if (w != null) {
-					w.setVisible(false);
-				}
+				close();
 			}
 		});
+	}
+
+	private static JTextField readOnly() {
+		JTextField f = new JTextField();
+		f.setEditable(false);
+		return f;
+	}
+
+	/** Shows the one-time login code, large and already on the clipboard. */
+	void showCode(String userCode, String uri) {
+		code.setText(userCode);
+		address.setText(uri);
+		codePanel.setVisible(true);
+		copyCode();
+		revalidate();
+	}
+
+	private void copyCode() {
+		try {
+			Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(code.getText()), null);
+		} catch (IllegalStateException e) {
+			status.setText("The clipboard is busy; press Copy code again");
+		}
 	}
 
 	/** Parses the file and checks what sharing needs; returns its metadata. */
@@ -135,7 +181,28 @@ public class ShareDialog extends JPanel {
 		return m;
 	}
 
-	private void choose(File f) {
+	private void close() {
+		java.awt.Window w = javax.swing.SwingUtilities.getWindowAncestor(this);
+		if (w != null) {
+			w.setVisible(false);
+		}
+	}
+
+	/** @param error what went wrong, or null when the template was sent */
+	void finished(String error) {
+		codePanel.setVisible(false);
+		submit.setEnabled(chosen != null);
+		if (error == null) {
+			status.setText(" ");
+			announceSent.run();
+			close();
+		} else {
+			status.setText(error);
+		}
+	}
+
+	/** Chooses the template to share, as Browse does. */
+	public void select(File f) {
 		try {
 			meta = validate(f);
 			chosen = f;
@@ -167,7 +234,8 @@ public class ShareDialog extends JPanel {
 						}
 					});
 					GitHubDeviceFlow.Code c = flow.start();
-					publish("Enter code " + c.userCode + " at " + c.verificationUri + " (opening your browser)...");
+					javax.swing.SwingUtilities.invokeLater(() -> showCode(c.userCode, c.verificationUri));
+					publish("Waiting for you to approve in the browser...");
 					browse(c.verificationUri);
 					token = flow.awaitToken(c, new java.util.function.BooleanSupplier() {
 						public boolean getAsBoolean() {
@@ -181,13 +249,13 @@ public class ShareDialog extends JPanel {
 									Thread.sleep(ms);
 								}
 							});
-					String url = api.submit(file, Slug.fromFileName(file.getName()), m, new SimpleDateFormat("yyyyMMddHHmm").format(new Date()),
+					api.submit(file, Slug.fromFileName(file.getName()), m, new SimpleDateFormat("yyyyMMddHHmm").format(new Date()),
 							new java.util.function.BooleanSupplier() {
 								public boolean getAsBoolean() {
 									return cancelled.get();
 								}
 							});
-					return "Pull request opened: " + url;
+					return null;
 				} catch (ShareException e) {
 					return e.getMessage();
 				} finally {
@@ -196,16 +264,19 @@ public class ShareDialog extends JPanel {
 			}
 
 			protected void process(List<String> chunks) {
-				status.setText(chunks.get(chunks.size() - 1));
+				String latest = chunks.get(chunks.size() - 1);
+				if ("Submitting...".equals(latest)) {
+					codePanel.setVisible(false);
+				}
+				status.setText(latest);
 			}
 
 			protected void done() {
 				try {
-					status.setText(get());
+					finished(get());
 				} catch (Exception e) {
-					status.setText("Sharing failed");
+					finished("Sharing failed");
 				}
-				submit.setEnabled(chosen != null);
 			}
 		}.execute();
 	}

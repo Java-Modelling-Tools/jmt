@@ -140,12 +140,22 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 
 		share.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent arg0) {
-				customizableDialogFactory.getDialog(640, 380, new ShareDialog(new File(TEMPLATE_FOLDER), new Http(false)), "Share a template");
+				ShareDialog d = new ShareDialog(new File(TEMPLATE_FOLDER), new Http(false));
+				int row = templateTable.getSelectedRow();
+				if (row >= 0) {
+					d.select(templates[row].getFile());
+				}
+				customizableDialogFactory.getDialog(640, 420, d, "Share a template");
 			}
 		});
 
 		saveModel.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent arg0) {
+				if (!SaveTemplateDialog.saveModelFirst(mediator, () -> JOptionPane.showConfirmDialog(parent,
+						"The model has unsaved changes. Save it before making a template?", "Save current model",
+						JOptionPane.YES_NO_CANCEL_OPTION), mediator::saveModel)) {
+					return;
+				}
 				customizableDialogFactory.getDialog(700, 460, new SaveTemplateDialog(mediator, new File(TEMPLATE_FOLDER)),
 						"Save current model as a template");
 				updateTemplates();

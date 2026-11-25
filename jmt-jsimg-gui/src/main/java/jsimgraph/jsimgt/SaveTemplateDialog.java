@@ -28,6 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.IntSupplier;
 
 import javax.swing.DefaultCellEditor;
 import javax.swing.JButton;
@@ -89,6 +90,23 @@ public class SaveTemplateDialog extends JPanel {
 		this.folder = folder;
 		fillTables();
 		initComponents();
+	}
+
+	/**
+	 * Before the dialog opens: offers to save a model with unsaved changes.
+	 * @param ask returns a {@link JOptionPane} YES, NO or CANCEL option
+	 * @return false when the user cancelled, or chose to save and the model is still unsaved
+	 */
+	public static boolean saveModelFirst(Mediator mediator, IntSupplier ask, Runnable save) {
+		if (!mediator.getModel().toBeSaved()) {
+			return true;
+		}
+		int answer = ask.getAsInt();
+		if (answer == JOptionPane.YES_OPTION) {
+			save.run();
+			return !mediator.getModel().toBeSaved();
+		}
+		return answer == JOptionPane.NO_OPTION;
 	}
 
 	private static DefaultTableModel table(String[] columns, final int... editable) {
@@ -295,6 +313,7 @@ public class SaveTemplateDialog extends JPanel {
 		require(name, "name");
 		require(author, "author");
 		require(version, "version");
+		mediator.updateStationPositions(); // JMT only copies them from the canvas when the model is saved
 
 		Map<String, List<String>> members = new LinkedHashMap<String, List<String>>();
 		for (int i = 0; i < stations.getRowCount(); i++) {
