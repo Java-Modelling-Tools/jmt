@@ -40,6 +40,52 @@ official templates are in `jmt-jsimg-gui/src/main/resources/jsimgraph/jsimgt/exa
 * Expressions: `${name}`, `${index}` (the repeat's `index` variable, 0-based, default `i`), integers, `+ - *`, and `=` / `!=` in tests.
 * Layout is automatic; the file holds no coordinates.
 
+## Version 2: templates saved from the canvas
+
+Build and configure a model in JSIMgraph, open the template window and press **Save current model...**. In the dialog:
+
+* **Details:** name, author, version, description and file name (lower-case letters, digits, `-`).
+* **Repeated stations:** give the stations that are repeated together the same group letter. Each group becomes one
+  question ("how many copies?") with a default, minimum and maximum.
+* **Parameters:** tick the numbers to ask for. Offered: servers of a station, population of a closed class, mean of an
+  exponential service or interarrival time. Parameters are whole numbers, so a time is only offered when its current
+  mean is a whole number.
+
+Nothing is written unless the result can be instantiated again.
+
+A version-2 file is `<jsimgt version="2">` with `meta`, `parameters` (`int` only), `model` (a JMT archive: `sim` and
+`jmodel`), `groups` and `bindings`:
+
+```xml
+<groups><group id="A" count="${n_A}"><station name="Queue 1"/></group></groups>
+<bindings><bind param="p1" target="servers" station="Queue 1"/></bindings>
+```
+
+`target` is `servers` (needs `station`), `population` (needs a closed `class`) or `mean` (needs `class`; with `station`
+the service time, without it the interarrival time of an open class).
+
+### Creating a model
+
+The template creates a **new model**; if the current one is not empty you are asked first. All station settings are
+kept, positions are recomputed. A group with `count` N turns station `name` into `name 1` ... `name N`:
+
+* connections inside a group are repeated in each copy; connections to or from outside (or another group) reach every copy;
+* a routing probability towards a repeated station is divided equally among the copies; weights and fork settings are
+  given to each copy;
+* performance indices are repeated, blocking regions contain every copy;
+* a class's reference station, and the jobs placed there initially, stay on the first copy;
+* a Logger with its own file writes one file per copy (`name 1.csv`, ...); `global.csv` stays shared.
+
+Refused: repeating Petri net stations or their neighbours; a combination fork whose number of branches would change;
+nested groups.
+
+### Logs and files
+
+A template carries no log folder, log data, delimiters or replace/append choice. If it has a Logger station you are
+asked for the log folder when the model is created (one per model). A Logger may only write `global.csv` or
+`<station name>.csv`. Refused in a template: trace or replayer files, any other file or folder, performance indices with
+logging switched on, parametric analysis, and classes outside JMT's engine. Simulation results are left out on saving.
+
 ## Limits
 At most 2000 generated stations and 20000 connections, files ≤ 1 MiB, repeat nesting ≤ 4. DOCTYPE/external entities are rejected.
 
