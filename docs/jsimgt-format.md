@@ -43,6 +43,15 @@ official templates are in `jmt-jsimg-gui/src/main/resources/jsimgraph/jsimgt/exa
 ## Limits
 At most 2000 generated stations and 20000 connections, files ≤ 1 MiB, repeat nesting ≤ 4. DOCTYPE/external entities are rejected.
 
+## Sharing
+*Templates → Community...* lists the templates published in `github.com/danieledipompeo/jmt-templates` (index over HTTPS).
+Installing downloads the file, checks its SHA-256 and parses it with the same parser used for local templates before saving
+it in the templates folder. *Share...* logs you in with GitHub's device flow (your browser; JMT never sees your password),
+forks the repository and opens a pull request that adds or updates `templates/<name>.jsimgt`. GitHub grants JMT the
+`public_repo` permission for this; the login token is kept in memory only and forgotten when JMT exits. A file name must be
+lower-case letters, digits and `-`; to update a published template raise `version` in `<meta>`. Maintainers review every pull
+request and CI validates it before it is published.
+
 ## Tests
 `jmt-jsimg-gui/src/test/java/jsimgraph/jsimgt/` — parser, expressions, expander, layout, the four official templates, and a
 canvas-level `ModelBuilderTest` (needs a display, e.g. `xvfb-run -a mvn …`).
