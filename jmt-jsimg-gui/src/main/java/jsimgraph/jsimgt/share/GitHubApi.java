@@ -70,6 +70,11 @@ public final class GitHubApi {
 
 	/** @return the URL of the opened pull request */
 	public String submit(File template, String slug, TemplateSpec.Meta meta, String branchSuffix) throws ShareException {
+		return submit(template, slug, meta, branchSuffix, () -> false);
+	}
+
+	/** Like {@link #submit(File, String, TemplateSpec.Meta, String)}; stops with CANCELLED between steps once {@code cancelled} is true. */
+	public String submit(File template, String slug, TemplateSpec.Meta meta, String branchSuffix, java.util.function.BooleanSupplier cancelled) throws ShareException {
 		if (!Slug.valid(slug)) {
 			throw new ShareException(ShareException.Kind.INVALID, "Invalid template name \"" + slug + "\"");
 		}
@@ -94,10 +99,13 @@ public final class GitHubApi {
 		if (login == null) {
 			throw new ShareException(ShareException.Kind.HTTP, "GitHub returned no user name");
 		}
-		check(http.post(up + "/forks", headers(), "{}"), "Forking " + owner + "/" + repo, 200, 202);
-		String fork = api + "/repos/" + login + "/" + repo;
+		stopIf(cancelled);
+		String forkName = Json.str(Json.parse(check(http.post(up + "/forks", headers(), "{}"), "Forking " + owner + "/" + repo, 200, 202).body), "full_name");
+		// GitHub names the fork differently when the user already has an unrelated repo of that name
+		String fork = api + "/repos/" + (forkName != null && forkName.indexOf('/') > 0 ? forkName : login + "/" + repo);
 		boolean ready = false;
 		for (int i = 0; i < 10 && !ready; i++) {
+			stopIf(cancelled);
 			ready = http.get(fork, headers()).status == 200;
 			if (!ready) {
 				sleep(3000);
@@ -106,6 +114,7 @@ public final class GitHubApi {
 		if (!ready) {
 			throw new ShareException(ShareException.Kind.HTTP, "Your fork is not ready yet; try again in a minute");
 		}
+		stopIf(cancelled);
 		String base = Json.str(Json.obj(Json.parse(check(http.get(up + "/git/ref/heads/main", headers()), "Reading main", 200).body)).get("object"), "sha");
 		if (base == null) {
 			throw new ShareException(ShareException.Kind.HTTP, "GitHub returned no commit for main");
@@ -113,7 +122,8 @@ public final class GitHubApi {
 		String branch = "add-" + slug + "-" + branchSuffix;
 		Http.Response ref = http.post(fork + "/git/refs", headers(),
 				"{\"ref\":" + Json.quote("refs/heads/" + branch) + ",\"sha\":" + Json.quote(base) + "}");
-		if (ref.status == 422) {
+		stopIf(cancelled);
+		if (ref.status == 422 && ref.body.contains("already exists")) {
 			throw new ShareException(ShareException.Kind.EXISTS, "A branch named " + branch + " already exists in your fork");
 		}
 		check(ref, "Creating a branch", 201);
@@ -144,6 +154,7 @@ public final class GitHubApi {
 		String put = "{\"message\":" + Json.quote((update ? "Update " : "Add ") + slug + " " + meta.version) + ",\"content\":"
 				+ Json.quote(Base64.getEncoder().encodeToString(data)) + ",\"branch\":" + Json.quote(branch)
 				+ (blobSha != null && update ? ",\"sha\":" + Json.quote(blobSha) : "") + "}";
+		stopIf(cancelled);
 		check(http.put(fork + "/contents/" + path, headers(), put), "Uploading the template", 200, 201);
 
 		String title = update ? "Update template: " + meta.name + " to " + meta.version : "Add template: " + meta.name;
@@ -151,11 +162,18 @@ public final class GitHubApi {
 				+ "\nDescription: " + meta.description + "\n";
 		String pr = "{\"title\":" + Json.quote(title) + ",\"head\":" + Json.quote(login + ":" + branch) + ",\"base\":\"main\",\"body\":"
 				+ Json.quote(body) + "}";
+		stopIf(cancelled);
 		String url = Json.str(Json.parse(check(http.post(up + "/pulls", headers(), pr), "Opening the pull request", 201).body), "html_url");
 		if (url == null) {
 			throw new ShareException(ShareException.Kind.HTTP, "GitHub returned no pull request link");
 		}
 		return url;
+	}
+
+	private static void stopIf(java.util.function.BooleanSupplier cancelled) throws ShareException {
+		if (cancelled.getAsBoolean()) {
+			throw new ShareException(ShareException.Kind.CANCELLED, "Sharing cancelled");
+		}
 	}
 
 	private void sleep(long ms) throws ShareException {

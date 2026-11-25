@@ -225,4 +225,41 @@ public class GitHubApiTest {
 		}
 		assertTrue(log.isEmpty());
 	}
+
+	@Test
+	public void cancelBetweenStepsStopsBeforeUpload() throws Exception {
+		final int[] polls = { 0 };
+		try {
+			api().submit(file, "par", meta, "s", () -> ++polls[0] > 3);
+			fail();
+		} catch (ShareException e) {
+			assertEquals(ShareException.Kind.CANCELLED, e.kind);
+		}
+		assertFalse(log.contains("PUT /repos/bob/jmt-templates/contents/templates/par.jsimgt"));
+		assertFalse(log.contains("POST /repos/danieledipompeo/jmt-templates/pulls"));
+	}
+
+	@Test
+	public void renamedForkIsUsed() throws Exception {
+		routes.get("POST /repos/danieledipompeo/jmt-templates/forks").clear();
+		route("POST /repos/danieledipompeo/jmt-templates/forks", 202, "{\"full_name\":\"bob/jmt-templates-1\"}");
+		route("GET /repos/bob/jmt-templates-1", 200, "{}");
+		route("POST /repos/bob/jmt-templates-1/git/refs", 201, "{}");
+		route("PUT /repos/bob/jmt-templates-1/contents/templates/par.jsimgt", 201, "{}");
+		api().submit(file, "par", meta, "s");
+		assertTrue(log.contains("PUT /repos/bob/jmt-templates-1/contents/templates/par.jsimgt"));
+		assertFalse(log.contains("PUT /repos/bob/jmt-templates/contents/templates/par.jsimgt"));
+	}
+
+	@Test
+	public void unrelated422IsNotReportedAsExisting() throws Exception {
+		routes.get("POST /repos/bob/jmt-templates/git/refs").clear();
+		route("POST /repos/bob/jmt-templates/git/refs", 422, "{\"message\":\"Object does not exist\"}");
+		try {
+			api().submit(file, "par", meta, "s");
+			fail();
+		} catch (ShareException e) {
+			assertEquals(ShareException.Kind.HTTP, e.kind);
+		}
+	}
 }

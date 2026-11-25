@@ -79,6 +79,14 @@ public class ShareDialog extends JPanel {
 		add(south, BorderLayout.SOUTH);
 		setPreferredSize(new Dimension(620, 340));
 		submit.setEnabled(false);
+		// closing the window (any way) abandons a running login/submission
+		addHierarchyListener(new java.awt.event.HierarchyListener() {
+			public void hierarchyChanged(java.awt.event.HierarchyEvent e) {
+				if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0 && !isShowing()) {
+					cancelled.set(true);
+				}
+			}
+		});
 
 		browse.addActionListener(new AbstractAction() {
 			private static final long serialVersionUID = 1L;
@@ -173,7 +181,12 @@ public class ShareDialog extends JPanel {
 									Thread.sleep(ms);
 								}
 							});
-					String url = api.submit(file, Slug.fromFileName(file.getName()), m, new SimpleDateFormat("yyyyMMddHHmm").format(new Date()));
+					String url = api.submit(file, Slug.fromFileName(file.getName()), m, new SimpleDateFormat("yyyyMMddHHmm").format(new Date()),
+							new java.util.function.BooleanSupplier() {
+								public boolean getAsBoolean() {
+									return cancelled.get();
+								}
+							});
 					return "Pull request opened: " + url;
 				} catch (ShareException e) {
 					return e.getMessage();
