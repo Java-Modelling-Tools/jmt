@@ -37,7 +37,10 @@ import org.xml.sax.ErrorHandler;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
 
+import jsimgraph.jsimgt.TemplateSpec.BindDef;
 import jsimgraph.jsimgt.TemplateSpec.ConnectDef;
+import jsimgraph.jsimgt.TemplateSpec.GroupDef;
+import jsimgraph.jsimgt.TemplateSpec.Target;
 import jsimgraph.jsimgt.TemplateSpec.EditDef;
 import jsimgraph.jsimgt.TemplateSpec.Item;
 import jsimgraph.jsimgt.TemplateSpec.Meta;
@@ -50,15 +53,19 @@ import jsimgraph.jsimgt.TemplateSpec.WhenDef;
 /** Reads and validates a .jsimgt file. Data only: nothing in the file is ever executed. */
 public final class JsimgtParser {
 
-	private static Schema schema;
+	private static final java.util.regex.Pattern COUNT = java.util.regex.Pattern.compile("\\$\\{([A-Za-z][A-Za-z0-9_]*)\\}");
+
+	private static final Map<String, Schema> SCHEMAS = new HashMap<String, Schema>();
 
 	private JsimgtParser() {
 	}
 
-	private static synchronized Schema schema() throws JsimgtException {
+	private static synchronized Schema schema(String file) throws JsimgtException {
+		Schema schema = SCHEMAS.get(file);
 		if (schema == null) {
-			try (InputStream xsd = JsimgtParser.class.getResourceAsStream("/jsimgraph/jsimgt/jsimgt.xsd")) {
+			try (InputStream xsd = JsimgtParser.class.getResourceAsStream("/jsimgraph/jsimgt/" + file)) {
 				schema = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI).newSchema(new StreamSource(xsd));
+				SCHEMAS.put(file, schema);
 			} catch (SAXException | IOException e) {
 				throw new JsimgtException("Internal error: cannot load the .jsimgt schema", e);
 			}
@@ -68,8 +75,9 @@ public final class JsimgtParser {
 
 	public static TemplateSpec parse(InputStream in) throws JsimgtException {
 		byte[] data = readLimited(in);
-		Document doc = parseXml(data);
-		Element root = doc.getDocumentElement();
+		// a first pass only to learn the version, which decides the schema
+		boolean v2 = "2".equals(parseXml(data, null).getDocumentElement().getAttribute("version"));
+		Element root = parseXml(data, schema(v2 ? "jsimgt2.xsd" : "jsimgt.xsd")).getDocumentElement();
 
 		Element m = child(root, "meta");
 		for (String a : new String[] { "name", "author", "version", "date", "description", "tooltip" }) {
@@ -89,6 +97,10 @@ public final class JsimgtParser {
 			if (image.length > Limits.MAX_IMAGE_BYTES) {
 				throw new JsimgtException("The embedded image is too large (limit " + Limits.MAX_IMAGE_BYTES + " bytes)");
 			}
+		}
+
+		if (v2) {
+			return parseEmbedded(root, meta, image);
 		}
 
 		Context ctx = new Context();
@@ -153,7 +165,120 @@ public final class JsimgtParser {
 		}
 	}
 
-	private static Document parseXml(byte[] data) throws JsimgtException {
+	private static TemplateSpec parseEmbedded(Element root, Meta meta, byte[] image) throws JsimgtException {
+		Map<String, ParamDef> params = new LinkedHashMap<String, ParamDef>();
+		Element pe = child(root, "parameters");
+		if (pe != null) {
+			for (Element e : children(pe)) {
+				ParamDef p = parseParam(e);
+				if (params.put(p.name, p) != null) {
+					throw new JsimgtException("Duplicate parameter '" + p.name + "'");
+				}
+			}
+		}
+
+		Element archive = children(child(root, "model")).get(0);
+		ModelGuard.check(archive);
+		Element sim = child(archive, "sim");
+
+		Map<String, Boolean> petri = new HashMap<String, Boolean>(); // station name -> is a Place or Transition
+		Map<String, String> classTypes = new HashMap<String, String>();
+		List<Element> links = new ArrayList<Element>();
+		for (Element e : children(sim)) {
+			if ("node".equals(e.getTagName())) {
+				boolean isPetri = false;
+				for (Element s : children(e)) {
+					String c = s.getAttribute("className");
+					isPetri |= "Storage".equals(c) || "Enabling".equals(c);
+				}
+				petri.put(e.getAttribute("name"), isPetri);
+			} else if ("userClass".equals(e.getTagName())) {
+				classTypes.put(e.getAttribute("name"), e.getAttribute("type"));
+			} else if ("connection".equals(e.getTagName())) {
+				links.add(e);
+			}
+		}
+		if (petri.size() > Limits.MAX_STATIONS || links.size() > Limits.MAX_EDGES) {
+			throw new JsimgtException("The model is too large (limits: " + Limits.MAX_STATIONS + " stations, " + Limits.MAX_EDGES + " connections)");
+		}
+
+		List<GroupDef> groups = new ArrayList<GroupDef>();
+		Set<String> groupIds = new HashSet<String>();
+		Set<String> grouped = new HashSet<String>();
+		Element ge = child(root, "groups");
+		for (Element g : ge == null ? new ArrayList<Element>() : children(ge)) {
+			String id = g.getAttribute("id");
+			String count = g.getAttribute("count");
+			if (!groupIds.add(id)) {
+				throw new JsimgtException("Duplicate group '" + id + "'");
+			}
+			java.util.regex.Matcher m = COUNT.matcher(count);
+			if (!m.matches()) {
+				throw new JsimgtException("The count of group '" + id + "' must be one parameter, written ${name}");
+			}
+			ParamDef p = params.get(m.group(1));
+			if (p == null) {
+				throw new JsimgtException("Group '" + id + "' counts unknown parameter '" + m.group(1) + "'");
+			}
+			if (p.min == null || p.min < 1) {
+				throw new JsimgtException("Parameter '" + p.name + "' counts a group, so its minimum must be at least 1");
+			}
+			List<String> stations = new ArrayList<String>();
+			for (Element s : children(g)) {
+				String name = s.getAttribute("name");
+				if (!petri.containsKey(name)) {
+					throw new JsimgtException("Group '" + id + "' names unknown station '" + name + "'");
+				}
+				if (!grouped.add(name)) {
+					throw new JsimgtException("Station '" + name + "' is in more than one group");
+				}
+				stations.add(name);
+			}
+			groups.add(new GroupDef(id, count, stations));
+		}
+		for (String name : grouped) {
+			boolean touchesPetri = petri.get(name);
+			for (Element l : links) {
+				String source = l.getAttribute("source"), target = l.getAttribute("target");
+				String other = name.equals(source) ? target : name.equals(target) ? source : null;
+				touchesPetri |= other != null && Boolean.TRUE.equals(petri.get(other));
+			}
+			if (touchesPetri) {
+				throw new JsimgtException("Station '" + name + "' cannot be repeated: Petri net stations and their neighbours cannot");
+			}
+		}
+
+		List<BindDef> binds = new ArrayList<BindDef>();
+		Element be = child(root, "bindings");
+		for (Element b : be == null ? new ArrayList<Element>() : children(be)) {
+			String param = b.getAttribute("param");
+			Target target = Target.valueOf(b.getAttribute("target").toUpperCase(java.util.Locale.ROOT));
+			String station = b.hasAttribute("station") ? b.getAttribute("station") : null;
+			String clazz = b.hasAttribute("class") ? b.getAttribute("class") : null;
+			if (!params.containsKey(param)) {
+				throw new JsimgtException("A binding uses unknown parameter '" + param + "'");
+			}
+			if (target == Target.SERVERS && station == null) {
+				throw new JsimgtException("Binding '" + param + "' needs a station");
+			}
+			if (target != Target.SERVERS && clazz == null) {
+				throw new JsimgtException("Binding '" + param + "' needs a class");
+			}
+			if (station != null && !petri.containsKey(station)) {
+				throw new JsimgtException("Binding '" + param + "' names unknown station '" + station + "'");
+			}
+			if (clazz != null && !classTypes.containsKey(clazz)) {
+				throw new JsimgtException("Binding '" + param + "' names unknown class '" + clazz + "'");
+			}
+			if (target == Target.POPULATION && !"closed".equals(classTypes.get(clazz))) {
+				throw new JsimgtException("Binding '" + param + "': only a closed class has a population");
+			}
+			binds.add(new BindDef(param, target, station, clazz));
+		}
+		return new TemplateSpec(meta, image, new ArrayList<ParamDef>(params.values()), new TemplateSpec.Embedded(archive, groups, binds));
+	}
+
+	private static Document parseXml(byte[] data, Schema schema) throws JsimgtException {
 		try {
 			DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
 			f.setNamespaceAware(true);
@@ -161,7 +286,9 @@ public final class JsimgtParser {
 			f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
 			f.setXIncludeAware(false);
 			f.setExpandEntityReferences(false);
-			f.setSchema(schema());
+			if (schema != null) {
+				f.setSchema(schema);
+			}
 			javax.xml.parsers.DocumentBuilder b = f.newDocumentBuilder();
 			b.setErrorHandler(new ErrorHandler() {
 				public void warning(SAXParseException e) {

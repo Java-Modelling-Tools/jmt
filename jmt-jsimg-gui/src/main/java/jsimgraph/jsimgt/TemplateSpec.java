@@ -107,6 +107,49 @@ public final class TemplateSpec {
 		}
 	}
 
+	/** What a bound parameter is written into. */
+	public enum Target { SERVERS, POPULATION, MEAN }
+
+	/** Stations of the embedded model that are repeated together. */
+	public static final class GroupDef {
+		public final String id, countExpr;
+		public final List<String> stations;
+
+		public GroupDef(String id, String countExpr, List<String> stations) {
+			this.id = id;
+			this.countExpr = countExpr;
+			this.stations = stations;
+		}
+	}
+
+	public static final class BindDef {
+		public final String param;
+		public final Target target;
+		/** Station and class names in the embedded model; null where the target does not use them. */
+		public final String station, clazz;
+
+		public BindDef(String param, Target target, String station, String clazz) {
+			this.param = param;
+			this.target = target;
+			this.station = station;
+			this.clazz = clazz;
+		}
+	}
+
+	/** The version-2 payload: a JMT archive plus how to change it. */
+	public static final class Embedded {
+		public final org.w3c.dom.Element model;
+		public final List<GroupDef> groups;
+		public final List<BindDef> binds;
+
+		public Embedded(org.w3c.dom.Element model, List<GroupDef> groups, List<BindDef> binds) {
+			this.model = model;
+			this.groups = groups;
+			this.binds = binds;
+		}
+	}
+
+	private Embedded embedded;
 	private final Meta meta;
 	private final byte[] image;
 	private final List<ParamDef> params;
@@ -121,6 +164,18 @@ public final class TemplateSpec {
 		this.body = body;
 		this.connections = connections;
 		this.editors = editors;
+	}
+
+	/** A version-2 template: no stations of its own, everything is in the embedded model. */
+	public TemplateSpec(Meta meta, byte[] image, List<ParamDef> params, Embedded embedded) {
+		this(meta, image, params, java.util.Collections.<Item>emptyList(), java.util.Collections.<ConnectDef>emptyList(),
+				java.util.Collections.<EditDef>emptyList());
+		this.embedded = embedded;
+	}
+
+	/** The embedded model of a version-2 file, or null for version 1. */
+	public Embedded embedded() {
+		return embedded;
 	}
 
 	public Meta meta() {
