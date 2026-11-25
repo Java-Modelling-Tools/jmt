@@ -25,6 +25,7 @@ import common.CommonConstants;
 import common.distributions.Deterministic;
 import common.distributions.Distribution;
 import common.distributions.Exponential;
+import common.forkStrategies.ForkStrategy;
 import common.routingStrategies.LoadDependentRouting;
 import common.routingStrategies.ProbabilityRouting;
 import jsimgraph.definitions.JMTPoint;
@@ -155,6 +156,33 @@ public class ModelTemplateTest {
 		JSimGraphModel m = make(template(original, N, group("g", "n", "S"), ""), "n", "2");
 		LoadDependentRouting got = (LoadDependentRouting) m.getRoutingStrategy(st(m, "Src"), cls(m));
 		assertEquals(0.5, got.getAllEmpiricalEntries().get(1).get(st(m, "S 2")), 1e-9);
+	}
+
+	@Test
+	public void aForkModelIsSavedAndItsBranchesRepeated() throws Exception {
+		JSimGraphModel m = TestModels.queue();
+		m.setConnected(st(m, "Src"), st(m, "S"), false);
+		m.setConnected(st(m, "S"), st(m, "Out"), false);
+		add(m, "F", CommonConstants.STATION_TYPE_FORK);
+		add(m, "J", CommonConstants.STATION_TYPE_JOIN);
+		connect(m, "Src", "F");
+		connect(m, "F", "S");
+		connect(m, "S", "J");
+		connect(m, "J", "Out");
+		JSimGraphModel back = make(template(m, N, group("g", "n", "S"), ""), "n", "3");
+		assertEquals(3, back.getForwardConnections(st(back, "F")).size());
+		assertEquals(3, ((Map<?, ?>) ((ForkStrategy) back.getForkStrategy(st(back, "F"), cls(back))).getOutDetails()).size());
+	}
+
+	@Test
+	public void aBrokenNumberInTheFileIsReportedNotThrown() {
+		JSimGraphModel m = TestModels.queue();
+		ProbabilityRouting p = new ProbabilityRouting();
+		m.setRoutingStrategy(st(m, "Src"), cls(m), p);
+		p.getValues().put(st(m, "S"), 1.0);
+		String t = template(m, N, group("g", "n", "S"), "").replaceAll("(name=\"probability\"[^>]*>\\s*<value>)1.0<", "$1x<");
+		assertTrue(t, t.contains("<value>x<"));
+		refused(t, "cannot be read");
 	}
 
 	@Test

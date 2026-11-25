@@ -26,8 +26,11 @@ public final class ModelGuard {
 
 	private static final String[] SIM_LOG_ATTRIBUTES = { "logPath", "logDelimiter", "logDecimalSeparator", "logReplaceMode" };
 
-	private static final Pattern CLASS_PATH = Pattern.compile("java\\.lang\\.(Integer|Double|Boolean|String|Object|Long)"
+	private static final Pattern CLASS_PATH = Pattern.compile("java\\.lang\\.(Integer|Double|Float|Boolean|String|Object|Long)"
 			+ "|java\\.util\\.HashMap|(jmt\\.engine\\.)?(NetStrategies|NodeSections|random|QueueNet)(\\.[A-Za-z0-9_]+)+");
+
+	/** fileName, logfilePath, ... but not names that merely contain "path", like a fork's OutPathEntry. */
+	private static final Pattern FILE_PARAMETER = Pattern.compile("(?i).*(file|path)(name)?");
 
 	private static final Pattern SIMPLE_NAME = Pattern.compile("[A-Za-z]+");
 
@@ -130,7 +133,7 @@ public final class ModelGuard {
 			String name = e.getAttribute("name");
 			if ("logfileName".equals(name)) {
 				checkLogFileName(e);
-			} else if (name.toLowerCase(java.util.Locale.ROOT).contains("file") || name.toLowerCase(java.util.Locale.ROOT).contains("path")) {
+			} else if (FILE_PARAMETER.matcher(name).matches()) {
 				NodeList values = e.getElementsByTagName("value");
 				for (int i = 0; i < values.getLength(); i++) {
 					if (values.item(i).getTextContent().trim().length() > 0) {

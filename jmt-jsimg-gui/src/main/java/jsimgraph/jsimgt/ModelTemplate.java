@@ -74,8 +74,9 @@ public final class ModelTemplate {
 
 		Element archive = (Element) spec.embedded().model.cloneNode(true);
 		ModelGuard.check(archive);
-		Map<String, List<String>> copies = Replicator.apply(archive, spec.embedded().groups, counts);
+		Map<String, List<String>> copies;
 		try {
+			copies = Replicator.apply(archive, spec.embedded().groups, counts);
 			archive = indented(archive);
 			Element jmodel = null;
 			for (Node n = archive.getFirstChild(); n != null; n = n.getNextSibling()) {

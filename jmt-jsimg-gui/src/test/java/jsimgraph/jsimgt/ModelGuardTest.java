@@ -65,6 +65,49 @@ public class ModelGuardTest {
 	}
 
 	@Test
+	public void everyStationTypeIsAccepted() throws Exception {
+		for (String type : new String[] { "Delay", "Router", "Fork", "Join", "ClassSwitch", "Scaler", "Semaphore", "Place", "Transition" }) {
+			jsimgraph.definitions.JSimGraphModel m = TestModels.queue();
+			m.setConnected(TestModels.st(m, "S"), TestModels.st(m, "Out"), false);
+			TestModels.add(m, "X", type);
+			TestModels.connect(m, "S", "X");
+			TestModels.connect(m, "X", "Out");
+			try {
+				ModelGuard.check(clean(m));
+			} catch (JsimgtException e) {
+				throw new AssertionError(type + ": " + e.getMessage());
+			}
+		}
+	}
+
+	/** The models shipped with JMT are what people really build; only parametric analyses are meant to be refused. */
+	@Test
+	public void shippedExampleModelsAreAccepted() throws Exception {
+		java.io.File[] files = new java.io.File("../examples/jsim/qn_models").listFiles((d, n) -> n.endsWith(".jsimg"));
+		java.util.List<String> refused = new java.util.ArrayList<String>();
+		int checked = 0;
+		for (java.io.File f : files) {
+			Element archive = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(f).getDocumentElement();
+			if (archive.getElementsByTagName("parametric").getLength() > 0 || !"archive".equals(archive.getTagName())) {
+				continue;
+			}
+			jsimgraph.definitions.JSimGraphModel m = new jsimgraph.definitions.JSimGraphModel(null);
+			common.xml.XMLReader.parseXML(first(archive, "sim"), m);
+			for (Object k : m.getStationKeys()) {
+				m.setStationPosition(k, new jsimgraph.definitions.JMTPoint(1, 1, false));
+			}
+			checked++;
+			try {
+				ModelGuard.check(clean(m));
+			} catch (JsimgtException e) {
+				refused.add(f.getName() + ": " + e.getMessage());
+			}
+		}
+		org.junit.Assert.assertTrue("no examples found", checked > 5);
+		assertEquals(java.util.Collections.emptyList(), refused);
+	}
+
+	@Test
 	public void scrubRemovesLogPathAndResults() throws Exception {
 		Element root = TestModels.document(TestModels.queueWithLogger());
 		append(root, "results");
