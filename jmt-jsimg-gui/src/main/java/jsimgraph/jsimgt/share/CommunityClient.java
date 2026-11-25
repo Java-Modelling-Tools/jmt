@@ -88,6 +88,18 @@ public final class CommunityClient {
 		}
 	}
 
+	/** Reinstalls the given local templates that have a newer version in the index; returns how many were updated. */
+	public int updateInstalled(java.util.Collection<String> slugs, File dir) throws ShareException {
+		int n = 0;
+		for (TemplateIndex.Entry e : fetchIndex()) {
+			if (slugs.contains(e.slug) && status(e, dir) == Status.UPDATE) {
+				install(e, dir);
+				n++;
+			}
+		}
+		return n;
+	}
+
 	public static Status status(TemplateIndex.Entry e, File dir) {
 		File f = new File(dir, e.slug + ".jsimgt");
 		if (!f.isFile()) {

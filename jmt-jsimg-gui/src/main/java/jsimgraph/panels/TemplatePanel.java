@@ -60,6 +60,13 @@ import jsimgraph.jsimgt.JsimgtException;
 import jsimgraph.jsimgt.JsimgtParser;
 import jsimgraph.jsimgt.JsimgtWizardPanel;
 import jsimgraph.jsimgt.TemplateSpec;
+import jsimgraph.jsimgt.share.CommunityClient;
+import jsimgraph.jsimgt.share.CommunityDialog;
+import jsimgraph.jsimgt.share.Http;
+import jsimgraph.jsimgt.share.ShareConfig;
+import jsimgraph.jsimgt.share.ShareDialog;
+import jsimgraph.jsimgt.share.ShareException;
+import javax.swing.SwingWorker;
 import jsimgraph.template.TemplateConstants;
 import jsimgraph.template.TemplateData;
 
@@ -87,6 +94,10 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 		initComponents();
 	}
 
+	private static CommunityClient newClient() {
+		return new CommunityClient(new Http(false), ShareConfig.INDEX_URL, ShareConfig.TEMPLATES_URL);
+	}
+
 	public void updateTemplates() {
 		TemplateFileOperation.installBundledTemplates(TEMPLATE_FOLDER);
 		templates = TemplateFileOperation.readTemplates(TEMPLATE_FOLDER);
@@ -99,7 +110,8 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 
 		this.setLayout(new BorderLayout());
 
-		JButton add = new JButton("Add/See all");
+		JButton add = new JButton("Community...");
+		JButton share = new JButton("Share...");
 		remove = new JButton("Remove");
 		remove.setEnabled(false);
 		update = new JButton("Update");
@@ -107,6 +119,7 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 		JButton create = new JButton("Instantiate");
 		JButton close = new JButton("Close");
 
+		share.setPreferredSize(new Dimension((int)(160 * CommonConstants.widthScaling), (int)(25 * CommonConstants.heightScaling)));
 		add.setPreferredSize(new Dimension((int)(160 * CommonConstants.widthScaling), (int)(25 * CommonConstants.heightScaling)));
 		remove.setPreferredSize(new Dimension((int)(160 * CommonConstants.widthScaling), (int)(25 * CommonConstants.heightScaling)));
 		update.setPreferredSize(new Dimension((int)(160 * CommonConstants.widthScaling), (int)(25 * CommonConstants.heightScaling)));
@@ -116,7 +129,16 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 		// adding a new template from website
 		add.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent arg0) {
-				customizableDialogFactory.getDialog(1000, 600, new TemplateAddingPanel(parent), "Add/See Available Templates");
+				CommunityDialog d = new CommunityDialog(new File(TEMPLATE_FOLDER), newClient());
+				d.refresh();
+				customizableDialogFactory.getDialog(850, 480, d, "Community templates");
+				updateTemplates();
+			}
+		});
+
+		share.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent arg0) {
+				customizableDialogFactory.getDialog(640, 380, new ShareDialog(new File(TEMPLATE_FOLDER), new Http(false)), "Share a template");
 			}
 		});
 
@@ -134,14 +156,33 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 		update.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent arg0) {
-				List<TemplateData> updateList = new ArrayList<TemplateData>();
+				final List<String> slugs = new ArrayList<String>();
 				for (int i : templateTable.getSelectedRows()) {
-					updateList.add(templates[i]);
+					String n = templates[i].getFile().getName();
+					slugs.add(n.substring(0, n.length() - ".jsimgt".length()));
 				}
-				if (updateList.size() > 0) {
-					customizableDialogFactory.getDialog(520, 200, new TemplateUpdatePanel(TemplatePanel.this, updateList), "Updating...");
-					updateTemplates();
+				if (slugs.isEmpty()) {
+					return;
 				}
+				new SwingWorker<String, Void>() {
+					protected String doInBackground() {
+						try {
+							int n = newClient().updateInstalled(slugs, new File(TEMPLATE_FOLDER));
+							return n == 0 ? "The selected templates are up to date." : n + " template(s) updated.";
+						} catch (ShareException e) {
+							return e.getMessage();
+						}
+					}
+
+					protected void done() {
+						try {
+							JOptionPane.showMessageDialog(parent, get());
+						} catch (Exception e) {
+							JOptionPane.showMessageDialog(parent, "Update failed");
+						}
+						updateTemplates();
+					}
+				}.execute();
 			}
 		});
 
@@ -187,6 +228,7 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 
 		JPanel buttonPanel = new JPanel();
 		buttonPanel.add(add);
+		buttonPanel.add(share);
 		buttonPanel.add(remove);
 		buttonPanel.add(update);
 

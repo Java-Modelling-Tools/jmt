@@ -73,7 +73,6 @@ import jsimgraph.controller.actions.*;
 import jsimgraph.definitions.*;
 import jsimgraph.mainGui.ComponentBar;
 import jsimgraph.mainGui.JSIMGraphMain;
-import jsimgraph.panels.AutoDownloadPanel;
 import jsimgraph.panels.JModelProblemsWindow;
 import jsimgraph.panels.StationNamePanel;
 import jsimgraph.panels.TemplatePanel;
@@ -151,7 +150,6 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	private AbstractJmodelAction actionBezierEdgeSelectControlPoint;
 	private AbstractJmodelAction actionBezierEdgeUnlockTangents;
 
-	private AbstractJmodelAction downloadDefaultTemplates;
 
 	private AbstractJmodelAction serverCompatibilities;
 
@@ -199,18 +197,6 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		cellFactory = new CellFactory(this);
 		customizableDialogFactory = new CustomizableDialogFactory(mainWindow);
 
-		// shortcut: startup download prompt disabled (jar templates cannot be loaded any more), re-enable when the index serves .jsimgt (project 3)
-		if (false && Defaults.getAsBoolean("showDefaultTemplates")) {
-			int result = JOptionPane.showConfirmDialog(mainWindow, "Would you like to download some recommended templates for JSIMGraph?");
-			if (result == JOptionPane.YES_OPTION) {
-				downloadDefaultTemplates();
-			}
-			if (result == JOptionPane.NO_OPTION) {
-				Defaults.set("showDefaultTemplates", "false");
-				Defaults.save();
-			}
-		}
-
 		Defaults.set("debugEnabled", String.valueOf(false));
 		Defaults.save();
 
@@ -250,7 +236,6 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		showResults = new ShowResults(this);
 
 		useTemplate = new UseTemplate(this);
-		downloadDefaultTemplates = new DownloadDefaultTemplates(this);
 
 		about = new About(this);
 		addBlockingRegion = new AddBlockingRegion(this);
@@ -3379,10 +3364,6 @@ JMVALauncherService.Registry.launch(output);
 
 	public JSIMGraphMain getMainWindow() {
 		return this.mainWindow;
-	}
-
-	public void downloadDefaultTemplates() {
-		customizableDialogFactory.getDialog((int)(520 * CommonConstants.widthScaling), (int)(200 * CommonConstants.heightScaling), new AutoDownloadPanel(), "Downloading...");
 	}
 
 	// used to find the bottom bound of canvas
