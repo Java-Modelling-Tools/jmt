@@ -410,7 +410,9 @@ public class QNModel {
 			throw new InputFileParserException("I/O exception");
 		} finally {
 			try {
-				fr.close();
+				if (fr != null) {
+					fr.close();
+				}
 			} catch (IOException ex) {
 				throw new InputFileParserException("I/O exception");
 			}
