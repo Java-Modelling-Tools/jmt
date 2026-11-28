@@ -839,7 +839,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	 * @param pt point in absolute coordinates in the
 	 */
 	public void InsertCell(Point2D pt, JmtCell newCell) {
-		pt = graph.snap(pt);
+		pt = snapModel(pt);
 		Object[] arg = new Object[] { newCell };
 		graph.getModel().insert(arg, newCell.setAttributes(pt, graph), null, null, null);
 
@@ -891,6 +891,24 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 
 	public Point2D fromScreen(Point2D p) {
 		return graph.fromScreen(p);
+	}
+
+	/** Screen (component) point to model point; unlike fromScreen the argument is left untouched. */
+	public Point2D toModel(Point screen) {
+		return graph.fromScreen(new Point2D.Double(screen.getX(), screen.getY()));
+	}
+
+	/** Grid snap of a model point, independent of the scale. The argument is left untouched. */
+	public Point2D snapModel(Point2D model) {
+		// graph.snap works in screen coordinates, and toScreen/fromScreen modify their argument
+		return graph.fromScreen(graph.snap(graph.toScreen((Point2D) model.clone())));
+	}
+
+	/** Graphics for overlays drawn in model coordinates. */
+	public Graphics2D getModelGraphics() {
+		Graphics2D g = getGraphGraphics();
+		g.scale(graph.getScale(), graph.getScale());
+		return g;
 	}
 
 	/**
@@ -3421,7 +3439,7 @@ JMVALauncherService.Registry.launch(output);
 	 * Date: April 2020
 	 */
 	private Point2D offsetForGridSnap(Point2D originalPoint) {
-		Point2D snappedPoint = this.snap(new Point2D.Double(originalPoint.getX(), originalPoint.getY()));
+		Point2D snappedPoint = this.snapModel(originalPoint);
 		Point2D offset = new Point2D.Double(snappedPoint.getX() - originalPoint.getX(), snappedPoint.getY() - originalPoint.getY());
 		return offset;
 	}
