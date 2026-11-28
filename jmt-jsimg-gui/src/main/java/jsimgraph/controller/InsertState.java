@@ -20,6 +20,7 @@ package jsimgraph.controller;
 
 import java.awt.Cursor;
 import java.awt.event.MouseEvent;
+import java.awt.geom.Point2D;
 
 /**
  * Defines the behaviour of the mouse listener when the UI is in the insert mode
@@ -51,12 +52,13 @@ public class InsertState extends UIStateDefault {
 	 */
 	@Override
 	public void handlePress(MouseEvent e) {
+		Point2D point = mediator.toModel(e.getPoint());
 		// Does vertex overlap an existing cell?
-		if (mediator.overlapCells(e.getPoint(), mediator.getCellFactory().predictCellSize(insertClass))) {
+		if (mediator.overlapCells(point, mediator.getCellFactory().predictCellSize(insertClass))) {
 			// Yes, do nothing
 			return;
 		}
-		mediator.InsertCell(e.getPoint(), mediator.getCellFactory().createCell(insertClass));
+		mediator.InsertCell(point, mediator.getCellFactory().createCell(insertClass));
 		mediator.selectAt(e);
 	}
 
