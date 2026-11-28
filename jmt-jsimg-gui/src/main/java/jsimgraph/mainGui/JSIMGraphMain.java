@@ -80,6 +80,7 @@ public class JSIMGraphMain extends JMTFrame {
 		setJMenuBar(menu);
 
 		toolbar = mediator.createToolbar();
+		mediator.bindZoomKeys(getRootPane());
 		getContentPane().setLayout(new MultiBorderLayout());
 		getContentPane().add(toolbar, BorderLayout.NORTH);
 		// Uncomment to set vertical orientation for the component bar in JSIMGraph
