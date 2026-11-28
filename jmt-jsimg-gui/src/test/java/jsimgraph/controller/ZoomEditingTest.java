@@ -433,4 +433,81 @@ public class ZoomEditingTest {
 			org.junit.Assert.assertNotNull(icon, common.JMTImageLoader.getImageLoader().loadIcon(icon));
 		}
 	}
+
+	@Test
+	public void clickSelectsTheStationAtEveryScale() throws Exception {
+		onEdt(new Task() {
+			public void run() throws Exception {
+				for (double s : SCALES) {
+					JmtCell[] c = sourceAndServer(s);
+					listener().setSelectState();
+					m.getGraph().clearSelection();
+					click(centre(c[1]));
+					org.junit.Assert.assertSame("scale " + s, c[1], m.getGraph().getSelectionCell());
+				}
+			}
+		});
+	}
+
+	@Test
+	public void curvePointCanBeGrabbedWhenZoomedOut() throws Exception {
+		onEdt(new Task() {
+			public void run() throws Exception {
+				JmtCell[] c = sourceAndServer(1);
+				drawCurve(c, null);
+				m.getGraph().setScale(0.25);
+				JmtEdge edge = null;
+				for (Object root : m.getGraph().getRoots()) {
+					if (root instanceof JmtEdge) {
+						edge = (JmtEdge) root;
+					}
+				}
+				listener().setBezierEdgeModificationState(edge);
+				((BezierEdgeModificationState) listener().getCurrentState()).setState("SELECT");
+				Point near = new Point(258, 300); // 2 screen pixels from the point
+				listener().mouseMoved(at(MouseEvent.MOUSE_MOVED, near.x, near.y));
+				event(MouseEvent.MOUSE_PRESSED, near);
+				event(MouseEvent.MOUSE_DRAGGED, new Point(near.x, 400));
+				event(MouseEvent.MOUSE_RELEASED, new Point(near.x, 400));
+				assertTrue("point did not move", ((JSimGraphModel) m.getModel())
+						.getConnectionShape(key(c[0]), key(c[1])).getArc(0).getTarget().getY() > 300 - outPort(c[0]).getY() + 50);
+			}
+		});
+	}
+
+	@Test
+	public void shiftedPlusZoomsIn() throws Exception {
+		onEdt(new Task() {
+			public void run() {
+				int mask = java.awt.Toolkit.getDefaultToolkit().getMenuShortcutKeyMask();
+				javax.swing.KeyStroke plus = javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_EQUALS,
+						mask | InputEvent.SHIFT_DOWN_MASK);
+				org.junit.Assert.assertNotNull(window.getRootPane()
+						.getInputMap(javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW).get(plus));
+			}
+		});
+	}
+
+	@Test
+	public void draggingAStationMovesItByTheSameDistanceAtEveryScale() throws Exception {
+		onEdt(new Task() {
+			public void run() throws Exception {
+				for (double s : new double[] {1.0, 0.5, 2.0}) {
+					JmtCell[] c = sourceAndServer(s);
+					window.validate();
+					listener().setSelectState();
+					m.getGraph().clearSelection();
+					Point2D from = centre(c[1]);
+					double x = GraphConstants.getBounds(c[1].getAttributes()).getX();
+					listener().mouseMoved(at(MouseEvent.MOUSE_MOVED, from.getX(), from.getY()));
+					event(MouseEvent.MOUSE_PRESSED, from);
+					for (int step = 20; step <= 100; step += 20) {
+						event(MouseEvent.MOUSE_DRAGGED, new Point2D.Double(from.getX() + step, from.getY()));
+					}
+					event(MouseEvent.MOUSE_RELEASED, new Point2D.Double(from.getX() + 100, from.getY()));
+					assertEquals("scale " + s, x + 100, GraphConstants.getBounds(c[1].getAttributes()).getX(), 3);
+				}
+			}
+		});
+	}
 }

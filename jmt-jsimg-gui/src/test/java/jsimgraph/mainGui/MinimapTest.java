@@ -47,6 +47,7 @@ public class MinimapTest {
 
 	private void onCanvas(final Body body) throws Exception {
 		Assume.assumeFalse(GraphicsEnvironment.isHeadless());
+		final String templates = common.Defaults.get("showDefaultTemplates");
 		common.Defaults.set("showDefaultTemplates", "false");
 		final String saved = common.Defaults.get("JSIMShowMinimap");
 		try {
@@ -70,6 +71,7 @@ public class MinimapTest {
 			});
 		} finally {
 			common.Defaults.set("JSIMShowMinimap", saved == null ? "true" : saved);
+			common.Defaults.set("showDefaultTemplates", templates);
 			common.Defaults.save();
 		}
 	}
@@ -147,6 +149,50 @@ public class MinimapTest {
 				m.getModel().resetSaveState();
 				m.closeModel();
 				assertTrue(minimaps(window.getContentPane()).isEmpty());
+			}
+		});
+	}
+
+	/** The station's area on screen, in the coordinates of the scroll pane's parent (shared with the minimap). */
+	private Rectangle onScreen(Rectangle model) {
+		Rectangle screen = m.getGraph().toScreen((java.awt.geom.Rectangle2D) new Rectangle(model)).getBounds();
+		return SwingUtilities.convertRectangle(m.getGraph(), screen, window.getScroll().getParent());
+	}
+
+	@Test
+	public void fitLeavesNothingUnderTheMinimap() throws Exception {
+		onCanvas(new Body() {
+			public void run() {
+				m.zoomToFit();
+				window.validate();
+				Rectangle all = m.getGraph().getCellBounds(m.getGraph().getRoots()).getBounds();
+				for (Object cell : m.getGraph().getRoots()) {
+					Rectangle station = onScreen(m.getGraph().getCellBounds(cell).getBounds());
+					assertFalse(station + " under " + minimap().getBounds() + " " + all,
+							station.intersects(minimap().getBounds()));
+				}
+			}
+		});
+	}
+
+	@Test
+	public void bottomRightStationCanBeScrolledOutFromUnderTheMinimap() throws Exception {
+		onCanvas(new Body() {
+			public void run() {
+				m.getModel().resetSaveState();
+				m.newModel();
+				window.validate();
+				Rectangle map = minimap().getBounds();
+				m.InsertCell(new Point(map.x + 60, map.y + 40), m.getCellFactory().createCell("ServerCell"));
+				window.validate();
+				Rectangle station = m.getGraph().getCellBounds(m.getGraph().getRoots()[0]).getBounds();
+				assertTrue("precondition: covered", onScreen(station).intersects(minimap().getBounds()));
+				javax.swing.JViewport viewport = window.getScroll().getViewport();
+				Dimension view = viewport.getViewSize();
+				Dimension extent = viewport.getExtentSize();
+				viewport.setViewPosition(new Point(view.width - extent.width, view.height - extent.height));
+				assertFalse(onScreen(station) + " under " + minimap().getBounds(),
+						onScreen(station).intersects(minimap().getBounds()));
 			}
 		});
 	}

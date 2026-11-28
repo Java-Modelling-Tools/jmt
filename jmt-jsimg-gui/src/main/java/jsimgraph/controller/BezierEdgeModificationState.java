@@ -308,6 +308,11 @@ public class BezierEdgeModificationState extends UIStateDefault {
 		ml.setBezierEdgeModificationState(edge);
 	}
 
+	/** Side of the control point handles: 6 screen pixels at any zoom, in model units. */
+	private double handleSide() {
+		return 6 / mediator.getGraph().getScale();
+	}
+
 	/**
 	 * Creates tolerance square around a point
 	 * @param p  point
@@ -351,7 +356,7 @@ public class BezierEdgeModificationState extends UIStateDefault {
 		boolean res=false;
 		Integer indexControlPoint=0;
 		for (int i = 0; i < controlPoints.size(); i++) {
-			Shape s = getToleranceRectangle((Point2D) controlPoints.get(i), 6);
+			Shape s = getToleranceRectangle((Point2D) controlPoints.get(i), handleSide());
 			if (s.contains(point)) {
 				indexControlPoint=i;
 				indexCurrentArc = Integer.toString(i *path.getArcsNb()/controlPoints.size());
@@ -405,7 +410,7 @@ public class BezierEdgeModificationState extends UIStateDefault {
 		GeneralPath shape;
 		for (int i = 0; i < n; i++) {
 			shape = createArcShape(i, path, source,target);
-			double side=6;
+			double side=handleSide();
 			if ((shape.intersects(point.getX()-side/2.0,point.getY()-side/2.0,side,side))){
 				res= true;
 				indexCurrentArc=Integer.toString(i);
@@ -846,7 +851,7 @@ public class BezierEdgeModificationState extends UIStateDefault {
 	 * @param controlPoint : Control Point
 	 */
 	private void highlightPoint(Graphics2D g, Point2D mousePoint, Point2D controlPoint){
-		int side = 6;
+		double side = handleSide();
 		Shape s;
 		s = getToleranceRectangle(controlPoint, side);
 		if (s.contains(mousePoint)) {
@@ -864,7 +869,7 @@ public class BezierEdgeModificationState extends UIStateDefault {
 		GeneralPath shape;
 		for (int i = 0; i < n; i++) {
 			shape = createArcShape(i, path, source, target);
-			double side=6;
+			double side=handleSide();
 			if ((shape.intersects(point.getX()-side/2.0,point.getY()-side/2.0,side,side))){
 				Color fg = Color.RED;
 				createDashedGraphics(g);
@@ -891,7 +896,7 @@ public class BezierEdgeModificationState extends UIStateDefault {
 	 * @param topLeftPoint top left point of the square
 	 * @param color color of the square
 	 */
-	private void drawRectangle(Graphics2D graphics, int side, Point2D topLeftPoint, Color color) {
+	private void drawRectangle(Graphics2D graphics, double side, Point2D topLeftPoint, Color color) {
 		Rectangle2D rect = new Rectangle2D.Double(
 				topLeftPoint.getX() - side / 2.0, topLeftPoint.getY() - side / 2.0,
 				side, side);
