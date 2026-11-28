@@ -1,6 +1,6 @@
 package NetStrategies.ImpatienceStrategies.ImpatienceMeasurement;
 
-import org.apache.commons.lang.mutable.MutableDouble;
+import org.apache.commons.lang3.mutable.MutableDouble;
 
 /**
  * Impatience measurement storing a double impatience value.
