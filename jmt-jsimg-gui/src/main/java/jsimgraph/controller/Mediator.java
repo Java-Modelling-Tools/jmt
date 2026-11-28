@@ -18,6 +18,9 @@
 
 package jsimgraph.controller;
 
+import java.beans.PropertyChangeListener;
+import java.beans.PropertyChangeEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseWheelListener;
 import java.awt.event.MouseWheelEvent;
 import java.awt.event.InputEvent;
@@ -114,6 +117,12 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	private AbstractJmodelAction setConnect;
 	private AbstractJmodelAction setBezierConnect;
 	private AbstractJmodelAction actionSnapToGrid;
+	private AbstractJmodelAction actionZoomIn;
+	private AbstractJmodelAction actionZoomOut;
+	private AbstractJmodelAction actionZoomReset;
+	private AbstractJmodelAction actionZoomFit;
+	/** Toolbar button showing the canvas scale. */
+	private JButton zoomPercent;
 	private AbstractJmodelAction actionCut;
 	private AbstractJmodelAction actionCopy;
 	private AbstractJmodelAction actionPaste;
@@ -273,6 +282,10 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		visualDebugTracerAction = new VisualDebugTracer(this);
 
 		actionSnapToGrid = new ActionSnapToGrid(this);
+		actionZoomIn = new ActionZoomIn(this);
+		actionZoomOut = new ActionZoomOut(this);
+		actionZoomReset = new ActionZoomReset(this);
+		actionZoomFit = new ActionZoomFit(this);
 
 		editUserClasses = new EditUserClasses(this);
 		editMeasures = new EditMeasures(this);
@@ -304,6 +317,18 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 				actionCut, actionCopy, actionPaste, actionDelete, null, editUserClasses, editMeasures, editSimParams, editPAParams, serverCompatibilities,
 				switchToExactSolver, null, simulate, pauseSimulation, stopSimulation, showResults, null, editDefaults, openHelp, null, useTemplate};
 		toolbar.populateToolbar(actions);
+		toolbar.addSeparator();
+		toolbar.addButton(actionZoomOut);
+		zoomPercent = new JButton(actionZoomReset);
+		zoomPercent.setHideActionText(true);
+		zoomPercent.setIcon(null);
+		zoomPercent.setText("100%");
+		zoomPercent.setName("zoomPercent");
+		zoomPercent.setFocusPainted(false);
+		zoomPercent.setContentAreaFilled(false);
+		toolbar.add(zoomPercent);
+		toolbar.addButton(actionZoomIn);
+		toolbar.addButton(actionZoomFit);
 		return toolbar;
 	}
 
@@ -320,6 +345,10 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 
 		// Edit menu
 		action = new MenuAction("Edit", new AbstractJmodelAction[] { actionCut, actionCopy, actionPaste, actionDelete, actionCancelEdgeDrawing}); //, null, takeScreenShot});
+		menu.addMenu(action);
+
+		// View menu
+		action = new MenuAction("View", new AbstractJmodelAction[] { actionZoomIn, actionZoomOut, actionZoomReset, actionZoomFit });
 		menu.addMenu(action);
 
 		// Define menu
@@ -729,6 +758,13 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		editSimParams.setEnabled(true);
 		editPAParams.setEnabled(true);
 		takeScreenShot.setEnabled(true);
+		setZoomActionsEnabled(true);
+		graph.addPropertyChangeListener(JGraph.SCALE_PROPERTY, new PropertyChangeListener() {
+			public void propertyChange(PropertyChangeEvent e) {
+				showScale();
+			}
+		});
+		showScale();
 		openedArchive = null;
 		mainWindow.updateTitle(null);
 		// Free same resources by forcing a garbage collection
@@ -841,6 +877,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 
 		editPAParams.setEnabled(false);
 		takeScreenShot.setEnabled(false);
+		setZoomActionsEnabled(false);
 		// Disables show results button and measure definition
 		showResults.setSelected(false);
 		showResults.setEnabled(false);
@@ -3384,6 +3421,31 @@ JMVALauncherService.Registry.launch(output);
 
 	public boolean getIsReleased() {
 		return isReleased;
+	}
+
+	private void setZoomActionsEnabled(boolean enabled) {
+		actionZoomIn.setEnabled(enabled);
+		actionZoomOut.setEnabled(enabled);
+		actionZoomReset.setEnabled(enabled);
+		actionZoomFit.setEnabled(enabled);
+	}
+
+	private void showScale() {
+		if (zoomPercent != null && graph != null) {
+			zoomPercent.setText(Math.round(graph.getScale() * 100) + "%");
+		}
+	}
+
+	/** Extra zoom keys (numeric keypad, shifted plus) beyond the menu accelerators. */
+	public void bindZoomKeys(JRootPane root) {
+		int mask = Toolkit.getDefaultToolkit().getMenuShortcutKeyMask();
+		Object[][] keys = { { KeyEvent.VK_PLUS, actionZoomIn }, { KeyEvent.VK_ADD, actionZoomIn },
+				{ KeyEvent.VK_SUBTRACT, actionZoomOut }, { KeyEvent.VK_NUMPAD0, actionZoomReset } };
+		for (Object[] key : keys) {
+			KeyStroke stroke = KeyStroke.getKeyStroke(((Integer) key[0]).intValue(), mask);
+			root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(stroke, stroke);
+			root.getActionMap().put(stroke, (Action) key[1]);
+		}
 	}
 
 	public void zoomIn() {

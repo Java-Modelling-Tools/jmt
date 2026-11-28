@@ -365,4 +365,72 @@ public class ZoomEditingTest {
 			}
 		});
 	}
+
+	private javax.swing.JMenu viewMenu() {
+		javax.swing.JMenuBar bar = window.getJMenuBar();
+		for (int i = 0; i < bar.getMenuCount(); i++) {
+			if ("View".equals(bar.getMenu(i).getText())) {
+				return bar.getMenu(i);
+			}
+		}
+		throw new AssertionError("no View menu");
+	}
+
+	private javax.swing.JMenuItem viewItem(String text) {
+		for (java.awt.Component c : viewMenu().getMenuComponents()) {
+			if (c instanceof javax.swing.JMenuItem && text.equals(((javax.swing.JMenuItem) c).getText())) {
+				return (javax.swing.JMenuItem) c;
+			}
+		}
+		throw new AssertionError("no item " + text);
+	}
+
+	private static java.awt.Component named(java.awt.Container root, String name) {
+		for (java.awt.Component c : root.getComponents()) {
+			if (name.equals(c.getName())) {
+				return c;
+			}
+			if (c instanceof java.awt.Container) {
+				java.awt.Component found = named((java.awt.Container) c, name);
+				if (found != null) {
+					return found;
+				}
+			}
+		}
+		return null;
+	}
+
+	@Test
+	public void zoomControlsFollowTheModel() throws Exception {
+		onEdt(new Task() {
+			public void run() {
+				String[] items = {"Zoom in", "Zoom out", "Reset zoom", "Fit to window"};
+				for (String item : items) {
+					org.junit.Assert.assertFalse(item, viewItem(item).isEnabled());
+				}
+				newModel(1);
+				for (String item : items) {
+					assertTrue(item, viewItem(item).isEnabled());
+					org.junit.Assert.assertNotNull(item, viewItem(item).getAccelerator());
+				}
+				javax.swing.JButton percent = (javax.swing.JButton) named(window.getContentPane(), "zoomPercent");
+				assertEquals("100%", percent.getText());
+				viewItem("Zoom in").doClick(0);
+				assertEquals(1.25, m.getGraph().getScale(), 1e-9);
+				assertEquals("125%", percent.getText());
+				percent.doClick(0);
+				assertEquals("100%", percent.getText());
+				m.getModel().resetSaveState();
+				m.closeModel();
+				org.junit.Assert.assertFalse(percent.isEnabled());
+			}
+		});
+	}
+
+	@Test
+	public void zoomIconsExist() {
+		for (String icon : new String[] {"ZoomIn", "ZoomOut", "ZoomReset", "ZoomFit", "Minimap"}) {
+			org.junit.Assert.assertNotNull(icon, common.JMTImageLoader.getImageLoader().loadIcon(icon));
+		}
+	}
 }
