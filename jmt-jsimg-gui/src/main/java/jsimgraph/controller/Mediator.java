@@ -18,6 +18,9 @@
 
 package jsimgraph.controller;
 
+import java.awt.event.MouseWheelListener;
+import java.awt.event.MouseWheelEvent;
+import java.awt.event.InputEvent;
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
@@ -652,6 +655,11 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 
 		graph.addMouseListener(mouseListener);
 		graph.addMouseMotionListener(mouseListener);
+		graph.addMouseWheelListener(new MouseWheelListener() {
+			public void mouseWheelMoved(MouseWheelEvent e) {
+				handleWheel(e);
+			}
+		});
 
 		undoProxy.discardAllEdits();
 		graph.getModel().addUndoableEditListener(undoProxy);
@@ -3365,11 +3373,82 @@ JMVALauncherService.Registry.launch(output);
 	}
 
 	public void zoomIn() {
-		graph.setScale(graph.getScale() * 1.25);
+		if (graph != null) {
+			setZoom(graph.getScale() * ViewZoom.STEP, null);
+		}
 	}
 
 	public void zoomOut() {
-		graph.setScale(graph.getScale() / 1.25);
+		if (graph != null) {
+			setZoom(graph.getScale() / ViewZoom.STEP, null);
+		}
+	}
+
+	public void zoomReset() {
+		setZoom(1, null);
+	}
+
+	/**
+	 * Changes the canvas scale, keeping the anchor where it is on screen.
+	 * @param scale requested scale, limited to the supported range
+	 * @param anchor point in graph component coordinates, or null for the centre of the visible area
+	 */
+	public void setZoom(double scale, Point anchor) {
+		if (graph == null) {
+			return;
+		}
+		double oldScale = graph.getScale();
+		double newScale = ViewZoom.clamp(scale);
+		Rectangle visible = graph.getVisibleRect();
+		if (anchor == null) {
+			anchor = new Point((int) visible.getCenterX(), (int) visible.getCenterY());
+		}
+		Point position = ViewZoom.viewPosition(anchor, visible.getLocation(), oldScale, newScale);
+		graph.setScale(newScale);
+		scrollTo(position);
+	}
+
+	/** Shows the whole model, at no more than 100%, centred as far as scrolling allows. */
+	public void zoomToFit() {
+		if (graph == null || !(graph.getParent() instanceof JViewport)) {
+			return;
+		}
+		Rectangle2D content = graph.getCellBounds(graph.getRoots());
+		Dimension extent = ((JViewport) graph.getParent()).getExtentSize();
+		double scale = ViewZoom.fitScale(content, extent);
+		graph.setScale(scale);
+		if (content != null) {
+			scrollTo(new Point((int) (content.getCenterX() * scale - extent.width / 2.0),
+					(int) (content.getCenterY() * scale - extent.height / 2.0)));
+		}
+	}
+
+	private void scrollTo(Point position) {
+		if (!(graph.getParent() instanceof JViewport)) {
+			return;
+		}
+		JViewport viewport = (JViewport) graph.getParent();
+		graph.revalidate();
+		viewport.getParent().validate(); // the new canvas size is needed to limit the position
+		Dimension view = viewport.getViewSize();
+		Dimension extent = viewport.getExtentSize();
+		viewport.setViewPosition(new Point(Math.max(0, Math.min(position.x, view.width - extent.width)),
+				Math.max(0, Math.min(position.y, view.height - extent.height))));
+	}
+
+	/** Ctrl (or Cmd) + wheel zooms around the pointer; the plain wheel keeps scrolling. */
+	private void handleWheel(MouseWheelEvent e) {
+		if ((e.getModifiersEx() & (InputEvent.CTRL_DOWN_MASK | InputEvent.META_DOWN_MASK)) == 0) {
+			// a wheel listener on the graph would otherwise swallow the scrolling
+			if (graph.getParent() != null) {
+				graph.getParent().dispatchEvent(SwingUtilities.convertMouseEvent(graph, e, graph.getParent()));
+			}
+			return;
+		}
+		int buttons = InputEvent.BUTTON1_DOWN_MASK | InputEvent.BUTTON2_DOWN_MASK | InputEvent.BUTTON3_DOWN_MASK;
+		if ((e.getModifiersEx() & buttons) == 0 && e.getWheelRotation() != 0) {
+			setZoom(graph.getScale() * Math.pow(ViewZoom.STEP, -e.getWheelRotation()), e.getPoint());
+		}
 	}
 
 	@Override

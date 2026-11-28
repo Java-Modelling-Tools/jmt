@@ -7,6 +7,7 @@ import java.awt.GraphicsEnvironment;
 import java.awt.Point;
 import java.awt.event.InputEvent;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseWheelEvent;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.lang.reflect.Field;
@@ -272,6 +273,95 @@ public class ZoomEditingTest {
 					event(MouseEvent.MOUSE_RELEASED, new Point(250, 350));
 					assertCurveThrough(c, 250, 350, "scale " + s);
 				}
+			}
+		});
+	}
+
+	private void wheel(int modifiers) {
+		m.getGraph().dispatchEvent(new MouseWheelEvent(m.getGraph(), MouseEvent.MOUSE_WHEEL, System.currentTimeMillis(),
+				modifiers, 50, 50, 0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 3, 1));
+	}
+
+	/** A model larger than the window, laid out so the scroll pane can scroll. */
+	private javax.swing.JViewport largeModel() {
+		newModel(1);
+		m.InsertCell(new Point(100, 100), m.getCellFactory().createCell("ServerCell"));
+		m.InsertCell(new Point(3000, 2000), m.getCellFactory().createCell("ServerCell"));
+		window.validate();
+		return window.getScroll().getViewport();
+	}
+
+	@Test
+	public void fitOnAnEmptyModelStaysAt100() throws Exception {
+		onEdt(new Task() {
+			public void run() {
+				newModel(1);
+				m.zoomToFit();
+				assertEquals(1.0, m.getGraph().getScale(), 1e-9);
+			}
+		});
+	}
+
+	@Test
+	public void fitShowsTheWholeModel() throws Exception {
+		onEdt(new Task() {
+			public void run() {
+				javax.swing.JViewport viewport = largeModel();
+				m.zoomToFit();
+				window.validate();
+				Rectangle2D onScreen = m.getGraph().toScreen((Rectangle2D) m.getGraph()
+						.getCellBounds(m.getGraph().getRoots()).clone());
+				assertTrue(m.getGraph().getScale() < 1);
+				assertTrue(viewport.getViewRect() + " " + onScreen, viewport.getViewRect().contains(onScreen));
+			}
+		});
+	}
+
+	@Test
+	public void newModelStartsAt100() throws Exception {
+		onEdt(new Task() {
+			public void run() {
+				newModel(1);
+				m.setZoom(2, null);
+				assertEquals(2.0, m.getGraph().getScale(), 1e-9);
+				m.getModel().resetSaveState();
+				m.newModel();
+				assertEquals(1.0, m.getGraph().getScale(), 1e-9);
+			}
+		});
+	}
+
+	@Test
+	public void ctrlWheelZooms() throws Exception {
+		onEdt(new Task() {
+			public void run() {
+				largeModel();
+				wheel(InputEvent.CTRL_DOWN_MASK);
+				assertEquals(1 / 1.25, m.getGraph().getScale(), 1e-9);
+			}
+		});
+	}
+
+	@Test
+	public void wheelWithoutModifierScrolls() throws Exception {
+		onEdt(new Task() {
+			public void run() {
+				javax.swing.JViewport viewport = largeModel();
+				int before = viewport.getViewPosition().y;
+				wheel(0);
+				assertTrue(viewport.getViewPosition().y > before);
+				assertEquals(1.0, m.getGraph().getScale(), 1e-9);
+			}
+		});
+	}
+
+	@Test
+	public void wheelIsIgnoredWhileAButtonIsDown() throws Exception {
+		onEdt(new Task() {
+			public void run() {
+				largeModel();
+				wheel(InputEvent.CTRL_DOWN_MASK | InputEvent.BUTTON1_DOWN_MASK);
+				assertEquals(1.0, m.getGraph().getScale(), 1e-9);
 			}
 		});
 	}
