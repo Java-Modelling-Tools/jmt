@@ -22,6 +22,7 @@ import org.jgraph.graph.PortView;
 
 import jsimgraph.JGraphMod.CellComponent;
 import jsimgraph.JGraphMod.JmtCell;
+import jsimgraph.JGraphMod.JmtEdge;
 import jsimgraph.JGraphMod.JmtJGraph;
 import jsimgraph.definitions.JMTPath;
 import jsimgraph.definitions.JSimGraphModel;
@@ -126,6 +127,7 @@ public class ZoomEditingTest {
 	/** A source at (100,100) and a server at (400,100), placed in model coordinates. */
 	JmtCell[] sourceAndServer(double scale) {
 		newModel(scale);
+		m.setIsReleased(true); // in the application the last mouse release has already set this
 		JmtCell source = m.getCellFactory().createCell("SourceCell");
 		JmtCell server = m.getCellFactory().createCell("ServerCell");
 		m.InsertCell(new Point(100, 100), source);
@@ -244,6 +246,32 @@ public class ZoomEditingTest {
 				JmtCell[] c = sourceAndServer(1);
 				drawCurve(c, 2.0);
 				assertCurveThrough(c, 250, 300, "zoomed mid-curve");
+			}
+		});
+	}
+
+	@Test
+	public void draggingACurvePointAtEveryScale() throws Exception {
+		onEdt(new Task() {
+			public void run() throws Exception {
+				for (double s : SCALES) {
+					JmtCell[] c = sourceAndServer(1);
+					drawCurve(c, null);
+					m.getGraph().setScale(s);
+					JmtEdge edge = null;
+					for (Object root : m.getGraph().getRoots()) {
+						if (root instanceof JmtEdge) {
+							edge = (JmtEdge) root;
+						}
+					}
+					listener().setBezierEdgeModificationState(edge);
+					((BezierEdgeModificationState) listener().getCurrentState()).setState("SELECT");
+					listener().mouseMoved(at(MouseEvent.MOUSE_MOVED, 250, 300));
+					event(MouseEvent.MOUSE_PRESSED, new Point(250, 300));
+					event(MouseEvent.MOUSE_DRAGGED, new Point(250, 350));
+					event(MouseEvent.MOUSE_RELEASED, new Point(250, 350));
+					assertCurveThrough(c, 250, 350, "scale " + s);
+				}
 			}
 		});
 	}
