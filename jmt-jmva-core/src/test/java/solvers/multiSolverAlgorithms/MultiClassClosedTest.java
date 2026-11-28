@@ -217,6 +217,23 @@ class MultiClassClosedTest {
 		}
 	}
 
+	/** The first CoMoM attempt on identical stations is singular; the randomised retries must not leak a crash. */
+	@Test
+	void coMoMRepeatedlySolvesIdenticalStations() throws Exception {
+		for (int n = 0; n < 300; n++) {
+			solve(closed(new int[] { LI, LI, LI }, new double[] { 2, 2 }, new double[][] { { 1, 1 }, { 1, 1 }, { 1, 1 } }),
+					SolverAlgorithm.COMOM);
+		}
+	}
+
+	/** CoMoM cannot build its basis for one class, so every attempt fails (production uses RECAL for single class). */
+	@Test
+	void coMoMReportsWhenEveryAttemptFails() {
+		SolverException e = assertThrows(SolverException.class,
+				() -> solve(closed(new int[] { LI, LI }, new double[] { 2 }, new double[][] { { 1 }, { 1 } }), SolverAlgorithm.COMOM));
+		assertTrue(e.getMessage().startsWith("CoMoM could not solve this model"), e.getMessage());
+	}
+
 	/** Pinned: the dispatcher refuses a class with zero population before any solver runs. */
 	@Test
 	void zeroPopulationClassIsRejected() {
