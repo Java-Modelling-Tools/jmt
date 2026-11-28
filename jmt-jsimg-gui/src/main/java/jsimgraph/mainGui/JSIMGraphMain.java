@@ -18,6 +18,7 @@
 
 package jsimgraph.mainGui;
 
+import jsimgraph.JGraphMod.JmtJGraph;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.event.ItemEvent;
@@ -118,12 +119,30 @@ public class JSIMGraphMain extends JMTFrame {
 		minimap.setVisible(Defaults.getAsBoolean("JSIMShowMinimap"));
 		canvas = overlay(scroll, minimap);
 		mainPane.add(canvas, BorderLayout.CENTER);
+		updateScrollPadding();
 		getContentPane().validate();
 	}
 
 	public void setMinimapVisible(boolean visible) {
 		if (minimap != null) {
 			minimap.setVisible(visible);
+			updateScrollPadding();
+		}
+	}
+
+	/** The corner of the canvas the minimap takes, with its inset; empty when it is hidden. */
+	public Dimension getMinimapSpace() {
+		if (minimap == null || !minimap.isVisible()) {
+			return new Dimension();
+		}
+		Dimension size = minimap.getPreferredSize();
+		return new Dimension(size.width + 10, size.height + 10);
+	}
+
+	private void updateScrollPadding() {
+		Object view = scroll.getViewport().getView();
+		if (view instanceof JmtJGraph) {
+			((JmtJGraph) view).setScrollPadding(getMinimapSpace());
 		}
 	}
 

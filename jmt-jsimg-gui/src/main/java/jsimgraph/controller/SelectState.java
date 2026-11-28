@@ -87,14 +87,14 @@ public class SelectState extends UIStateDefault {
 			mediator.graphRequestFocus();
 			int s = mediator.getTolerance();
 			Rectangle2D r = mediator.fromScreen(new Rectangle(e.getX() - s, e.getY() - s, 2 * s, 2 * s));
-			Point2D point = mediator.fromScreen(new Point(e.getPoint()));
 			if (ml.getFocus() != null && (!mediator.containsCell(ml.getFocus().getCell())
 					|| !ml.getFocus().intersects(mediator.getGraph(), r))) {
 						ml.setFocus(null);
 
 			}
 			// Avoid toggling of selection between inner components and blocking region
-			CellView next = mediator.getNextViewAt(ml.getFocus(), point.getX(), point.getY());
+			// getNextViewAt converts from screen coordinates itself
+			CellView next = mediator.getNextViewAt(ml.getFocus(), e.getX(), e.getY());
 			if (next != null && next.getCell() != null) {
 				if (ml.getFocus() == null || !(next.getCell() instanceof BlockingRegion)) {
 					ml.setCell(next);

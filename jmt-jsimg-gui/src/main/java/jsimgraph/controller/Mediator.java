@@ -3447,6 +3447,10 @@ JMVALauncherService.Registry.launch(output);
 			root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(stroke, stroke);
 			root.getActionMap().put(stroke, (Action) key[1]);
 		}
+		// "+" is Shift and "=" on US and similar layouts
+		KeyStroke shifted = KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, mask | InputEvent.SHIFT_DOWN_MASK);
+		root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(shifted, shifted);
+		root.getActionMap().put(shifted, actionZoomIn);
 	}
 
 	public void zoomIn() {
@@ -3493,6 +3497,16 @@ JMVALauncherService.Registry.launch(output);
 		Rectangle2D content = graph.getCellBounds(graph.getRoots());
 		Dimension extent = ((JViewport) graph.getParent()).getExtentSize();
 		double scale = ViewZoom.fitScale(content, extent);
+		Dimension map = mainWindow.getMinimapSpace();
+		if (map.width > 0) {
+			// keep clear of the minimap: use the area to its left or above it, whichever shows more
+			Dimension left = new Dimension(extent.width - map.width, extent.height);
+			Dimension above = new Dimension(extent.width, extent.height - map.height);
+			double leftScale = ViewZoom.fitScale(content, left);
+			double aboveScale = ViewZoom.fitScale(content, above);
+			extent = leftScale >= aboveScale ? left : above;
+			scale = Math.max(leftScale, aboveScale);
+		}
 		graph.setScale(scale);
 		if (content != null) {
 			scrollTo(new Point((int) (content.getCenterX() * scale - extent.width / 2.0),

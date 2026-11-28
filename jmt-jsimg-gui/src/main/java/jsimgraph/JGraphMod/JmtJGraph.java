@@ -18,6 +18,7 @@
 
 package jsimgraph.JGraphMod;
 
+import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.geom.Point2D;
 
@@ -219,6 +220,22 @@ public class JmtJGraph extends JGraph {
 	public void updateUI() {
 		setUI(new JmtGraphUI(mediator));
 		invalidate();
+	}
+
+	private final Dimension scrollPadding = new Dimension();
+
+	/** Extra scrollable space right and below, so that content can be moved out from under an overlay. */
+	public void setScrollPadding(Dimension padding) {
+		scrollPadding.setSize(padding);
+		revalidate();
+	}
+
+	@Override
+	public Dimension getPreferredSize() {
+		Dimension size = new Dimension(super.getPreferredSize());
+		size.width += scrollPadding.width;
+		size.height += scrollPadding.height;
+		return size;
 	}
 
 	// --- Methods used to catch ScreenShots in vectorial format --------------------------------
