@@ -120,6 +120,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	private AbstractJmodelAction actionZoomOut;
 	private AbstractJmodelAction actionZoomReset;
 	private AbstractJmodelAction actionZoomFit;
+	private AbstractJmodelAction actionToggleMinimap;
 	/** Toolbar button showing the canvas scale. */
 	private JButton zoomPercent;
 	private AbstractJmodelAction actionCut;
@@ -272,6 +273,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		actionZoomOut = new ActionZoomOut(this);
 		actionZoomReset = new ActionZoomReset(this);
 		actionZoomFit = new ActionZoomFit(this);
+		actionToggleMinimap = new ActionToggleMinimap(this);
 
 		editUserClasses = new EditUserClasses(this);
 		editMeasures = new EditMeasures(this);
@@ -315,6 +317,9 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		toolbar.add(zoomPercent);
 		toolbar.addButton(actionZoomIn);
 		toolbar.addButton(actionZoomFit);
+		toolbar.addToggleButton(actionToggleMinimap);
+		// after the menu item and button exist, so that both pick up the saved choice
+		actionToggleMinimap.setSelected(Defaults.getAsBoolean("JSIMShowMinimap"));
 		return toolbar;
 	}
 
@@ -334,7 +339,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		menu.addMenu(action);
 
 		// View menu
-		action = new MenuAction("View", new AbstractJmodelAction[] { actionZoomIn, actionZoomOut, actionZoomReset, actionZoomFit });
+		action = new MenuAction("View", new AbstractJmodelAction[] { actionZoomIn, actionZoomOut, actionZoomReset, actionZoomFit, null, actionToggleMinimap });
 		menu.addMenu(action);
 
 		// Define menu
@@ -3414,6 +3419,16 @@ JMVALauncherService.Registry.launch(output);
 		actionZoomOut.setEnabled(enabled);
 		actionZoomReset.setEnabled(enabled);
 		actionZoomFit.setEnabled(enabled);
+		actionToggleMinimap.setEnabled(enabled);
+	}
+
+	/** Shows or hides the minimap and remembers the choice. */
+	public void toggleMinimap() {
+		boolean visible = !Defaults.getAsBoolean("JSIMShowMinimap");
+		Defaults.set("JSIMShowMinimap", String.valueOf(visible));
+		Defaults.save();
+		actionToggleMinimap.setSelected(visible);
+		mainWindow.setMinimapVisible(visible);
 	}
 
 	private void showScale() {
