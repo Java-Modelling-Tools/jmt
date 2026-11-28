@@ -21,6 +21,7 @@ package jsimgraph.controller;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Line2D;
 import java.awt.geom.Point2D;
@@ -140,7 +141,8 @@ public class ConnectState extends UIStateDefault {
 	 * @return portView of the input port
 	 */
 	protected PortView getInPortViewAt(int x, int y) {
-		return mediator.getInPortViewAt(x, y);
+		Point2D point = mediator.toModel(new Point(x, y));
+		return mediator.getInPortViewAt((int) point.getX(), (int) point.getY());
 	}
 
 	/**
@@ -150,7 +152,8 @@ public class ConnectState extends UIStateDefault {
 	 * @return portView of the output port
 	 */
 	protected PortView getOutPortViewAt(int x, int y) {
-		return mediator.getOutPortViewAt(x, y);
+		Point2D point = mediator.toModel(new Point(x, y));
+		return mediator.getOutPortViewAt((int) point.getX(), (int) point.getY());
 	}
 
 	public void overlay(Graphics2D g) {

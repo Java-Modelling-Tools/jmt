@@ -1,6 +1,7 @@
 package jsimgraph.controller;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import java.awt.GraphicsEnvironment;
 import java.awt.Point;
@@ -17,8 +18,13 @@ import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Test;
 
+import org.jgraph.graph.PortView;
+
+import jsimgraph.JGraphMod.CellComponent;
 import jsimgraph.JGraphMod.JmtCell;
 import jsimgraph.JGraphMod.JmtJGraph;
+import jsimgraph.definitions.JMTPath;
+import jsimgraph.definitions.JSimGraphModel;
 import jsimgraph.mainGui.JSIMGraphMain;
 
 /** Editing at several zoom levels on a real canvas; skipped without a display (run with xvfb-run). */
@@ -90,6 +96,69 @@ public class ZoomEditingTest {
 		return ((JmtJGraph) m.getGraph()).getVertexAt(x + 1, y + 1);
 	}
 
+	static Object key(JmtCell cell) {
+		return ((CellComponent) cell.getUserObject()).getKey();
+	}
+
+	static Point2D centre(JmtCell cell) {
+		Rectangle2D b = GraphConstants.getBounds(cell.getAttributes());
+		return new Point2D.Double(b.getCenterX(), b.getCenterY());
+	}
+
+	void event(int id, Point2D p) throws Exception {
+		MouseEvent e = at(id, p.getX(), p.getY());
+		if (id == MouseEvent.MOUSE_PRESSED) {
+			listener().mousePressed(e);
+		} else if (id == MouseEvent.MOUSE_RELEASED) {
+			listener().mouseReleased(e);
+		} else {
+			listener().mouseDragged(e);
+		}
+	}
+
+	/** Moves to the point first, as a real mouse does, then presses and releases. */
+	void click(Point2D p) throws Exception {
+		listener().mouseMoved(at(MouseEvent.MOUSE_MOVED, p.getX(), p.getY()));
+		event(MouseEvent.MOUSE_PRESSED, p);
+		event(MouseEvent.MOUSE_RELEASED, p);
+	}
+
+	/** A source at (100,100) and a server at (400,100), placed in model coordinates. */
+	JmtCell[] sourceAndServer(double scale) {
+		newModel(scale);
+		JmtCell source = m.getCellFactory().createCell("SourceCell");
+		JmtCell server = m.getCellFactory().createCell("ServerCell");
+		m.InsertCell(new Point(100, 100), source);
+		m.InsertCell(new Point(400, 100), server);
+		return new JmtCell[] { source, server };
+	}
+
+	Point2D outPort(JmtCell cell) {
+		Point2D c = centre(cell);
+		PortView port = m.getOutPortViewAt((int) c.getX(), (int) c.getY());
+		return (Point2D) port.getLocation().clone();
+	}
+
+	/** Draws a curve from the source through model point (250,300) to the server. */
+	void drawCurve(JmtCell[] c, Double scaleAfterMiddleClick) throws Exception {
+		listener().setBezierConnectState();
+		click(centre(c[0]));
+		click(new Point(250, 300));
+		if (scaleAfterMiddleClick != null) {
+			m.getGraph().setScale(scaleAfterMiddleClick);
+		}
+		click(centre(c[1]));
+	}
+
+	void assertCurveThrough(JmtCell[] c, double x, double y, String message) {
+		assertTrue("not connected, " + message, m.getModel().areConnected(key(c[0]), key(c[1])));
+		JMTPath path = ((JSimGraphModel) m.getModel()).getConnectionShape(key(c[0]), key(c[1]));
+		org.junit.Assert.assertNotNull("no curved connection, " + message, path);
+		Point2D port = outPort(c[0]);
+		assertEquals("x, " + message, x - port.getX(), path.getArc(0).getTarget().getX(), 1);
+		assertEquals("y, " + message, y - port.getY(), path.getArc(0).getTarget().getY(), 1);
+	}
+
 	// --- tests -----------------------------------------------------------------------------------
 
 	@Test
@@ -135,6 +204,46 @@ public class ZoomEditingTest {
 				assertEquals(atOne, m.snapModel(input));
 				assertEquals(new Point(133, 147), input);
 				assertEquals(new Point(140, 140), atOne);
+			}
+		});
+	}
+
+	@Test
+	public void straightConnectionAtEveryScale() throws Exception {
+		onEdt(new Task() {
+			public void run() throws Exception {
+				for (double s : SCALES) {
+					JmtCell[] c = sourceAndServer(s);
+					listener().setConnectState();
+					event(MouseEvent.MOUSE_PRESSED, centre(c[0]));
+					event(MouseEvent.MOUSE_DRAGGED, centre(c[1]));
+					event(MouseEvent.MOUSE_RELEASED, centre(c[1]));
+					assertTrue("scale " + s, m.getModel().areConnected(key(c[0]), key(c[1])));
+				}
+			}
+		});
+	}
+
+	@Test
+	public void curvedConnectionStoresTheSameShapeAtEveryScale() throws Exception {
+		onEdt(new Task() {
+			public void run() throws Exception {
+				for (double s : SCALES) {
+					JmtCell[] c = sourceAndServer(s);
+					drawCurve(c, null);
+					assertCurveThrough(c, 250, 300, "scale " + s);
+				}
+			}
+		});
+	}
+
+	@Test
+	public void zoomBetweenCurveClicksKeepsTheShape() throws Exception {
+		onEdt(new Task() {
+			public void run() throws Exception {
+				JmtCell[] c = sourceAndServer(1);
+				drawCurve(c, 2.0);
+				assertCurveThrough(c, 250, 300, "zoomed mid-curve");
 			}
 		});
 	}

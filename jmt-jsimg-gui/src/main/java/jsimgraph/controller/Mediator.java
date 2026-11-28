@@ -1098,8 +1098,9 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	}
 
 	public void connectBezier(Point2D start, Point2D current, JMTPath path, PortView inPort, PortView outPort) {
-		Point2D p = fromScreen(start);
-		Point2D p2 = fromScreen(current);
+		// start and current are already model coordinates
+		Point2D p = (Point2D) start.clone();
+		Point2D p2 = (Point2D) current.clone();
 		if (inPort != null && outPort != null) {
 			// Adds connection into underlying data structure
 			Object sourceKey = ((CellComponent) ((JmtCell) ((OutputPort) (outPort.getCell())).getUserObject()).getUserObject()).getKey();

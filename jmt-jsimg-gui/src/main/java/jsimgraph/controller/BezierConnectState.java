@@ -70,10 +70,10 @@ public class BezierConnectState extends UIStateDefault {
         switch (state) {
             case "FIRST_POINT": {
                 if (!e.isConsumed()) {
-                    start = mediator.snap(e.getPoint());
-                    firstPort = port = getOutPortViewAt(e.getX(), e.getY());
+                    start = snapped(e);
+                    firstPort = port = getOutPortViewAt(e);
                     if (firstPort != null) {
-                        start = mediator.toScreen(firstPort.getLocation(null));
+                        start = (Point2D) firstPort.getLocation(null).clone();
                         last = start;
 
                         if (!e.isShiftDown()) {
@@ -91,9 +91,9 @@ public class BezierConnectState extends UIStateDefault {
             case "INTERMEDIARY_POINT": {
                 if (!e.isShiftDown()) {
                     if (!e.isConsumed()) {
-                        PortView end = getInPortViewAt(e.getX(), e.getY());
+                        PortView end = getInPortViewAt(e);
                         if (end != null) {
-                            last = mediator.snap(e.getPoint());
+                            last = snapped(e);
                             if (!isAutomaticLoopRequired()){
                                 ArrayList pointsList = new ArrayList<JMTPoint>();
                                 ArrayList<JMTArc> arc = new ArrayList<JMTArc>();
@@ -113,10 +113,10 @@ public class BezierConnectState extends UIStateDefault {
 
                             }
                         } else {
-                            Graphics2D g = mediator.getGraphGraphics();
+                            Graphics2D g = mediator.getModelGraphics();
                             drawOverlay(g, state);
-                            last = mediator.snap(e.getPoint());
-                            targetArc = new Point2D.Double(mediator.snap(e.getPoint()).getX() - start.getX(), mediator.snap(e.getPoint()).getY() - start.getY());
+                            last = snapped(e);
+                            targetArc = new Point2D.Double(snapped(e).getX() - start.getX(), snapped(e).getY() - start.getY());
                             ArrayList pointsList = new ArrayList<JMTPoint>();
                             pointsList.add(tangentSourceArc);
                             pointsList.add(tangentTargetArc);
@@ -136,12 +136,12 @@ public class BezierConnectState extends UIStateDefault {
                     pressed = true;
                 } else {
                     if (!e.isConsumed()) {
-                        port = getInPortViewAt(e.getX(), e.getY());
+                        port = getInPortViewAt(e);
                         if (port != null) {
-                            last = mediator.toScreen(port.getLocation(null));
+                            last = (Point2D) port.getLocation(null).clone();
                         }
                         else {
-                            last = mediator.snap(e.getPoint());
+                            last = snapped(e);
                         }
                         targetArc = new Point2D.Double(last.getX() - start.getX(), last.getY() - start.getY());
                         setState("DOUBLE_TANGENT");
@@ -158,7 +158,7 @@ public class BezierConnectState extends UIStateDefault {
     public void handleExit(MouseEvent e) {
         lastMousePosition=current;
         if (state.equals("INTERMEDIARY_POINT")){
-            Graphics2D g = mediator.getGraphGraphics();
+            Graphics2D g = mediator.getModelGraphics();
             drawOverlay(g, state,lastMousePosition);
         }
         mediator.setCursor(mediator.getOldCursor());
@@ -166,7 +166,7 @@ public class BezierConnectState extends UIStateDefault {
 
     @Override
     public void handleEnter(MouseEvent e) {
-        Graphics2D g = mediator.getGraphGraphics();
+        Graphics2D g = mediator.getModelGraphics();
         if ((state.equals("INTERMEDIARY_POINT")) && (previous_state.equals("INTERMEDIARY_POINT"))){
             drawOverlay(g, state, lastMousePosition);
         }
@@ -181,14 +181,14 @@ public class BezierConnectState extends UIStateDefault {
     public void handleMove(MouseEvent e) {
         if (start != null && (state.equals("FIRST_POINT") || state.equals("INTERMEDIARY_POINT"))) {
             if (!e.isConsumed()) {
-                Graphics2D g = mediator.getGraphGraphics();
+                Graphics2D g = mediator.getModelGraphics();
                 drawOverlay(g,state);
 
 
-                current = mediator.snap(e.getPoint());
-                port = getInPortViewAt(e.getX(), e.getY());
+                current = snapped(e);
+                port = getInPortViewAt(e);
                 if (port != null) {
-                    current = mediator.toScreen(port.getLocation(null));
+                    current = (Point2D) port.getLocation(null).clone();
                 }
                 drawOverlay(g,state);
                 setState(state);
@@ -202,10 +202,10 @@ public class BezierConnectState extends UIStateDefault {
     public void handleDrag(MouseEvent e) {
         if (firstPort != null && (state.equals("FIRST_TANGENT") || state.equals("DOUBLE_TANGENT"))) {
             if (!e.isConsumed()) {
-                Graphics2D g = mediator.getGraphGraphics();
+                Graphics2D g = mediator.getModelGraphics();
                 drawOverlay(g, state);
 
-                current = mediator.snap(e.getPoint());
+                current = snapped(e);
 
                 drawOverlay(g, state);
                 setState(state);
@@ -214,14 +214,14 @@ public class BezierConnectState extends UIStateDefault {
         }
         else if (start != null && (state.equals("FIRST_POINT") || state.equals("INTERMEDIARY_POINT"))) {
             if (!e.isConsumed()) {
-                Graphics2D g = mediator.getGraphGraphics();
+                Graphics2D g = mediator.getModelGraphics();
                 drawOverlay(g,state);
 
 
-                current = mediator.snap(e.getPoint());
-                port = getInPortViewAt(e.getX(), e.getY());
+                current = snapped(e);
+                port = getInPortViewAt(e);
                 if (port != null) {
-                    current = mediator.toScreen(port.getLocation(null));
+                    current = (Point2D) port.getLocation(null).clone();
                 }
                 drawOverlay(g,state);
                 setState(state);
@@ -237,11 +237,11 @@ public class BezierConnectState extends UIStateDefault {
         switch (state){
             case "FIRST_TANGENT" :
                 if (!e.isConsumed()) {
-                    Graphics2D g = mediator.getGraphGraphics();
+                    Graphics2D g = mediator.getModelGraphics();
                     drawOverlay(g,state);
 
                     g.setPaintMode();
-                    tangentSourceArc = new Point2D.Double(mediator.snap(e.getPoint()).getX() - last.getX(), mediator.snap(e.getPoint()).getY() - last.getY());
+                    tangentSourceArc = new Point2D.Double(snapped(e).getX() - last.getX(), snapped(e).getY() - last.getY());
 
                     setState("INTERMEDIARY_POINT");
 
@@ -254,7 +254,7 @@ public class BezierConnectState extends UIStateDefault {
                 if (!e.isConsumed()) {
                     PortView end = getInPortViewAt((int) last.getX(), (int) last.getY());
                     if (end != null) {
-                        tangentTargetArc = UtilPoint.inversePoint(UtilPoint.subtractPoints(mediator.snap(e.getPoint()),last));
+                        tangentTargetArc = UtilPoint.inversePoint(UtilPoint.subtractPoints(snapped(e),last));
 
                         ArrayList pointsList = new ArrayList<JMTPoint>();
                         pointsList.add(tangentSourceArc);
@@ -269,14 +269,14 @@ public class BezierConnectState extends UIStateDefault {
                     }
                     else {
                         // select tgt position
-                        tangentTargetArc = UtilPoint.inversePoint(UtilPoint.subtractPoints(mediator.snap(e.getPoint()),last));
+                        tangentTargetArc = UtilPoint.inversePoint(UtilPoint.subtractPoints(snapped(e),last));
 
                         ArrayList pointsList = new ArrayList<JMTPoint>();
                         pointsList.add(tangentSourceArc);
                         pointsList.add(tangentTargetArc);
                         arcs.add(new JMTArc(sourceArc, pointsList, targetArc));
 
-                        Graphics2D g = mediator.getGraphGraphics();
+                        Graphics2D g = mediator.getModelGraphics();
                         drawOverlay(g,state);
 
                         g.setPaintMode();
@@ -295,9 +295,9 @@ public class BezierConnectState extends UIStateDefault {
                 break;
             case "INTERMEDIARY_POINT": //allows to do simple straight arcs by dragging the mouse
                 if  (!e.isConsumed() && arcs.size()==0 ){
-                    PortView end = getInPortViewAt(e.getX(), e.getY());
+                    PortView end = getInPortViewAt(e);
                     if (end != null) {
-                        last = mediator.snap(e.getPoint());
+                        last = snapped(e);
                         if (!isAutomaticLoopRequired()){
                             ArrayList pointsList = new ArrayList<JMTPoint>();
                             ArrayList<JMTArc> arc = new ArrayList<JMTArc>();
@@ -336,6 +336,21 @@ public class BezierConnectState extends UIStateDefault {
      */
     protected PortView getInPortViewAt(int x, int y) {
         return mediator.getInPortViewAt(x, y);
+    }
+
+    /** The grid-snapped model point under the mouse. */
+    private Point2D snapped(MouseEvent e) {
+        return mediator.snapModel(mediator.toModel(e.getPoint()));
+    }
+
+    private PortView getOutPortViewAt(MouseEvent e) {
+        Point2D p = mediator.toModel(e.getPoint());
+        return getOutPortViewAt((int) p.getX(), (int) p.getY());
+    }
+
+    private PortView getInPortViewAt(MouseEvent e) {
+        Point2D p = mediator.toModel(e.getPoint());
+        return getInPortViewAt((int) p.getX(), (int) p.getY());
     }
 
     /**
