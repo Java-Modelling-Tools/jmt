@@ -17,8 +17,8 @@
  */
 package common.panels.parametric;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.GridLayout;
 import java.awt.event.ItemEvent;
@@ -178,8 +178,8 @@ public class PopulationMixPanel extends ParameterOptionPanel {
 			descrPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
 		}
 		if (!enabled) {
-			title.setTitleColor(Color.LIGHT_GRAY);
-			descriptionTitle.setTitleColor(Color.LIGHT_GRAY);
+			title.setTitleColor(Theme.disabledTitle());
+			descriptionTitle.setTitleColor(Theme.disabledTitle());
 		} else {
 			title.setTitleColor(DEFAULT_TITLE_COLOR);
 			descriptionTitle.setTitleColor(DEFAULT_TITLE_COLOR);

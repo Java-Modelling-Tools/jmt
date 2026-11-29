@@ -18,6 +18,7 @@
 
 package common.panels.parametric;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.Color;
 import java.util.Vector;
 
@@ -51,7 +52,7 @@ public abstract class ParameterOptionPanel extends JSplitPane {
 		if (enabled) {
 			title.setTitleColor(DEFAULT_TITLE_COLOR);
 		} else {
-			title.setTitleColor(Color.LIGHT_GRAY);
+			title.setTitleColor(Theme.disabledTitle());
 		}
 	}
 

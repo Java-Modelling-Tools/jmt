@@ -17,6 +17,7 @@
  */
 package common.panels.parametric;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -266,7 +267,7 @@ public class ParametricAnalysisPanel extends WizardPanel implements CommonConsta
 			chooserPanel.setEnabled(false);
 			upperPanel.setEnabled(false);
 			parameterOptionPanel.setEnabled(false);
-			tb.setTitleColor(Color.LIGHT_GRAY);
+			tb.setTitleColor(Theme.disabledTitle());
 			parameterOptionPanel.repaint();
 		} else {
 			btnChoose.setEnabled(true);

@@ -287,7 +287,7 @@ public class EnablingSectionPanel extends WizardPanel implements CommonConstants
 			int numberOfServers = stationData.getNumberOfServers(stationKey, currentModeIndex).intValue();
 			if (numberOfServers < 1) {
 				noticeText.setText(NO_INPUT_PLACES_ERROR);
-				noticeText.setForeground(Color.RED);
+				noticeText.setForeground(Theme.red());
 			} else {
 				noticeText.setText(NO_INPUT_PLACES_WARNING);
 				noticeText.setForeground(Theme.blue());
@@ -318,7 +318,7 @@ public class EnablingSectionPanel extends WizardPanel implements CommonConstants
 				int numberOfServers = stationData.getNumberOfServers(stationKey, currentModeIndex).intValue();
 				if (numberOfServers < 1) {
 					noticeText.setText(NO_ENABLING_CONDITION_ERROR);
-					noticeText.setForeground(Color.RED);
+					noticeText.setForeground(Theme.red());
 				} else {
 					noticeText.setText(NO_ENABLING_CONDITION_WARNING);
 					noticeText.setForeground(Theme.blue());

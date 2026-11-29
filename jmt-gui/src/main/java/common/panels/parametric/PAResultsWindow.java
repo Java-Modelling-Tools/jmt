@@ -18,6 +18,7 @@
 
 package common.panels.parametric;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -1293,7 +1294,7 @@ public class PAResultsWindow extends JMTFrame implements ResultsConstants, Param
 			if (column < values.size() && !(pad.getType().equals(PA_TYPE_SEED) && column <= values.size())) {
 				c = dtcr.getTableCellRendererComponent(this, values.get(column), false, false, row, column);
 				if (!((PAResultsModel.MeasureValueImpl) values.get(column)).isValid()) {
-					c.setForeground(Color.RED);
+					c.setForeground(Theme.red());
 				} else {
 					c.setForeground(Color.BLACK);
 				}

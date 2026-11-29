@@ -24,13 +24,14 @@ import javax.swing.UIManager;
 import javax.swing.plaf.FontUIResource;
 import javax.swing.plaf.InsetsUIResource;
 
-import com.formdev.flatlaf.FlatDarkLaf;
-import com.formdev.flatlaf.FlatLightLaf;
-
 import common.Defaults;
 
 /** The one place that chooses JMT's look and feel: FlatLaf, light or dark. */
 public final class Theme {
+
+	// by name, so that a JMT without the FlatLaf classes can still fall back
+	private static final String LIGHT = "com.formdev.flatlaf.FlatLightLaf";
+	private static final String DARK = "com.formdev.flatlaf.FlatDarkLaf";
 
 	public static final String PREFERENCE = "darkTheme";
 	public static final String RESTART_MESSAGE = "The theme will change the next time JMT starts.";
@@ -47,7 +48,7 @@ public final class Theme {
 		UIManager.put("defaultFont", new FontUIResource(Font.DIALOG, Font.PLAIN, 12));
 		// narrower than FlatLaf's, so that the fixed-width buttons of JMT's dialogs still show their text
 		UIManager.put("Button.margin", new InsetsUIResource(2, 6, 2, 6));
-		if (install(dark ? FlatDarkLaf.class.getName() : FlatLightLaf.class.getName())) {
+		if (install(dark ? DARK : LIGHT)) {
 			UIManager.put("TabbedPane.showTabSeparators", Boolean.TRUE);
 			UIManager.put("TabbedPane.tabSeparatorsFullHeight", Boolean.TRUE);
 			UIManager.put("TabbedPane.contentAreaColor", new Color(dark ? 0x7A7A7A : 0x9A9A9A));
@@ -56,12 +57,22 @@ public final class Theme {
 
 	/** @return true iff the installed look and feel is the dark one */
 	public static boolean isDark() {
-		return UIManager.getLookAndFeel() instanceof FlatDarkLaf;
+		return DARK.equals(UIManager.getLookAndFeel().getClass().getName());
 	}
 
 	/** @return blue for notices and guide lines, light enough to read on a dark background */
 	public static Color blue() {
 		return isDark() ? new Color(0x6CB0FF) : Color.BLUE;
+	}
+
+	/** @return red for warnings, light enough to read on a dark background */
+	public static Color red() {
+		return isDark() ? new Color(0xFF8A80) : Color.RED;
+	}
+
+	/** @return the colour of the title of a section that is switched off */
+	public static Color disabledTitle() {
+		return isDark() ? UIManager.getColor("Label.disabledForeground") : Color.LIGHT_GRAY;
 	}
 
 	/** @return the saved choice, which may differ from the running look until the next start */
@@ -79,7 +90,7 @@ public final class Theme {
 		try {
 			UIManager.setLookAndFeel(lookAndFeelClass);
 			return true;
-		} catch (Exception e) {
+		} catch (Exception | LinkageError e) {
 			e.printStackTrace();
 		}
 		try {

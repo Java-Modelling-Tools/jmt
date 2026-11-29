@@ -122,6 +122,10 @@
               </excludes>
               <skipTests>false</skipTests>
               <useFile>false</useFile>
+              <systemPropertyVariables>
+                <!-- tests change JMT's settings; keep them away from the developer's ~/JMT -->
+                <user.home>${project.build.directory}/test-home</user.home>
+              </systemPropertyVariables>
             </configuration>
           </plugin>
           <!-- Reading properties -->

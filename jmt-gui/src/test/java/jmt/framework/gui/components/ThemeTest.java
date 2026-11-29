@@ -5,6 +5,11 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.awt.Color;
+import java.io.File;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.swing.LookAndFeel;
 import javax.swing.UIManager;
@@ -114,5 +119,68 @@ public class ThemeTest {
 		Defaults.reload();
 		assertTrue(Theme.isDarkSelected());
 		assertEquals(before, laf());
+	}
+
+	/** Stands for a JMT that was put together without the FlatLaf library. */
+	@Test
+	public void startsWithoutTheFlatLafClasses() throws Exception {
+		List<URL> urls = new ArrayList<URL>();
+		for (String entry : System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"))
+				.split(File.pathSeparator)) {
+			if (!entry.contains("flatlaf")) {
+				urls.add(new File(entry).toURI().toURL());
+			}
+		}
+		try (URLClassLoader bare = new URLClassLoader(urls.toArray(new URL[0]), ClassLoader.getSystemClassLoader().getParent())) {
+			// UIManager looks the look and feel up through the thread's loader
+			ClassLoader previousLoader = Thread.currentThread().getContextClassLoader();
+			Thread.currentThread().setContextClassLoader(bare);
+			try {
+				UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
+				Class<?> theme = bare.loadClass(Theme.class.getName());
+				theme.getMethod("apply").invoke(null);
+				assertEquals(Boolean.FALSE, theme.getMethod("isDark").invoke(null));
+				assertEquals(UIManager.getSystemLookAndFeelClassName(), laf());
+			} finally {
+				Thread.currentThread().setContextClassLoader(previousLoader);
+			}
+		}
+	}
+
+	@Test
+	public void noticeRedReadsOnTheBackground() {
+		for (String value : new String[] { "false", "true" }) {
+			select(value);
+			Theme.apply();
+			double ratio = contrast(Theme.red(), UIManager.getColor("Panel.background"));
+			assertTrue(value + " " + ratio, ratio >= (value.equals("true") ? 4.5 : 3.0));
+		}
+	}
+
+	@Test
+	public void disabledTitleIsDimmerThanTheEnabledOne() {
+		for (String value : new String[] { "false", "true" }) {
+			select(value);
+			Theme.apply();
+			Color background = UIManager.getColor("Panel.background");
+			assertTrue(value, contrast(Theme.disabledTitle(), background)
+					< contrast(UIManager.getColor("TitledBorder.titleColor"), background));
+		}
+	}
+
+	/** WCAG contrast ratio. */
+	private static double contrast(Color a, Color b) {
+		double x = luminance(a), y = luminance(b);
+		return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+	}
+
+	private static double luminance(Color c) {
+		float[] rgb = c.getRGBColorComponents(null);
+		double[] weight = { 0.2126, 0.7152, 0.0722 };
+		double sum = 0;
+		for (int i = 0; i < 3; i++) {
+			sum += weight[i] * (rgb[i] <= 0.03928 ? rgb[i] / 12.92 : Math.pow((rgb[i] + 0.055) / 1.055, 2.4));
+		}
+		return sum;
 	}
 }

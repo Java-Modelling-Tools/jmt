@@ -38,6 +38,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.border.EtchedBorder;
 import javax.swing.border.TitledBorder;
 
+import jmt.framework.gui.components.Theme;
 import jmt.framework.gui.wizard.WizardPanel;
 import jsimgraph.controller.Mediator;
 import jsimgraph.definitions.JSimGraphModel;
@@ -172,7 +173,7 @@ public class JsimgtWizardPanel extends WizardPanel {
 			}
 			message.setText(" ");
 		} catch (JsimgtException ex) {
-			message.setText("<html><font color=red>" + escape(ex.getMessage()) + "</font></html>");
+			message.setText("<html><font color=" + String.format("#%06X", Theme.red().getRGB() & 0xFFFFFF) + ">" + escape(ex.getMessage()) + "</font></html>");
 		}
 	}
 
@@ -247,7 +248,7 @@ public class JsimgtWizardPanel extends WizardPanel {
 			builder.build(g, Layout.compute(g));
 			closeDialog();
 		} catch (JsimgtException ex) {
-			message.setText("<html><font color=red>" + escape(ex.getMessage()) + "</font></html>");
+			message.setText("<html><font color=" + String.format("#%06X", Theme.red().getRGB() & 0xFFFFFF) + ">" + escape(ex.getMessage()) + "</font></html>");
 		}
 	}
 

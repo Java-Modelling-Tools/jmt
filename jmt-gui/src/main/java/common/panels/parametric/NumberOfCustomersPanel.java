@@ -17,8 +17,8 @@
  */
 package common.panels.parametric;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -267,8 +267,8 @@ public class NumberOfCustomersPanel extends ParameterOptionPanel {
 			classChooser.setEnabled(enabled);
 		}
 		if (!enabled) {
-			title.setTitleColor(Color.LIGHT_GRAY);
-			descriptionTitle.setTitleColor(Color.LIGHT_GRAY);
+			title.setTitleColor(Theme.disabledTitle());
+			descriptionTitle.setTitleColor(Theme.disabledTitle());
 			globalEditPanel.remove(tablePanel);
 			globalEditPanel.doLayout();
 			globalEditPanel.validate();
@@ -529,12 +529,12 @@ public class NumberOfCustomersPanel extends ParameterOptionPanel {
 				c = dtcr.getTableCellRendererComponent(this, Integer.toString(thisPop), false, false, row, column);
 				if (NCPA.isSingleClass()) {
 					if (thisClass == NCPA.getReferenceClass()) {
-						c.setForeground(Color.RED);
+						c.setForeground(Theme.red());
 					} else {
 						c.setForeground(getForeground());
 					}
 				} else {
-					c.setForeground(Color.RED);
+					c.setForeground(Theme.red());
 				}
 			} else {
 				c = dtcr.getTableCellRendererComponent(this, "-", false, false, row, column);

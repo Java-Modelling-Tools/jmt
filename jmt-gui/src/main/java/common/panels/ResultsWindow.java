@@ -19,6 +19,7 @@
 
 package common.panels;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -512,7 +513,7 @@ public class ResultsWindow extends JMTFrame implements ResultsConstants {
 			abortButton.setText("Abort Measure");
 			bottomPanel.add(abortButton, BorderLayout.EAST);
 			msgLabel = new JLabel();
-			msgLabel.setForeground(Color.RED);
+			msgLabel.setForeground(Theme.red());
 			bottomPanel.add(msgLabel, BorderLayout.SOUTH);
 			bottomPanel.setBorder(BorderFactory.createEmptyBorder(0, 6, 6, 6));
 
