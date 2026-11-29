@@ -30,6 +30,7 @@ import common.Defaults;
 public final class Theme {
 
 	public static final String PREFERENCE = "darkTheme";
+	public static final String RESTART_MESSAGE = "The theme will change the next time JMT starts.";
 
 	private Theme() {
 	}

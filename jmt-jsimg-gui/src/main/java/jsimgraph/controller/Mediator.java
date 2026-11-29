@@ -57,6 +57,7 @@ import jmt.framework.gui.image.ImageLoader;
 import jmt.framework.gui.listeners.MenuAction;
 import common.CommonConstants;
 import common.Defaults;
+import jmt.framework.gui.components.Theme;
 import common.JMTImageLoader;
 import common.controller.DispatcherThread;
 import common.controller.ModelChecker;
@@ -121,6 +122,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	private AbstractJmodelAction actionZoomReset;
 	private AbstractJmodelAction actionZoomFit;
 	private AbstractJmodelAction actionToggleMinimap;
+	private AbstractJmodelAction actionToggleDarkTheme;
 	/** Toolbar button showing the canvas scale. */
 	private JButton zoomPercent;
 	private AbstractJmodelAction actionCut;
@@ -274,6 +276,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		actionZoomReset = new ActionZoomReset(this);
 		actionZoomFit = new ActionZoomFit(this);
 		actionToggleMinimap = new ActionToggleMinimap(this);
+		actionToggleDarkTheme = new ActionToggleDarkTheme(this);
 
 		editUserClasses = new EditUserClasses(this);
 		editMeasures = new EditMeasures(this);
@@ -320,6 +323,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		toolbar.addToggleButton(actionToggleMinimap);
 		// after the menu item and button exist, so that both pick up the saved choice
 		actionToggleMinimap.setSelected(Defaults.getAsBoolean("JSIMShowMinimap"));
+		actionToggleDarkTheme.setSelected(Theme.isDarkSelected());
 		return toolbar;
 	}
 
@@ -339,7 +343,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		menu.addMenu(action);
 
 		// View menu
-		action = new MenuAction("View", new AbstractJmodelAction[] { actionZoomIn, actionZoomOut, actionZoomReset, actionZoomFit, null, actionToggleMinimap });
+		action = new MenuAction("View", new AbstractJmodelAction[] { actionZoomIn, actionZoomOut, actionZoomReset, actionZoomFit, null, actionToggleMinimap, null, actionToggleDarkTheme });
 		menu.addMenu(action);
 
 		// Define menu
@@ -3429,6 +3433,14 @@ JMVALauncherService.Registry.launch(output);
 		Defaults.save();
 		actionToggleMinimap.setSelected(visible);
 		mainWindow.setMinimapVisible(visible);
+	}
+
+	/** Saves the theme choice; it applies at the next start. */
+	public void toggleDarkTheme() {
+		boolean dark = !Theme.isDarkSelected();
+		Theme.setDarkSelected(dark);
+		actionToggleDarkTheme.setSelected(dark);
+		JOptionPane.showMessageDialog(mainWindow, Theme.RESTART_MESSAGE);
 	}
 
 	private void showScale() {

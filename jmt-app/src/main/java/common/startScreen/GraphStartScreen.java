@@ -40,6 +40,9 @@ import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import jmt.framework.gui.components.Theme;
+import javax.swing.JCheckBox;
+import javax.swing.JOptionPane;
 import javax.swing.SwingConstants;
 import javax.swing.ToolTipManager;
 
@@ -281,6 +284,8 @@ public class GraphStartScreen extends JMTFrame {
 		JLabel title = new JLabel(HTML_CONTENT_TITLE);
 		title.setBorder(BorderFactory.createEmptyBorder(8, 8, 0, 0));
 		this.getContentPane().add(title, BorderLayout.NORTH);
+		// at the bottom edge: a row among the intro buttons would hide more of the diagram behind them
+		this.getContentPane().add(createDarkThemeBox(), BorderLayout.SOUTH);
 		mainPanel.setBorder(BorderFactory.createEmptyBorder(BORDERSIZE, BORDERSIZE, BORDERSIZE, BORDERSIZE));
 
 		// Adds the custom diagram drawing panel
@@ -405,6 +410,19 @@ public class GraphStartScreen extends JMTFrame {
 				UpdatePanel.checkForUpdates(GlobalSettings.getSetting(GlobalSettings.VERSION));
 			}
 		});
+	}
+
+	private JCheckBox createDarkThemeBox() {
+		final JCheckBox box = new JCheckBox("Dark theme", Theme.isDarkSelected());
+		box.setName(Theme.PREFERENCE);
+		box.setOpaque(false);
+		box.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				Theme.setDarkSelected(box.isSelected());
+				JOptionPane.showMessageDialog(GraphStartScreen.this, Theme.RESTART_MESSAGE);
+			}
+		});
+		return box;
 	}
 
 	/**
