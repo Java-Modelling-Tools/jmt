@@ -151,6 +151,7 @@ public class LoadDemoPanel extends WizardPanel implements CommonConstants, JWATC
 		south.add(new JLabel("Click this button to load selected demo   --->   "));
 		loadDemo = new JButton("Load demo");
 		loadDemo.setBackground(Color.RED);
+		loadDemo.setForeground(Color.WHITE);
 		loadDemo.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				File demoFile = new File(Defaults.getWorkingPath(), DEMO_FILE);

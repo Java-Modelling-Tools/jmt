@@ -292,9 +292,11 @@ public class QueueDrawer extends JComponent implements Notifier {
 				jobsInTheSystem++;
 			}
 		}
-		txtBounds = drawCenteredText("cust. in the system:" + jobsInTheSystem, Theme.blue(), Color.WHITE, panelW / 2.0, panelH - ELEM_HEIGHT, g2d, false,
+		// the chosen queue colour; only the standard blue is too dim on a dark window
+		Color textC = Theme.isDark() && Color.BLUE.equals(queueC) ? Theme.blue() : queueC;
+		txtBounds = drawCenteredText("cust. in the system:" + jobsInTheSystem, textC, Color.WHITE, panelW / 2.0, panelH - ELEM_HEIGHT, g2d, false,
 				false);
-		drawCenteredText("cust. in the station:" + jobsInTheSystem, Theme.blue(), Color.WHITE, panelW / 2.0, panelH - txtBounds.getHeight() / 2.0, g2d,
+		drawCenteredText("cust. in the station:" + jobsInTheSystem, textC, Color.WHITE, panelW / 2.0, panelH - txtBounds.getHeight() / 2.0, g2d,
 				false, true);
 		drawLegend(legendaC, legendaS, dCst.getFont(), dCst.getStartingGap(), dCst.getStartingGap(), g2d, true);
 	}

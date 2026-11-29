@@ -18,6 +18,7 @@
 
 package common.xml.swing;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.Component;
 import java.awt.GraphicsEnvironment;
 import java.io.File;
@@ -83,7 +84,7 @@ public class SwingModelFileView implements ModelFileView {
 			return true;
 		}
 		Object[] options = { "Open anyway", "Cancel" };
-		int choice = JOptionPane.showOptionDialog(asComponent(parent), "<html>File <font color=#0000ff>" + file.getName()
+		int choice = JOptionPane.showOptionDialog(asComponent(parent), "<html>File <font color=" + Theme.hex(Theme.blue()) + ">" + file.getName()
 				+ "</font> was saved by JMT <b>" + saved + "</b>, which is newer than the version you are running (<b>" + running
 				+ "</b>).<br>It may use features this version does not support, and some data may be ignored or lost if you save it.<br>"
 				+ "Do you want to open it anyway?</html>", "JMT - Newer file version", JOptionPane.DEFAULT_OPTION,
@@ -93,7 +94,7 @@ public class SwingModelFileView implements ModelFileView {
 
 	@Override
 	public boolean confirmSaveWithoutValidExtension(Object parent, File file) {
-		int resultValue = JOptionPane.showConfirmDialog(asComponent(parent), "<html>File <font color=#0000ff>" + file.getName()
+		int resultValue = JOptionPane.showConfirmDialog(asComponent(parent), "<html>File <font color=" + Theme.hex(Theme.blue()) + ">" + file.getName()
 				+ "</font> does not have valid extension.<br>Do you want to replace it anyway?</html>", "JMT - Warning",
 				JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
 		return resultValue == JOptionPane.OK_OPTION;
@@ -157,7 +158,7 @@ public class SwingModelFileView implements ModelFileView {
 					setSelectedFile(new File(parent, name));
 				}
 				if (getSelectedFile().exists()) {
-					int resultValue = JOptionPane.showConfirmDialog(this, "<html>File <font color=#0000ff>" + name
+					int resultValue = JOptionPane.showConfirmDialog(this, "<html>File <font color=" + Theme.hex(Theme.blue()) + ">" + name
 							+ "</font> already exists in this folder.<br>Do you want to replace it?</html>", "JMT - Warning",
 							JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
 					if (resultValue == JOptionPane.OK_OPTION) {

@@ -2,6 +2,7 @@ package jwat.workloadAnalysis.chart;
 
 //TODO: add popupmenu, save graphics
 
+import jmt.framework.gui.components.Theme;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.event.ActionEvent;
@@ -309,7 +310,7 @@ public class EnlargePlotDistGraph extends Plot implements MouseListener {
 					setSelectedFile(new File(parent, name));
 				}
 				if (getSelectedFile().exists()) {
-					int resultValue = JOptionPane.showConfirmDialog(this, "<html>File <font color=#0000ff>" + name
+					int resultValue = JOptionPane.showConfirmDialog(this, "<html>File <font color=" + Theme.hex(Theme.blue()) + ">" + name
 							+ "</font> already exists in this folder.<br>Do you want to replace it?</html>", "JMT - Warning",
 							JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
 					if (resultValue == JOptionPane.OK_OPTION) {

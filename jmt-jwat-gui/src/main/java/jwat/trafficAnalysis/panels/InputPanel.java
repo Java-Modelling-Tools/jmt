@@ -570,6 +570,7 @@ public class InputPanel extends WizardPanel implements CommonConstants, JWATCons
 		JPanel loadPanel = new JPanel();
 		loadFileBtn.setPreferredSize(new Dimension((int) (BUTTONSIZE * 4.5), (int) (BUTTONSIZE * 0.8)));
 		loadFileBtn.setBackground(Color.RED);
+		loadFileBtn.setForeground(Color.WHITE);
 		loadPanel.add(loadFileBtn);
 
 		southPanel.add(loadPanel, BorderLayout.SOUTH);

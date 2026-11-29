@@ -64,7 +64,7 @@ public class CacheSectionPanel extends WizardPanel implements CommonConstants {
 			+ "in order to sum to one."
 			+ HTML_END;
 	private static final String NORMALIZATION_WARNING = HTML_START
-			+ "<font color=\"blue\"> Warning: some rows do not sum to one. The values "
+			+ "<font color=" + Theme.hex(Theme.blue()) + "> Warning: some rows do not sum to one. The values "
 			+ "will be normalized.</font>"
 			+ HTML_END;
 

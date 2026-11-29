@@ -17,6 +17,7 @@
  */
 package jmt.framework.gui.graph;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Graphics2D;
@@ -28,6 +29,7 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.function.Consumer;
 import java.util.Iterator;
 import java.util.Vector;
 
@@ -342,12 +344,7 @@ public class WhatIfPlot extends Plot {
 				private static final long serialVersionUID = 1L;
 
 				public void actionPerformed(ActionEvent e) {
-					if (legendPanel != null) {
-						ExportDialog export = new ExportDialog();
-						export.showExportDialog((Component) legendPanel,
-									"Export view as ...", (Component) legendPanel,
-									"Export");			
-					}
+					exportWithLegend(panel -> new ExportDialog().showExportDialog(panel, "Export view as ...", panel, "Export"));
 				}
 			});
 
@@ -402,7 +399,7 @@ public class WhatIfPlot extends Plot {
 					setSelectedFile(new File(parent, name));
 				}
 				if (getSelectedFile().exists()) {
-					int resultValue = JOptionPane.showConfirmDialog(this, "<html>File <font color=#0000ff>" + name
+					int resultValue = JOptionPane.showConfirmDialog(this, "<html>File <font color=" + Theme.hex(Theme.blue()) + ">" + name
 							+ "</font> already exists in this folder.<br>Do you want to replace it?</html>", "File save - Warning",
 							JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
 					if (resultValue == JOptionPane.OK_OPTION) {
@@ -460,6 +457,14 @@ public class WhatIfPlot extends Plot {
 		}
 	}
 	// ----------------------------------------------------------------------------------------
+
+	/** Hands the chart together with its legend to whatever saves it. */
+	public void exportWithLegend(Consumer<Component> exporter) {
+		if (legendPanel != null) {
+			// saved pictures stay light, as the chart itself is
+			Theme.runLight(legendPanel, () -> exporter.accept(legendPanel));
+		}
+	}
 
 	/**
 	 * Setter for legendPanel field.

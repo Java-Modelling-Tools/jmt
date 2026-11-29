@@ -18,9 +18,13 @@
 package jmt.framework.gui.components;
 
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Font;
 
+import javax.swing.LookAndFeel;
+import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
+import javax.swing.UnsupportedLookAndFeelException;
 import javax.swing.plaf.FontUIResource;
 import javax.swing.plaf.InsetsUIResource;
 
@@ -58,6 +62,27 @@ public final class Theme {
 	/** @return true iff the installed look and feel is the dark one */
 	public static boolean isDark() {
 		return DARK.equals(UIManager.getLookAndFeel().getClass().getName());
+	}
+
+	/** Runs a task, such as saving a picture of the component, with the component drawn light. */
+	public static void runLight(Component component, Runnable task) {
+		if (!isDark()) {
+			task.run();
+			return;
+		}
+		LookAndFeel dark = UIManager.getLookAndFeel();
+		install(LIGHT);
+		SwingUtilities.updateComponentTreeUI(component);
+		try {
+			task.run();
+		} finally {
+			try {
+				UIManager.setLookAndFeel(dark);
+			} catch (UnsupportedLookAndFeelException e) {
+				e.printStackTrace();
+			}
+			SwingUtilities.updateComponentTreeUI(component);
+		}
 	}
 
 	/** @return blue for notices and guide lines, light enough to read on a dark background */
