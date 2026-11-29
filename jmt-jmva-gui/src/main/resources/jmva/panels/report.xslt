@@ -18,6 +18,8 @@
 	<xsl:variable name="param-width">80</xsl:variable>
 	
 	<xsl:variable name="model" select="model"/>
+	<!-- set to "true" by SynopsisPanel in the dark theme; saved reports stay light -->
+	<xsl:param name="dark"/>
 	
 	<!--formats document structure-->
 	<xsl:template match="model">
@@ -66,6 +68,25 @@
 					.line2{
 						background-color:#efefff
 					}
+					<xsl:if test="$dark = 'true'">
+					body{
+						color:#dddddd
+					}
+					.title, .subtitle, .paramtitle{
+						color:#9cc4ff;
+						background:#3c3f41;
+					}
+					.paramhead{
+						color:#ffffff;
+						background-color:#24508f;
+					}
+					.line1{
+						background-color:#45494a
+					}
+					.line2{
+						background-color:#3c3f41
+					}
+					</xsl:if>
 				</style>
 			</head>
 			<body>

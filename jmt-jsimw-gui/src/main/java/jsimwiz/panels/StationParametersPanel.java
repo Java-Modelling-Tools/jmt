@@ -18,8 +18,8 @@
 
 package jsimwiz.panels;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -156,9 +156,9 @@ public class StationParametersPanel extends WizardPanel implements CommonConstan
 		public Component getListCellRendererComponent(JList list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
 			JLabel label = new JLabel();
 			label.setOpaque(true);
-			label.setBorder(new LineBorder(cellHasFocus ? Color.BLUE : Color.WHITE));
-			label.setBackground(isSelected ? list.getSelectionBackground() : Color.WHITE);
-			label.setForeground(isSelected ? list.getSelectionForeground() : Color.BLACK);
+			label.setBorder(new LineBorder(cellHasFocus ? Theme.blue() : list.getBackground()));
+			label.setBackground(isSelected ? list.getSelectionBackground() : list.getBackground());
+			label.setForeground(isSelected ? list.getSelectionForeground() : list.getForeground());
 			label.setFont(isSelected ? label.getFont().deriveFont(Font.BOLD) : label.getFont().deriveFont(Font.ROMAN_BASELINE));
 			int fontSize = label.getFont().getSize();
 			Dimension iconSize = new Dimension(fontSize, fontSize);

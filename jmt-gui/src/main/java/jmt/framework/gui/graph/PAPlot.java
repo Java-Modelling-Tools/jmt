@@ -18,6 +18,7 @@
 
 package jmt.framework.gui.graph;
 
+import java.awt.Color;
 import java.util.Vector;
 
 import ptolemy.plot.Plot;
@@ -49,6 +50,8 @@ public class PAPlot extends Plot {
 	boolean[] status;
 
 	public PAPlot(Vector values, Vector<Number> parameterValues, String xLabel, String yLabel) {
+		// the plot library draws a white area with black ink, whatever the look and feel
+		setBackground(Color.WHITE);
 		valuesNumber = values.size();
 		if (valuesNumber == 1) {
 			this.setMarksStyle("dots", VALUE);

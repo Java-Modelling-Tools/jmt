@@ -173,7 +173,7 @@ public class JsimgtWizardPanel extends WizardPanel {
 			}
 			message.setText(" ");
 		} catch (JsimgtException ex) {
-			message.setText("<html><font color=" + String.format("#%06X", Theme.red().getRGB() & 0xFFFFFF) + ">" + escape(ex.getMessage()) + "</font></html>");
+			message.setText("<html><font color=" + Theme.hex(Theme.red()) + ">" + escape(ex.getMessage()) + "</font></html>");
 		}
 	}
 
@@ -248,7 +248,7 @@ public class JsimgtWizardPanel extends WizardPanel {
 			builder.build(g, Layout.compute(g));
 			closeDialog();
 		} catch (JsimgtException ex) {
-			message.setText("<html><font color=" + String.format("#%06X", Theme.red().getRGB() & 0xFFFFFF) + ">" + escape(ex.getMessage()) + "</font></html>");
+			message.setText("<html><font color=" + Theme.hex(Theme.red()) + ">" + escape(ex.getMessage()) + "</font></html>");
 		}
 	}
 

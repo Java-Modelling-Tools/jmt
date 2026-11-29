@@ -18,8 +18,8 @@
 
 package jsimwiz.panels;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -688,9 +688,9 @@ public class BlockingRegionsPanel extends WizardPanel implements CommonConstants
 		public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
 			JLabel label = new JLabel();
 			label.setOpaque(true);
-			label.setBorder(new LineBorder(hasFocus ? Color.BLUE : Color.WHITE));
-			label.setBackground(isSelected ? table.getSelectionBackground() : Color.WHITE);
-			label.setForeground(isSelected ? table.getSelectionForeground() : Color.BLACK);
+			label.setBorder(new LineBorder(hasFocus ? Theme.blue() : table.getBackground()));
+			label.setBackground(isSelected ? table.getSelectionBackground() : table.getBackground());
+			label.setForeground(isSelected ? table.getSelectionForeground() : table.getForeground());
 			label.setFont(isSelected ? label.getFont().deriveFont(Font.BOLD) : label.getFont().deriveFont(Font.ROMAN_BASELINE));
 			int fontSize = label.getFont().getSize();
 			Dimension iconSize = new Dimension(fontSize, fontSize);

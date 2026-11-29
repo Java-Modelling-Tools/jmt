@@ -19,7 +19,6 @@
 package common.editors;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dialog;
@@ -1298,10 +1297,10 @@ public class DistributionsEditor extends JMTDialog {
             // Set black border around the interval.
             // The name of the interval is displayed on the border
             panel.setBorder(BorderFactory.createTitledBorder(BorderFactory
-                            .createMatteBorder(1, 1, 1, 1, Color.BLACK), name,
+                            .createMatteBorder(1, 1, 1, 1, UIManager.getColor("Label.foreground")), name,
                     TitledBorder.DEFAULT_JUSTIFICATION,
                     TitledBorder.DEFAULT_POSITION, new Font("Dialog",
-                            Font.BOLD, 12), Color.BLACK));
+                            Font.BOLD, 12), UIManager.getColor("Label.foreground")));
 
             burstContentPanel.add(panel);
         }
@@ -1470,10 +1469,10 @@ public class DistributionsEditor extends JMTDialog {
             JPanel batchSizePanel = new JPanel();
             batchSizePanel.setLayout(new VerticalLayout());
             batchSizePanel.setBorder(BorderFactory.createTitledBorder(BorderFactory
-                            .createMatteBorder(1, 1, 1, 1, Color.BLACK), "Batch Size Settings",
+                            .createMatteBorder(1, 1, 1, 1, UIManager.getColor("Label.foreground")), "Batch Size Settings",
                     TitledBorder.DEFAULT_JUSTIFICATION,
                     TitledBorder.DEFAULT_POSITION, new Font("Dialog",
-                            Font.BOLD, 12), Color.BLACK));
+                            Font.BOLD, 12), UIManager.getColor("Label.foreground")));
             batchedContentPanel.add(batchSizePanel);
 
             JRadioButton fixedSizeButton = new JRadioButton("Fixed Batch Size");

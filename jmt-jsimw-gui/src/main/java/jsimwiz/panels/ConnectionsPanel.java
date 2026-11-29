@@ -19,7 +19,6 @@
 package jsimwiz.panels;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.GridLayout;
 
@@ -149,7 +148,7 @@ public class ConnectionsPanel extends WizardPanel implements CommonConstants {
 				public Component getTableCellEditorComponent(JTable table, Object value, boolean isSelected, int row, int column) {
 					Component c = super.getTableCellEditorComponent(table, value, isSelected, row, column);
 					if (value instanceof Boolean) {
-						c.setBackground(Color.WHITE);
+						c.setBackground(table.getBackground());
 						c.setVisible(false);
 					}
 					return c;

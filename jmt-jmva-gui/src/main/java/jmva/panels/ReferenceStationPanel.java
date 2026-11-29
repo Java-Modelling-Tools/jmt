@@ -223,7 +223,7 @@ public final class ReferenceStationPanel extends WizardPanel implements ForceUpd
 			}
 			else
 			{
-				setBackground(Color.WHITE);
+				setBackground(list.getBackground());
 			}
 
 			if (colors.length != strings.length)

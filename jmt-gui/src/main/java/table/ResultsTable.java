@@ -18,6 +18,7 @@
 
 package table;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.Color;
 import java.awt.Component;
 
@@ -79,9 +80,9 @@ public class ResultsTable extends ExactTable {
 		return new TableCellRenderer() {
 			public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
 				Component label = cellRenderer.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-				Color col = Color.WHITE;
+				Color col = table.getBackground();
 				if (row == 0 || column == 0) {
-					col = new Color(255, 255, 210);
+					col = Theme.isDark() ? new Color(0x55533A) : new Color(255, 255, 210);
 				}
 				if (!isSelected && !hasFocus) {
 					label.setBackground(col);

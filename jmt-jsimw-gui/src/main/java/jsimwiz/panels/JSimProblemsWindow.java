@@ -139,7 +139,7 @@ public class JSimProblemsWindow extends JFrame {
 		JPanel containerPanel = new JPanel();
 		containerPanel.setLayout(new BorderLayout());
 		JPanel blankPanel = new JPanel();
-		blankPanel.setBackground(Color.WHITE);
+		blankPanel.setBackground(problemsList.getBackground());
 		containerPanel.add(problemsList, BorderLayout.NORTH);
 		containerPanel.add(blankPanel, BorderLayout.CENTER);
 
@@ -661,8 +661,8 @@ public class JSimProblemsWindow extends JFrame {
 			label.setMaximumSize(new Dimension((int)(111 ), (int)(1000 )));
 			label.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
 			label.setOpaque(true);
-			label.setBackground(isSelected ? list.getSelectionBackground() : Color.WHITE);
-			label.setForeground(isSelected ? list.getSelectionForeground() : Color.BLACK);
+			label.setBackground(isSelected ? list.getSelectionBackground() : list.getBackground());
+			label.setForeground(isSelected ? list.getSelectionForeground() : list.getForeground());
 			label.setFont(isSelected ? label.getFont().deriveFont(Font.BOLD) : label.getFont().deriveFont(Font.ROMAN_BASELINE));
 
 			JLabel description = null;
@@ -672,8 +672,8 @@ public class JSimProblemsWindow extends JFrame {
 			description.setMaximumSize(new Dimension((int)(871 ), (int)(1000 )));
 			description.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
 			description.setOpaque(true);
-			description.setBackground(isSelected ? list.getSelectionBackground() : Color.WHITE);
-			description.setForeground(isSelected ? list.getSelectionForeground() : Color.BLACK);
+			description.setBackground(isSelected ? list.getSelectionBackground() : list.getBackground());
+			description.setForeground(isSelected ? list.getSelectionForeground() : list.getForeground());
 			description.setFont(isSelected ? description.getFont().deriveFont(Font.BOLD) : description.getFont().deriveFont(Font.ROMAN_BASELINE));
 
 			pane.add(label);

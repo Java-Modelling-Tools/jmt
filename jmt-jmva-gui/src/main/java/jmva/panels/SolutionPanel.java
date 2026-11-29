@@ -18,8 +18,8 @@
 
 package jmva.panels;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Font;
 
 import javax.swing.BorderFactory;
@@ -127,7 +127,7 @@ public abstract class SolutionPanel extends AlgorithmPanel {
 	protected void initComponents() {
 		table = new ResultsTable(getTableModel(), help);
 		table.setRowHeight(CommonConstants.ROW_HEIGHT);
-		statusLabel.setForeground(Color.RED);
+		statusLabel.setForeground(Theme.red());
 		statusLabel.setFont(new Font("Arial", Font.BOLD, 14));
 		statusLabel.setText("WARNING: parameters have been changed since this solution was computed!");
 		statusLabel.setHorizontalAlignment(SwingConstants.CENTER);

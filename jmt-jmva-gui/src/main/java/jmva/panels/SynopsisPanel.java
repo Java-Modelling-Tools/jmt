@@ -18,6 +18,7 @@
 
 package jmva.panels;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.GridLayout;
 import java.io.BufferedInputStream;
 import java.io.File;
@@ -122,6 +123,7 @@ public class SynopsisPanel extends WizardPanel {
 				return;
 			}
 			fileTransf = TransformerFactory.newInstance().newTransformer(new StreamSource(transfUrlStream));
+			fileTransf.setParameter("dark", String.valueOf(Theme.isDark()));
 			tempFile = File.createTempFile("~temp" + new Long((long) (Math.random() * 10E16)), ".html");
 			tempFile.deleteOnExit();
 			sResult = new StreamResult(tempFile);

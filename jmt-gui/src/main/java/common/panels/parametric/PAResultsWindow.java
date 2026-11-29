@@ -19,8 +19,8 @@
 package common.panels.parametric;
 
 import jmt.framework.gui.components.Theme;
-import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
@@ -509,6 +509,9 @@ public class PAResultsWindow extends JMTFrame implements ResultsConstants, Param
 			JPanel graphTitlePanel = new JPanel();
 			graphTitlePanel.add(graphTitle);
 			JPanel graphPanel = new JPanel(new BorderLayout());
+			// it sits on the chart, which is light in both themes
+			boundsEnabler.setForeground(Color.BLACK);
+			boundsEnabler.setOpaque(false);
 			graph.add(boundsEnabler);
 			graphPanel.add(graph);
 			JPanel tempGraphPanel = new JPanel(new BorderLayout());
@@ -527,7 +530,7 @@ public class PAResultsWindow extends JMTFrame implements ResultsConstants, Param
 			JScrollPane tablePanel = new JScrollPane(table);
 			tablePanel.setBorder(new EmptyBorder(10, 0, 0, 0));
 			tablePanel.setPreferredSize(new Dimension((int)(0 * CommonConstants.widthScaling), (int)(140 * CommonConstants.heightScaling)));
-			JLabel tableNote = new JLabel("<html>The values in <font color=\"red\">red</font> were not computed with the requested precision</html>");
+			JLabel tableNote = new JLabel("<html>The values in <font color=" + Theme.hex(Theme.red()) + ">red</font> were not computed with the requested precision</html>");
 			JPanel tableNotePanel = new JPanel();
 			tableNotePanel.add(tableNote);
 
@@ -1001,6 +1004,9 @@ public class PAResultsWindow extends JMTFrame implements ResultsConstants, Param
 			JPanel graphTitlePanel = new JPanel();
 			graphTitlePanel.add(graphTitle);
 			JPanel graphPanel = new JPanel(new BorderLayout());
+			// it sits on the chart, which is light in both themes
+			boundsEnabler.setForeground(Color.BLACK);
+			boundsEnabler.setOpaque(false);
 			graph.add(boundsEnabler);
 			graphPanel.add(graph);
 			JPanel tempGraphPanel = new JPanel(new BorderLayout());
@@ -1019,7 +1025,7 @@ public class PAResultsWindow extends JMTFrame implements ResultsConstants, Param
 			JScrollPane tablePanel = new JScrollPane(table);
 			tablePanel.setBorder(new EmptyBorder(10, 0, 0, 0));
 			tablePanel.setPreferredSize(new Dimension((int)(0), (int)(140)));
-			JLabel tableNote = new JLabel("<html>The values in <font color=\"red\">red</font> were not computed with the requested precision</html>");
+			JLabel tableNote = new JLabel("<html>The values in <font color=" + Theme.hex(Theme.red()) + ">red</font> were not computed with the requested precision</html>");
 			JPanel tableNotePanel = new JPanel();
 			tableNotePanel.add(tableNote);
 
@@ -1296,11 +1302,11 @@ public class PAResultsWindow extends JMTFrame implements ResultsConstants, Param
 				if (!((PAResultsModel.MeasureValueImpl) values.get(column)).isValid()) {
 					c.setForeground(Theme.red());
 				} else {
-					c.setForeground(Color.BLACK);
+					c.setForeground(getForeground());
 				}
 			} else {
 				c = dtcr.getTableCellRendererComponent(this, "-", false, false, row, column);
-				c.setForeground(Color.BLACK);
+				c.setForeground(getForeground());
 			}
 
 			return dtcr;
@@ -1702,7 +1708,7 @@ public class PAResultsWindow extends JMTFrame implements ResultsConstants, Param
 					setSelectedFile(new File(parent, name));
 				}
 				if (getSelectedFile().exists()) {
-					int resultValue = JOptionPane.showConfirmDialog(this, "<html>File <font color=#0000ff>" + name
+					int resultValue = JOptionPane.showConfirmDialog(this, "<html>File <font color=" + Theme.hex(Theme.blue()) + ">" + name
 							+ "</font> already exists in this folder.<br>Do you want to replace it?</html>", "JMT - Warning",
 							JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
 					if (resultValue == JOptionPane.OK_OPTION) {

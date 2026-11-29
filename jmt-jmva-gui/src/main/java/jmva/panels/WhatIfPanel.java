@@ -17,6 +17,7 @@
  */
 package jmva.panels;
 
+import jmt.framework.gui.components.Theme;
 import analytical.ExactConstants;
 import analytical.ExactModel;
 import jmt.framework.gui.help.HoverHelp;
@@ -473,7 +474,7 @@ public class WhatIfPanel extends WizardPanel implements ExactConstants, ForceUpd
 				JLabel label = new JLabel("--------- Exact ---------");
 				label.setMinimumSize(new Dimension(250, 0));
 				algPanel.add(label, BorderLayout.CENTER);
-				label.setForeground(Color.DARK_GRAY);
+				label.setForeground(UIManager.getColor("Label.disabledForeground"));
 				label.setFocusable(false);
 				JPanel placeHolder = new JPanel();
 				placeHolder.setFocusable(false);
@@ -482,7 +483,7 @@ public class WhatIfPanel extends WizardPanel implements ExactConstants, ForceUpd
 				JLabel label = new JLabel("----- Approximate -----");
 				label.setMinimumSize(new Dimension(250, 0));
 				algPanel.add(label, BorderLayout.CENTER);
-				label.setForeground(Color.DARK_GRAY);
+				label.setForeground(UIManager.getColor("Label.disabledForeground"));
 				label.setFocusable(false);
 				JPanel placeHolder = new JPanel();
 				placeHolder.setFocusable(false);
@@ -1034,7 +1035,7 @@ public class WhatIfPanel extends WizardPanel implements ExactConstants, ForceUpd
 			String name = (String) className.getSelectedItem();
 			// Sets color of selected elements
 			if ((name.equals(ALL_CLASSES) || getColumnName(column).equals(name)) && column != 0) {
-				comp.setForeground(Color.RED);
+				comp.setForeground(Theme.red());
 			} else {
 				comp.setForeground(getForeground());
 			}
@@ -1043,7 +1044,7 @@ public class WhatIfPanel extends WizardPanel implements ExactConstants, ForceUpd
 				comp.setBackground(this.getTableHeader().getBackground());
 				comp.setFont(comp.getFont().deriveFont(Font.BOLD));
 			} else {
-				comp.setBackground(Color.WHITE);
+				comp.setBackground(getBackground());
 				comp.setFont(comp.getFont().deriveFont(Font.PLAIN));
 			}
 			return comp;

@@ -18,7 +18,6 @@
 
 package table;
 
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -48,7 +47,6 @@ public class ComboBoxCell extends DefaultCellEditor implements TableCellRenderer
 	public ComboBoxCell(Object[] valueSet) {
 		super(new JComboBox(valueSet));
 		jcb = (JComboBox) getComponent();
-		jcb.setBackground(Color.WHITE);
 		jcb.addActionListener(this);
 	}
 

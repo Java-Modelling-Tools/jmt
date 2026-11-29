@@ -17,6 +17,7 @@
  */
 package jmt.framework.gui.graph;
 
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Graphics2D;
 import java.awt.event.ActionEvent;
@@ -69,6 +70,8 @@ public class WhatIfPlot extends Plot {
 
 	public WhatIfPlot(double[] xAxis) {
 		super();
+		// the plot library draws a white area with black ink, whatever the look and feel
+		setBackground(Color.WHITE);
 		this.xAxis = xAxis;
 		// Adds popup menu
 		this.addMouseListener(new MouseAdapter() {

@@ -70,6 +70,11 @@ public final class Theme {
 		return isDark() ? new Color(0xFF8A80) : Color.RED;
 	}
 
+	/** @return the colour written as #RRGGBB, for HTML text */
+	public static String hex(Color color) {
+		return String.format("#%06X", color.getRGB() & 0xFFFFFF);
+	}
+
 	/** @return the colour of the title of a section that is switched off */
 	public static Color disabledTitle() {
 		return isDark() ? UIManager.getColor("Label.disabledForeground") : Color.LIGHT_GRAY;
