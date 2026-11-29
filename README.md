@@ -334,7 +334,6 @@ Java Modelling Tools includes the following third-party software that can be fre
 * FreeHEP VectorGraphics package, released under GNU LGPL License.
 * Apache Jakarta-ORO, released under Apache Software License.
 * JFEP, released under the Apache License, Version 2.0
-* JGoodies Looks, released under BSD open source License.
 * JGraph, released under GNU LGPL License.
 * Apache Log4j, released under Apache Software License.
 * Apache Commons, released under Apache Software License.

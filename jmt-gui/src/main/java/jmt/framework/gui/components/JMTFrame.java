@@ -25,7 +25,6 @@ import java.awt.event.WindowEvent;
 import java.util.Locale;
 
 import javax.swing.JFrame;
-import javax.swing.UIManager;
 import javax.swing.WindowConstants;
 
 import jmt.framework.gui.AppLocale;
@@ -46,7 +45,6 @@ public class JMTFrame extends JFrame {
 	 * 
 	 */
 	private static final long serialVersionUID = 1L;
-	private static final String DEFAULT_LOOK_AND_FEEL = "com.jgoodies.looks.plastic.Plastic3DLookAndFeel";
 
 	/** 
 	 * Auto manage closing operation
@@ -62,11 +60,7 @@ public class JMTFrame extends JFrame {
 	static {
 		// Must run first: captures the platform locale, then switches to English
 		AppLocale.platformDefault();
-		try {
-			UIManager.setLookAndFeel(DEFAULT_LOOK_AND_FEEL);
-		} catch (Exception ulafe) {
-			ulafe.printStackTrace();
-		}
+		Theme.apply();
 	}
 	
 	/**

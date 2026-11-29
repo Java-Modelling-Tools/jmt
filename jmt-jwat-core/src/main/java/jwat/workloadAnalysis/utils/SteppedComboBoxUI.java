@@ -6,7 +6,7 @@ import java.awt.Rectangle;
 import javax.swing.plaf.basic.BasicComboPopup;
 import javax.swing.plaf.basic.ComboPopup;
 
-import com.jgoodies.looks.plastic.PlasticComboBoxUI;
+import com.formdev.flatlaf.ui.FlatComboBoxUI;
 
 /**
  * Stepped user interface of the JWAT combo box.
@@ -20,7 +20,7 @@ import com.jgoodies.looks.plastic.PlasticComboBoxUI;
 /**
  * Stepped user interface of the JWAT combo box.
  */
-public class SteppedComboBoxUI extends PlasticComboBoxUI {
+public class SteppedComboBoxUI extends FlatComboBoxUI {
 	@Override
 	protected ComboPopup createPopup() {
 		BasicComboPopup popup = new BasicComboPopup(comboBox) {
