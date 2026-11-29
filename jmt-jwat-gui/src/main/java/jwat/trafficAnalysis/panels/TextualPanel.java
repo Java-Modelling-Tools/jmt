@@ -18,6 +18,7 @@
 
 package jwat.trafficAnalysis.panels;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.io.File;
@@ -241,7 +242,7 @@ public class TextualPanel extends WizardPanel implements JWATConstants {
 						setSelectedFile(new File(parent, name));
 					}
 					if (getSelectedFile().exists()) {
-						int resultValue = JOptionPane.showConfirmDialog(this, "<html>File <font color=#0000ff>" + name
+						int resultValue = JOptionPane.showConfirmDialog(this, "<html>File <font color=" + Theme.hex(Theme.blue()) + ">" + name
 								+ "</font> already exists in this folder.<br>Do you want to replace it?</html>", "JMT - Warning",
 								JOptionPane.OK_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
 						if (resultValue == JOptionPane.OK_OPTION) {

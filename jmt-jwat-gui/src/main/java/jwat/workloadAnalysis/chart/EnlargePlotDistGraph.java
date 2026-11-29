@@ -2,6 +2,7 @@ package jwat.workloadAnalysis.chart;
 
 //TODO: add popupmenu, save graphics
 
+import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
@@ -42,6 +43,8 @@ public class EnlargePlotDistGraph extends Plot implements MouseListener {
 	 * @param var
 	 */
 	public EnlargePlotDistGraph(ModelWorkloadAnalysis model, int var) {
+		// the plot library draws a white area with black ink, whatever the look and feel
+		setBackground(Color.WHITE);
 		this.var = var;
 		this.model = model;
 		this.model.addOnChangeVariableValue(new ChangeVariableListener() {

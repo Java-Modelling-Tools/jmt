@@ -26,6 +26,8 @@ public class DarkIconTest {
 			assertResolves("logo.gif", "logo_dark.gif");
 			assertResolves("logo_icl.png", "logo_icl_dark.png");
 			assertResolves("logo_spencer.png", "logo_spencer_dark.png");
+			assertResolves("StartScreenJWat.png", "StartScreenJWat_dark.png");
+			assertResolves("StartScreenJMCH.png", "StartScreenJMCH_dark.png");
 			for (String gif : new String[] { "Error", "Warning" }) {
 				assertResolves(gif + ".gif", gif + "_dark.gif");
 				java.awt.image.BufferedImage image = javax.imageio.ImageIO

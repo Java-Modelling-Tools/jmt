@@ -120,16 +120,16 @@ public class JobsDrawer extends JPanel implements Notifier/*, Runnable */{
 			gp = new GradientPaint(x, y, col1, x + w, y, col2, false);
 			g2d.setPaint(gp);
 			g2d.fill(a);
-			g2d.setPaint(Color.BLACK);
+			g2d.setPaint(getForeground());
 			g2d.draw(tjpath);
 
 			//legend:
 			for (int i = 0; i < 3; i++) {
-				drawCenteredText("" + (int) (totjobs * (i / 2.0)), Color.BLACK, x + w * i / 2, y + 1.25 * h, g2d, true);
+				drawCenteredText("" + (int) (totjobs * (i / 2.0)), getForeground(), x + w * i / 2, y + 1.25 * h, g2d, true);
 
 			}
 		} else {
-			drawCenteredText("total customer arrived: " + Formatter.formatNumber(donejobs, 0), Color.BLACK, this.getWidth() / 2.0,
+			drawCenteredText("total customer arrived: " + Formatter.formatNumber(donejobs, 0), getForeground(), this.getWidth() / 2.0,
 					this.getHeight() / 2.0, g2d, true);
 		}
 	}

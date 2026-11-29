@@ -18,6 +18,7 @@
 
 package jmt.jmch.wizard.panels.markovPanel;
 
+import javax.swing.UIManager;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -994,7 +995,7 @@ public class MMQueues extends JPanel {
 		try {
 			Q = ql.mediaJobs();
 			U = ql.utilization();
-			utilizationL.setForeground(Color.BLACK);
+			utilizationL.setForeground(UIManager.getColor("Label.foreground"));
 			utilizationL.setText(uStrS + Formatter.formatNumber(U, 2) + uStrE);
 			mediaJobsL.setText(nStrS + Formatter.formatNumber(Q, 2) + nStrE);
 
@@ -1027,7 +1028,7 @@ public class MMQueues extends JPanel {
 	}
 
 	private TitledBorder addTitle(String title, Font f) {
-		return new TitledBorder(null, title, TitledBorder.LEADING, TitledBorder.TOP, f, new java.awt.Color(0, 0, 0));
+		return new TitledBorder(null, title, TitledBorder.LEADING, TitledBorder.TOP, f, UIManager.getColor("TitledBorder.titleColor"));
 	}
 
 	public void stopProcessing(boolean isSaveFileOption) {

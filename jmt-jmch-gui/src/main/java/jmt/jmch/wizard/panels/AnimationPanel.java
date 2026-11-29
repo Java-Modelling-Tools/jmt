@@ -17,6 +17,7 @@
  */
 package jmt.jmch.wizard.panels;
 
+import javax.swing.UIManager;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -576,7 +577,7 @@ public class AnimationPanel extends JMCHWizardPanel implements GuiInterface{
 
         if (U > 0 && U <= 1) { 
             setUtilizationLabel(sliderTrafficProb, sliderTraffic);
-            trafficIntensityLabel.setForeground(Color.BLACK);
+            trafficIntensityLabel.setForeground(UIManager.getColor("Label.foreground"));
             start.setEnabled(canStart);
             nextStep.setEnabled(canStart);
         } else {

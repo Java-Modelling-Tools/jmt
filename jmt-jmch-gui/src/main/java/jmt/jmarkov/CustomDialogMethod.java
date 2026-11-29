@@ -18,7 +18,7 @@
 
 package jmt.jmarkov;
 
-import java.awt.Color;
+import javax.swing.UIManager;
 import java.awt.Frame;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -92,7 +92,7 @@ class CustomDialogMethod extends JDialog implements ActionListener, PropertyChan
 				}
 			}
 		});
-		textField.setBackground(Color.LIGHT_GRAY);
+		textField.setBackground(UIManager.getColor("TextField.inactiveBackground"));
 		mm1RB = new JRadioButton("M/M/1 Station, 1 Server", true);
 		mm1RB.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
@@ -102,7 +102,7 @@ class CustomDialogMethod extends JDialog implements ActionListener, PropertyChan
 				mmnkRB.setSelected(false);
 				textField.setEnabled(false);
 				textField.setText("");
-				textField.setBackground(Color.LIGHT_GRAY);
+				textField.setBackground(UIManager.getColor("TextField.inactiveBackground"));
 				numberLabel.setEnabled(false);
 
 			}
@@ -116,7 +116,7 @@ class CustomDialogMethod extends JDialog implements ActionListener, PropertyChan
 				mmnkRB.setSelected(false);
 				textField.setEnabled(false);
 				textField.setText("");
-				textField.setBackground(Color.LIGHT_GRAY);
+				textField.setBackground(UIManager.getColor("TextField.inactiveBackground"));
 				numberLabel.setEnabled(false);
 			}
 		});
@@ -129,7 +129,7 @@ class CustomDialogMethod extends JDialog implements ActionListener, PropertyChan
 				mmnRB.setSelected(true);
 				mmnkRB.setSelected(false);
 				textField.setEnabled(true);
-				textField.setBackground(Color.WHITE);
+				textField.setBackground(UIManager.getColor("TextField.background"));
 				numberLabel.setEnabled(true);
 			}
 		});
@@ -142,7 +142,7 @@ class CustomDialogMethod extends JDialog implements ActionListener, PropertyChan
 				mmnRB.setSelected(false);
 				mmnkRB.setSelected(true);
 				textField.setEnabled(true);
-				textField.setBackground(Color.WHITE);
+				textField.setBackground(UIManager.getColor("TextField.background"));
 				numberLabel.setEnabled(true);
 
 			}

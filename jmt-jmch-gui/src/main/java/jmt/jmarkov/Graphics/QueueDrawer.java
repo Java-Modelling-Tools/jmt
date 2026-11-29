@@ -22,6 +22,7 @@
  */
 package jmt.jmarkov.Graphics;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -291,9 +292,9 @@ public class QueueDrawer extends JComponent implements Notifier {
 				jobsInTheSystem++;
 			}
 		}
-		txtBounds = drawCenteredText("cust. in the system:" + jobsInTheSystem, queueC, Color.WHITE, panelW / 2.0, panelH - ELEM_HEIGHT, g2d, false,
+		txtBounds = drawCenteredText("cust. in the system:" + jobsInTheSystem, Theme.blue(), Color.WHITE, panelW / 2.0, panelH - ELEM_HEIGHT, g2d, false,
 				false);
-		drawCenteredText("cust. in the station:" + jobsInTheSystem, queueC, Color.WHITE, panelW / 2.0, panelH - txtBounds.getHeight() / 2.0, g2d,
+		drawCenteredText("cust. in the station:" + jobsInTheSystem, Theme.blue(), Color.WHITE, panelW / 2.0, panelH - txtBounds.getHeight() / 2.0, g2d,
 				false, true);
 		drawLegend(legendaC, legendaS, dCst.getFont(), dCst.getStartingGap(), dCst.getStartingGap(), g2d, true);
 	}
@@ -894,7 +895,7 @@ public class QueueDrawer extends JComponent implements Notifier {
 			if (draw) {
 				g2d.setColor(ca[i]);
 				g2d.fill(ra[i]);
-				g2d.setColor(Color.BLACK);
+				g2d.setColor(getForeground());
 				g2d.draw(ra[i]);
 				g2d.drawString(sa[i], (float) (x + gap * 2 + tr.getHeight()), (float) (y + gap + (tr.getHeight() + gap) * (i + 1) + tr.getHeight()
 						/ 2.0 - tr.getY() / 2.0));
@@ -906,6 +907,7 @@ public class QueueDrawer extends JComponent implements Notifier {
 		if (draw) {
 			g2d.drawRect((int) x, (int) y, (int) (maxw + 3.0 * gap + tr.getHeight()), (int) (y + (tr.getHeight() + gap) * (ca.length + 1) + gap));
 			g2d.drawRect((int) x, (int) y, (int) (maxw + 3.0 * gap + tr.getHeight()), (int) (tr.getHeight() + gap));
+			g2d.setColor(Color.BLACK);
 			g2d.fillRect((int) x, (int) y, (int) (maxw + 3.0 * gap + tr.getHeight()), (int) (tr.getHeight() + gap));
 			g2d.setColor(Color.WHITE);
 			g2d.drawString(ts, (float) (x + gap + (maxw - tr.getWidth() + tr.getHeight()) / 2.0), (float) (y + tr.getY() / 2.0 + tr.getHeight()));

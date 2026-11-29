@@ -66,6 +66,8 @@ public class EnlargePDF extends Plot implements MouseListener {
 	private double[] data;
 
 	public EnlargePDF(ModelFitting model) {
+		// the plot library draws a white area with black ink, whatever the look and feel
+		setBackground(Color.WHITE);
 		this.setConnected(false, 1);
 		this.setMarksStyle("various", 1);
 		this.setColors(new Color[] {Color.BLUE});

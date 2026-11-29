@@ -18,6 +18,7 @@
 
 package jmt.jmarkov;
 
+import javax.swing.UIManager;
 import java.awt.Color;
 import java.awt.Frame;
 import java.awt.GridBagConstraints;
@@ -104,14 +105,14 @@ public class CustomDialog extends JDialog implements ActionListener, PropertyCha
 				}
 			}
 		});
-		textField.setBackground(Color.LIGHT_GRAY);
+		textField.setBackground(UIManager.getColor("TextField.inactiveBackground"));
 		nolimitRB = new JRadioButton("Unlimited", true);
 		nolimitRB.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				nolimitRB.setSelected(true);
 				limitedRB.setSelected(false);
 				textField.setEnabled(false);
-				textField.setBackground(Color.LIGHT_GRAY);
+				textField.setBackground(UIManager.getColor("TextField.inactiveBackground"));
 			}
 		});
 		limitedRB = new JRadioButton("Limited (Type in)", false);
@@ -120,7 +121,7 @@ public class CustomDialog extends JDialog implements ActionListener, PropertyCha
 				limitedRB.setSelected(true);
 				nolimitRB.setSelected(false);
 				textField.setEnabled(true);
-				textField.setBackground(Color.WHITE);
+				textField.setBackground(UIManager.getColor("TextField.background"));
 			}
 		});
 
@@ -151,7 +152,7 @@ public class CustomDialog extends JDialog implements ActionListener, PropertyCha
 		logTextField = new JTextField(file.getAbsolutePath().toString(), 30);
 		logTextField.setEditable(false);
 		logTextField.setEnabled(false);
-		logTextField.setBackground(Color.LIGHT_GRAY);
+		logTextField.setBackground(UIManager.getColor("TextField.inactiveBackground"));
 
 		logButton = new JButton("Browse");
 		logButton.setEnabled(false);

@@ -68,6 +68,8 @@ public class EnlargeCDF extends Plot implements MouseListener {
 	private PlotPopup pop = new PlotPopup();
 
 	public EnlargeCDF(ModelFitting model, FittingAlgorithm engfitting, int distr) {
+		// the plot library draws a white area with black ink, whatever the look and feel
+		setBackground(Color.WHITE);
 		this.model = model;
 		this.engfitting = engfitting;
 		this.distribution = distr;

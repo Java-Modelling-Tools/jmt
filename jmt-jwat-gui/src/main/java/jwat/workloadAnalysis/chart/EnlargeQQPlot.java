@@ -80,6 +80,8 @@ public class EnlargeQQPlot extends Plot implements MouseListener {
 			1.64485, 1.75069, 1.88079, 2.05375, 2.32635, 3.10000 };
 
 	public EnlargeQQPlot(ModelWorkloadAnalysis model, int xVar, int distr) {
+		// the plot library draws a white area with black ink, whatever the look and feel
+		setBackground(Color.WHITE);
 		xvar = xVar;
 		this.model = model;
 		this.distribution = distr;

@@ -54,6 +54,8 @@ public class EnlargeQQPlotVarVar extends Plot implements MouseListener {
 	private PlotPopup pop = new PlotPopup();
 
 	public EnlargeQQPlotVarVar(ModelWorkloadAnalysis model, int xVar, int yVar) {
+		// the plot library draws a white area with black ink, whatever the look and feel
+		setBackground(Color.WHITE);
 		xvar = xVar;
 		yvar = yVar;
 		this.model = model;

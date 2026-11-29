@@ -18,6 +18,7 @@
 
 package common.startScreen;
 
+import javax.swing.UIManager;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -494,7 +495,7 @@ public class GraphStartScreen extends JMTFrame {
 		public Rollover() {
 			// Finds colors
 			normal = new JButton().getBackground();
-			rollover = new Color(181, 189, 214);
+			rollover = Theme.isDark() ? new Color(0x4F5B7D) : new Color(181, 189, 214);
 		}
 
 		/**
@@ -798,11 +799,11 @@ public class GraphStartScreen extends JMTFrame {
 			); // Top Tip -> DefMid
 
 			// Draw Dots
-			g2d.setColor(Color.BLACK);
+			g2d.setColor(ink());
 			g2d.fillOval(start_X - 5, mainLine_Y - 5, 10, 10); // Start dot
 			g2d.setColor(Color.WHITE);
 			g2d.fillOval(split_X - 4, mainLine_Y - 4, 8, 8); // Split hollow dot
-			g2d.setColor(Color.BLACK);
+			g2d.setColor(ink());
 			g2d.drawOval(split_X - 4, mainLine_Y - 4, 8, 8);
 
 			// Draw decision Diamonds (Using extracted text fields)
@@ -815,7 +816,7 @@ public class GraphStartScreen extends JMTFrame {
 			Font mainFont = new Font("Arial", Font.PLAIN, (int) Math.max(12, 14 * wScale));
 			Font smallFont = new Font("Arial", Font.PLAIN, (int) Math.max(9, 10 * wScale));
 
-			g2d.setColor(Color.BLACK);
+			g2d.setColor(ink());
 			g2d.setFont(mainFont);
 
 			g2d.drawString(TEXT_MODELS, txt_Models_X, txt_Models_Y);
@@ -842,6 +843,11 @@ public class GraphStartScreen extends JMTFrame {
 			g2d.drawString(TEXT_BOUNDS, txt_Asymptotic_X + (int)(15 * wScale), txt_Asymptotic_Y2);
 		}
 
+		// lines and text drawn straight on the window, not inside a shape
+		private Color ink() {
+			return Theme.isDark() ? UIManager.getColor("Label.foreground") : Color.BLACK;
+		}
+
 		// Helper to draw orthogonal connecting paths with an arrowhead at the last point
 		private void drawPath(Graphics2D g, boolean arrow, int... coords) {
 			for (int i = 0; i < coords.length - 2; i += 2) {
@@ -855,7 +861,7 @@ public class GraphStartScreen extends JMTFrame {
 				arr.addPoint(x, y);
 				arr.addPoint(x - arrSz, y - arrSz);
 				arr.addPoint(x - arrSz, y + arrSz);
-				g.setColor(Color.BLACK);
+				g.setColor(ink());
 				g.fillPolygon(arr);
 				g.setColor(new Color(180, 180, 180)); // reset line color
 			}
@@ -876,7 +882,7 @@ public class GraphStartScreen extends JMTFrame {
 
 			g.setColor(Color.BLACK);
 			Font originalFont = g.getFont();
-			g.setFont(new Font("Arial", Font.BOLD, (int) (originalFont.getSize() * 1.4f)));
+			g.setFont(new Font("Arial", Font.BOLD, (int) (originalFont.getSize() * 1.25f)));
 			FontMetrics fm = g.getFontMetrics();
 			String[] lines = text.split("\n");
 			int yOffset = cy - (fm.getHeight() * lines.length) / 2 + fm.getAscent();

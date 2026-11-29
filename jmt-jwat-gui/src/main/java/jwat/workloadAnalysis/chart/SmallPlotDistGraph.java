@@ -1,5 +1,6 @@
 package jwat.workloadAnalysis.chart;
 
+import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Rectangle;
 import java.awt.event.MouseAdapter;
@@ -48,6 +49,8 @@ public class SmallPlotDistGraph extends Plot {
 	 */
 	public SmallPlotDistGraph(ModelWorkloadAnalysis model) {
 		super();
+		// the plot library draws a white area with black ink, whatever the look and feel
+		setBackground(Color.WHITE);
 		setCursor(new Cursor(Cursor.HAND_CURSOR));
 		setToolTipText("Double click to enlarge this graph");
 		// Sets up plot properties
