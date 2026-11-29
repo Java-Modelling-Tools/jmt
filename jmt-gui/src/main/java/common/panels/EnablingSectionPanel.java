@@ -18,6 +18,7 @@
 
 package common.panels;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -289,7 +290,7 @@ public class EnablingSectionPanel extends WizardPanel implements CommonConstants
 				noticeText.setForeground(Color.RED);
 			} else {
 				noticeText.setText(NO_INPUT_PLACES_WARNING);
-				noticeText.setForeground(Color.BLUE);
+				noticeText.setForeground(Theme.blue());
 			}
 		} else {
 			boolean hasEnablingValues = false;
@@ -320,12 +321,12 @@ public class EnablingSectionPanel extends WizardPanel implements CommonConstants
 					noticeText.setForeground(Color.RED);
 				} else {
 					noticeText.setText(NO_ENABLING_CONDITION_WARNING);
-					noticeText.setForeground(Color.BLUE);
+					noticeText.setForeground(Theme.blue());
 				}
 			} else {
 				if (hasInvalidValues) {
 					noticeText.setText(INVALID_INPUT_CONDITION_WARNING);
-					noticeText.setForeground(Color.BLUE);
+					noticeText.setForeground(Theme.blue());
 				} else {
 					noticeText.setText("");
 					noticeText.setForeground(Color.BLACK);

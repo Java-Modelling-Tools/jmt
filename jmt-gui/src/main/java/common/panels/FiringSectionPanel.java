@@ -18,6 +18,7 @@
 
 package common.panels;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -255,7 +256,7 @@ public class FiringSectionPanel extends WizardPanel implements CommonConstants {
 
 		if (stationOutKeys.isEmpty()) {
 			noticeText.setText(NO_OUTPUT_STATIONS_WARNING);
-			noticeText.setForeground(Color.BLUE);
+			noticeText.setForeground(Theme.blue());
 		} else {
 			boolean hasSpecifiedValues = false;
 			OUTER_LOOP:
@@ -272,7 +273,7 @@ public class FiringSectionPanel extends WizardPanel implements CommonConstants {
 
 			if (!hasSpecifiedValues) {
 				noticeText.setText(NO_FIRING_OUTCOME_WARNING);
-				noticeText.setForeground(Color.BLUE);
+				noticeText.setForeground(Theme.blue());
 			} else {
 				noticeText.setText("");
 				noticeText.setForeground(Color.BLACK);

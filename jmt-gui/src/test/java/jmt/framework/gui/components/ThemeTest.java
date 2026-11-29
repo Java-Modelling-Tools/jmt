@@ -65,6 +65,28 @@ public class ThemeTest {
 		assertFalse(Theme.isDark());
 	}
 
+	/** JMT lays its screens out for 12-point text; FlatLaf's own default is larger and cuts labels off. */
+	@Test
+	public void keepsTheTwelvePointFont() {
+		for (String value : new String[] { "false", "true" }) {
+			select(value);
+			Theme.apply();
+			assertEquals(12, UIManager.getFont("Label.font").getSize());
+			assertEquals(12, UIManager.getFont("TableHeader.font").getSize());
+		}
+	}
+
+	/** Several JMT dialogs give their buttons a fixed width of 80, for example Continue in the problems window. */
+	@Test
+	public void continueFitsAnEightyPixelButton() {
+		select("false");
+		Theme.apply();
+		javax.swing.JButton button = new javax.swing.JButton("Continue");
+		int text = button.getFontMetrics(button.getFont()).stringWidth("Continue");
+		int room = 80 - button.getInsets().left - button.getInsets().right;
+		assertTrue(text + " does not fit in " + room, text <= room);
+	}
+
 	@Test
 	public void tabsHaveSolidSeparators() {
 		for (String value : new String[] { "false", "true" }) {

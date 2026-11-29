@@ -18,6 +18,7 @@
 
 package jsimgraph.controller;
 
+import jmt.framework.gui.components.Theme;
 import jsimgraph.JGraphMod.*;
 import jsimgraph.UtilPoint;
 import jsimgraph.definitions.JMTArc;
@@ -645,7 +646,7 @@ public class BezierEdgeModificationState extends UIStateDefault {
 	private void drawOverlay(Graphics2D g) {
 		//setting environment
 		Color bg = mediator.getGraphBackground();
-		Color fg = Color.BLUE;
+		Color fg = Theme.blue();
 		g.setColor(bg);
 		g.setXORMode(fg);
 		createDashedGraphics(g);

@@ -18,8 +18,11 @@
 package jmt.framework.gui.components;
 
 import java.awt.Color;
+import java.awt.Font;
 
 import javax.swing.UIManager;
+import javax.swing.plaf.FontUIResource;
+import javax.swing.plaf.InsetsUIResource;
 
 import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLightLaf;
@@ -40,6 +43,10 @@ public final class Theme {
 		// JMT uses no native window decorations, and loading the library warns on JDK 24+
 		System.setProperty("flatlaf.useNativeLibrary", "false");
 		boolean dark = isDarkSelected();
+		// JMT lays its screens out for this size; FlatLaf's own default is larger and cuts labels off
+		UIManager.put("defaultFont", new FontUIResource(Font.DIALOG, Font.PLAIN, 12));
+		// narrower than FlatLaf's, so that the fixed-width buttons of JMT's dialogs still show their text
+		UIManager.put("Button.margin", new InsetsUIResource(2, 6, 2, 6));
 		if (install(dark ? FlatDarkLaf.class.getName() : FlatLightLaf.class.getName())) {
 			UIManager.put("TabbedPane.showTabSeparators", Boolean.TRUE);
 			UIManager.put("TabbedPane.tabSeparatorsFullHeight", Boolean.TRUE);
@@ -50,6 +57,11 @@ public final class Theme {
 	/** @return true iff the installed look and feel is the dark one */
 	public static boolean isDark() {
 		return UIManager.getLookAndFeel() instanceof FlatDarkLaf;
+	}
+
+	/** @return blue for notices and guide lines, light enough to read on a dark background */
+	public static Color blue() {
+		return isDark() ? new Color(0x6CB0FF) : Color.BLUE;
 	}
 
 	/** @return the saved choice, which may differ from the running look until the next start */

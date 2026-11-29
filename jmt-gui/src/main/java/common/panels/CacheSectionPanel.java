@@ -18,6 +18,7 @@
 
 package common.panels;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -216,7 +217,7 @@ public class CacheSectionPanel extends WizardPanel implements CommonConstants {
 			} else {
 				JLabel label = new JLabel((String) value, SwingConstants.CENTER);
 				if (warningRows[row]) {
-					label.setForeground(Color.BLUE);
+					label.setForeground(Theme.blue());
 				}
 				return label;
 			}

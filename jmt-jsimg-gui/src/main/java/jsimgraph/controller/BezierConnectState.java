@@ -1,5 +1,6 @@
 package jsimgraph.controller;
 
+import jmt.framework.gui.components.Theme;
 import jsimgraph.JGraphMod.CellComponent;
 import jsimgraph.JGraphMod.InputPort;
 import jsimgraph.JGraphMod.JmtCell;
@@ -409,7 +410,7 @@ public class BezierConnectState extends UIStateDefault {
 
         //setting environment
         Color bg = mediator.getGraphBackground();
-        Color fg = Color.BLUE;
+        Color fg = Theme.blue();
         g.setColor(bg);
         g.setXORMode(fg);
         createDashedGraphics(g);

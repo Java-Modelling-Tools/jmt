@@ -85,6 +85,15 @@ public class DarkColoursTest {
 					f.setAccessible(true);
 					Mediator m = (Mediator) f.get(window);
 					m.newModel();
+					Field start = Mediator.class.getDeclaredField("graph");
+					start.setAccessible(true);
+					JGraph fresh = (JGraph) start.get(m);
+					if (dark) {
+						assertTrue("initial grid", luminance(fresh.getGridColor()) > luminance(fresh.getBackground()) + 20);
+					} else {
+						// today's pale dots, not the look and feel's saturated blue
+						org.junit.Assert.assertEquals(new Color(195, 212, 232).getRGB(), fresh.getGridColor().getRGB());
+					}
 					assertTrue("guide lines", Math.abs(luminance(m.getGraphForeground()) - luminance(m.getGraphBackground())) > 100);
 					for (int toggle = 1; toggle <= 2; toggle++) {
 						m.toggleGrid();

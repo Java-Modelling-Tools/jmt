@@ -1,5 +1,6 @@
 package common.panels;
 
+import jmt.framework.gui.components.Theme;
 import common.CommonConstants;
 import common.definitions.ClassDefinition;
 import common.definitions.StationDefinition;
@@ -207,7 +208,7 @@ public class EnablingSectionPanelForServer extends WizardPanel implements Common
                 noticeText.setForeground(Color.RED);
             }else{
                 noticeText.setText(NO_INPUT_PLACES_WARNING);
-                noticeText.setForeground(Color.BLUE);
+                noticeText.setForeground(Theme.blue());
             }
         }else{
             boolean hasSpecifiedValues = false;
@@ -260,12 +261,12 @@ public class EnablingSectionPanelForServer extends WizardPanel implements Common
                     noticeText.setForeground(Color.RED);
                 }else{
                     noticeText.setText(NO_INPUT_CONDITION_WARNING);
-                    noticeText.setForeground(Color.BLUE);
+                    noticeText.setForeground(Theme.blue());
                 }
             }else{
                 if(hasInvalidValues){
                     noticeText.setText(INVALID_INPUT_CONDITION_WARNING);
-                    noticeText.setForeground(Color.BLUE);
+                    noticeText.setForeground(Theme.blue());
                 }else if(hasInvalidResourceValue){
                     noticeText.setText(INVALID_RESOURCE_CONDITION_WARNING);
                     noticeText.setForeground(Color.RED);

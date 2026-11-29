@@ -676,6 +676,8 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		}
 		resetMouseState();
 		graph = new JmtJGraph(this);
+		// not the look and feel's own grid colour, which is a saturated blue
+		graph.setGridColor(Theme.isDark() ? new Color(0x6A6E70) : new Color(195, 212, 232));
 		graph.setModel(new DefaultGraphModel());
 
 		graph.getGraphLayoutCache().setFactory(new JmtDefaultCellViewFactory(this) {
