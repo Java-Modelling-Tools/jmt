@@ -199,7 +199,6 @@ public class ServiceTimesPanel extends ParameterOptionPanel {
 			description.setText(DESCRIPTION);
 			classChooser.addItem("All classes");
 		}
-		from.setBackground(Color.WHITE);
 		stationChooserLabel = new JLabel("Station:");
 		edit.add(fromLabel);
 		edit.add(from);

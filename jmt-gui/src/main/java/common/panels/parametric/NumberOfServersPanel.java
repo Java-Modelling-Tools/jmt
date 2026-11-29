@@ -126,7 +126,6 @@ public class NumberOfServersPanel extends ParameterOptionPanel {
             description.setText(DESCRIPTION_SERVER_TYPES);
         }
 
-        from.setBackground(Color.WHITE);
         stationChooserLabel = new JLabel("Station:");
         edit.add(fromLabel);
         edit.add(from);

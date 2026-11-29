@@ -18,6 +18,7 @@
 
 package common.panels;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -559,9 +560,9 @@ public class BlockingRegionGroupPanel extends WizardPanel implements CommonConst
 					setBackground(table.getBackground());
 				}
 				if (classAvailableToGroup[row]) {
-					setBackground(Color.WHITE);
+					setBackground(Theme.isDark() ? table.getBackground() : Color.WHITE);
 				} else {
-					setBackground(Color.LIGHT_GRAY);
+					setBackground(Theme.isDark() ? new Color(0x5A5D60) : Color.LIGHT_GRAY);
 				}
 				return this;
 			}

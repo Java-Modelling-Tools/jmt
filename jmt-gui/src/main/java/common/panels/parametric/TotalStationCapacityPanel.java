@@ -126,7 +126,6 @@ public class TotalStationCapacityPanel extends ParameterOptionPanel {
 
         description.setText(DESCRIPTION);
 
-        from.setBackground(Color.WHITE);
         stationChooserLabel = new JLabel("Station:");
         edit.add(fromLabel);
         edit.add(from);

@@ -236,7 +236,6 @@ public class RoutingProbabilitiesPanel extends ParameterOptionPanel {
             description.setText(DESCRIPTION);
             classChooser.addItem("All classes");
         }
-        from.setBackground(Color.WHITE);
         sourceStationChooserLabel = new JLabel("Source Station: ");
         destinationStationChooserLabel = new JLabel("Destination Station: ");
         edit.add(fromLabel);

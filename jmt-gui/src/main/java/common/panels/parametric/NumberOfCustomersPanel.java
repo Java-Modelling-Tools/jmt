@@ -174,7 +174,6 @@ public class NumberOfCustomersPanel extends ParameterOptionPanel {
 		from.setEnabled(false);
 		from.setText(Integer.toString((int) NCPA.getInitialValue()));
 		from.setBorder(new TitledBorder(""));
-		from.setBackground(Color.WHITE);
 		from.setAlignmentX(SwingConstants.EAST);
 		from.setToolTipText("To change number of jobs double click here");
 		toLabel = new JLabel("To N: ");
@@ -532,14 +531,14 @@ public class NumberOfCustomersPanel extends ParameterOptionPanel {
 					if (thisClass == NCPA.getReferenceClass()) {
 						c.setForeground(Color.RED);
 					} else {
-						c.setForeground(Color.BLACK);
+						c.setForeground(getForeground());
 					}
 				} else {
 					c.setForeground(Color.RED);
 				}
 			} else {
 				c = dtcr.getTableCellRendererComponent(this, "-", false, false, row, column);
-				c.setForeground(Color.BLACK);
+				c.setForeground(getForeground());
 			}
 			((JLabel) c).setToolTipText(cd.getClassName(cd.getClosedClassKeys().get(column)));
 			return dtcr;

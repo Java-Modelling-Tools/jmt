@@ -169,7 +169,6 @@ public class ArrivalRatesPanel extends ParameterOptionPanel {
 			singleClass.setSelected(false);
 			allClass.setSelected(true);
 		}
-		from.setBackground(Color.WHITE);
 		edit.add(fromLabel);
 		edit.add(from);
 		edit.add(toLabel);

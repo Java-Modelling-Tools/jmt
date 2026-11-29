@@ -18,7 +18,6 @@
 package common.panels;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dialog;
 import java.awt.Dimension;
@@ -111,7 +110,6 @@ public class WarningWindow {
 			box.add(getEntry(i.next()));
 		}
 
-		box.setBackground(Color.WHITE);
 
 		main.add(new JScrollPane(box), BorderLayout.CENTER);
 
