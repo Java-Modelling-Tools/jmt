@@ -20,6 +20,8 @@ package common;
 
 import java.net.URL;
 
+import jmt.framework.gui.components.Theme;
+
 import jmt.framework.gui.image.ImageLoader;
 
 /**
@@ -40,6 +42,14 @@ public class ImageLoaderImpl extends ImageLoader {
 	 */
 	@Override
 	protected URL getImageURL(String resourceName) {
+		// "name_dark.ext" beside "name.ext" replaces it under the dark theme
+		int dot = resourceName.lastIndexOf('.');
+		if (dot > 0 && Theme.isDark()) {
+			URL dark = ImageLoaderImpl.class.getResource(resourceName.substring(0, dot) + "_dark" + resourceName.substring(dot));
+			if (dark != null) {
+				return dark;
+			}
+		}
 		return ImageLoaderImpl.class.getResource(resourceName);
 	}
 
