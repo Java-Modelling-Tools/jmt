@@ -536,7 +536,7 @@ public class JmtEdgeRenderer extends EdgeRenderer implements CellViewRenderer {
 				if (view.endShape != null) {
 					if (endDeco == GraphConstants.ARROW_CIRCLE || endDeco == GraphConstants.ARROW_TECHNICAL) {
 						if (endFill) {
-							var3.setColor(new Color(255, 255, 255));
+							var3.setColor(mediator.getGraphBackground());
 							var3.fill(view.endShape);
 						}
 						var3.setColor(getForeground());
@@ -585,7 +585,7 @@ public class JmtEdgeRenderer extends EdgeRenderer implements CellViewRenderer {
 	 */
 	private void drawControlPoints(Graphics2D var3) {
 		var3.setStroke(new BasicStroke(lineWidth));
-		var3.setColor(Color.black);
+		var3.setColor(getForeground());
 		JmtEdgeView edgeView = (JmtEdgeView) view;
 		List points = edgeView.getPoints();
 		int side = 6;
@@ -604,7 +604,7 @@ public class JmtEdgeRenderer extends EdgeRenderer implements CellViewRenderer {
 		var3.draw(rect);
 		var3.setColor(highlightColor);
 		var3.fill(rect);
-		var3.setColor(Color.black);
+		var3.setColor(getForeground());
 	}
 
 	/**

@@ -1079,6 +1079,11 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	 * 		not have a background color,
 	 *		the background color of its parent is returned
 	 */
+	/** The colour of ink on the canvas: guide lines and curves are drawn with it. */
+	public Color getGraphForeground() {
+		return graph.getForeground();
+	}
+
 	public Color getGraphBackground() {
 		return graph.getBackground();
 	}
@@ -3603,11 +3608,11 @@ JMVALauncherService.Registry.launch(output);
 		if (this.getGraph().isGridEnabled()) {
 			this.getGraph().setGridEnabled(false); // disables the grid
 			this.getGraph().setGridMode(0); // displays dots in the background
-			this.getGraph().setGridColor(Color.BLACK);
+			this.getGraph().setGridColor(Theme.isDark() ? new Color(0x8A8A8A) : Color.BLACK);
 		} else {
 			this.getGraph().setGridEnabled(true); // enables the grid
 			this.getGraph().setGridMode(2); // displays a grid in the background
-			this.getGraph().setGridColor(Color.LIGHT_GRAY);
+			this.getGraph().setGridColor(Theme.isDark() ? new Color(0x6A6E70) : Color.LIGHT_GRAY);
 		}
 	}
 

@@ -360,7 +360,7 @@ public class BezierConnectState extends UIStateDefault {
      * @param g Graphics2D
      */
     private void drawCurve(Graphics2D g) {
-        Color fg = Color.BLACK;
+        Color fg = mediator.getGraphForeground();
         g.setColor(fg);
         int n = arcs.size();
         GeneralPath shape = new GeneralPath();

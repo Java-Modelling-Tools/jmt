@@ -23,6 +23,7 @@ import javax.swing.JViewport;
 import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 
+import jmt.framework.gui.components.Theme;
 import org.jgraph.JGraph;
 import org.jgraph.event.GraphLayoutCacheEvent;
 import org.jgraph.event.GraphLayoutCacheListener;
@@ -39,14 +40,15 @@ public class Minimap extends JComponent {
 
 	private static final long serialVersionUID = 1L;
 
-	// colours kept together so that a dark theme can change them
-	private static final Color BACKGROUND = new Color(245, 245, 245);
-	private static final Color BORDER = new Color(150, 150, 150);
-	private static final Color STATION = new Color(74, 92, 140);
-	private static final Color CONNECTION = new Color(130, 130, 130);
-	private static final Color REGION = new Color(200, 120, 40);
-	private static final Color VIEW = new Color(40, 110, 220);
-	private static final Color VIEW_FILL = new Color(40, 110, 220, 35);
+	// colours kept together; chosen once, as the theme cannot change while JMT runs
+	private final boolean dark = Theme.isDark();
+	private final Color BACKGROUND = new Color(dark ? 0x2B2D30 : 0xF5F5F5);
+	private final Color BORDER = new Color(dark ? 0x6E6E6E : 0x969696);
+	private final Color STATION = new Color(dark ? 0x8FA8E0 : 0x4A5C8C);
+	private final Color CONNECTION = new Color(dark ? 0x8A8A8A : 0x828282);
+	private final Color REGION = new Color(0xC87828);
+	private final Color VIEW = new Color(dark ? 0x5A9BFF : 0x286EDC);
+	private final Color VIEW_FILL = new Color(VIEW.getRed(), VIEW.getGreen(), VIEW.getBlue(), 35);
 
 	private final JGraph graph;
 	private final JViewport viewport;

@@ -901,7 +901,7 @@ public class BezierEdgeModificationState extends UIStateDefault {
 				topLeftPoint.getX() - side / 2.0, topLeftPoint.getY() - side / 2.0,
 				side, side);
 		//Draw in black the outline of the rectangle
-		graphics.setColor(Color.BLACK);
+		graphics.setColor(mediator.getGraphForeground());
 		graphics.draw(rect);
 
 		//Fill the rectangle with the chosen color

@@ -45,6 +45,7 @@ import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
+import javax.swing.UIManager;
 import javax.swing.JScrollPane;
 import javax.swing.ListCellRenderer;
 import javax.swing.ListSelectionModel;
@@ -180,7 +181,7 @@ public class JModelProblemsWindow extends JDialog {
 		JPanel containerPanel = new JPanel();
 		containerPanel.setLayout(new BorderLayout());
 		JPanel blankPanel = new JPanel();
-		blankPanel.setBackground(Color.WHITE);
+		blankPanel.setBackground(UIManager.getColor("List.background"));
 		containerPanel.add(problemsList, BorderLayout.NORTH);
 		containerPanel.add(blankPanel, BorderLayout.CENTER);
 
@@ -724,8 +725,8 @@ public class JModelProblemsWindow extends JDialog {
 			label.setMaximumSize(new Dimension((int)(111 ), (int)(1000 )));
 			label.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
 			label.setOpaque(true);
-			label.setBackground(isSelected ? list.getSelectionBackground() : Color.WHITE);
-			label.setForeground(isSelected ? list.getSelectionForeground() : Color.BLACK);
+			label.setBackground(isSelected ? list.getSelectionBackground() : list.getBackground());
+			label.setForeground(isSelected ? list.getSelectionForeground() : list.getForeground());
 			label.setFont(isSelected ? label.getFont().deriveFont(Font.BOLD) : label.getFont().deriveFont(Font.ROMAN_BASELINE));
 
 			JLabel description = null;
@@ -735,8 +736,8 @@ public class JModelProblemsWindow extends JDialog {
 			description.setMaximumSize(new Dimension((int)(871 ), (int)(1000 )));
 			description.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
 			description.setOpaque(true);
-			description.setBackground(isSelected ? list.getSelectionBackground() : Color.WHITE);
-			description.setForeground(isSelected ? list.getSelectionForeground() : Color.BLACK);
+			description.setBackground(isSelected ? list.getSelectionBackground() : list.getBackground());
+			description.setForeground(isSelected ? list.getSelectionForeground() : list.getForeground());
 			description.setFont(isSelected ? description.getFont().deriveFont(Font.BOLD) : description.getFont().deriveFont(Font.ROMAN_BASELINE));
 
 			pane.add(label);
