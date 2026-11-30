@@ -437,7 +437,7 @@ public class GraphStartScreen extends JMTFrame {
 					Theme.setInterfaceScale(chosen);
 					// a size too large for the screen can put this choice out of reach
 					JOptionPane.showMessageDialog(GraphStartScreen.this, Theme.RESTART_MESSAGE
-							+ "\nIf JMT is then too large, edit " + Theme.SCALE_PREFERENCE + " in "
+							+ "\nIf JMT is then too large, close JMT and edit " + Theme.SCALE_PREFERENCE + " in "
 							+ new File(Defaults.getWorkingPath(), "defaults.conf").getAbsolutePath());
 				}
 			}

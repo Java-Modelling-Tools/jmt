@@ -236,7 +236,7 @@ interfaceScale=2
 fontSize=12
 ```
 
-A scale given on the command line (`java -Dsun.java2d.uiScale=2 -jar ...`) wins over the file.
+Close JMT before editing the file, because JMT rewrites it while running. A scale given on the command line (`java -Dsun.java2d.uiScale=2 -jar ...`) wins over the file.
 
 ### Command-line simulation (no GUI)
 

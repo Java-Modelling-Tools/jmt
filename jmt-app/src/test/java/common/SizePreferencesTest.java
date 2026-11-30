@@ -95,6 +95,8 @@ public class SizePreferencesTest {
 		assertTrue(message, message.contains(Theme.RESTART_MESSAGE));
 		String file = new File(Defaults.getWorkingPath(), "defaults.conf").getAbsolutePath();
 		assertTrue(message, message.contains(file));
+		// JMT rewrites the file as it runs, so an edit made while it is open can be lost
+		assertTrue(message, message.contains("close JMT"));
 		message = null;
 		select(Theme.FONT_PREFERENCE, "14");
 		assertEquals(14, Theme.fontSize());
