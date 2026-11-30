@@ -23,6 +23,7 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Frame;
+import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
@@ -34,6 +35,7 @@ import jmt.framework.gui.components.JMTDialog;
 import jmt.framework.gui.wizard.WizardPanel;
 import common.CommonConstants;
 import common.Defaults;
+import jmt.framework.gui.components.Theme;
 
 /**
  * <p>Title: Parameter selection Dialog Factory</p>
@@ -56,6 +58,14 @@ public class DialogFactory {
 	 */
 	public DialogFactory(Frame mainWindow) {
 		this.mainWindow = mainWindow;
+	}
+
+	/** Tables share the dialog's width, so a larger font needs a wider dialog to keep its headings. */
+	static int widthFor(int requested, int fontSize, int screenWidth) {
+		if (fontSize <= 12) {
+			return requested;
+		}
+		return Math.max(requested, Math.min(screenWidth, 1024 * fontSize / 12));
 	}
 
 	private void createDialog(int width, int height) {
@@ -103,7 +113,7 @@ public class DialogFactory {
 	 * @param title title of this dialog
 	 */
 	public void getDialog(final JComponent panel, String title, int width, int height, boolean saveSize, String defaultWidthProp, String defaultHeightProp) {
-		createDialog(width, height);
+		createDialog(widthFor(width, Theme.fontSize(), Toolkit.getDefaultToolkit().getScreenSize().width), height);
 		// Adds input panel
 		dialogFrame.getContentPane().add(panel, BorderLayout.CENTER);
 		// Sets title

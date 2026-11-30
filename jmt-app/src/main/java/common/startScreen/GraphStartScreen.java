@@ -291,7 +291,8 @@ public class GraphStartScreen extends JMTFrame {
 		title.setBorder(BorderFactory.createEmptyBorder(8, 8, 0, 0));
 		this.getContentPane().add(title, BorderLayout.NORTH);
 		// at the bottom edge: a row among the intro buttons would hide more of the diagram behind them
-		this.getContentPane().add(createPreferencesRow(), BorderLayout.SOUTH);
+		JPanel preferences = createPreferencesRow();
+		this.getContentPane().add(preferences, BorderLayout.SOUTH);
 		mainPanel.setBorder(BorderFactory.createEmptyBorder(BORDERSIZE, BORDERSIZE, BORDERSIZE, BORDERSIZE));
 
 		// Adds the custom diagram drawing panel
@@ -321,7 +322,9 @@ public class GraphStartScreen extends JMTFrame {
 		// Now adds a panel with logo on the top of everything else. Uses glassPanel to
 		// perform this
 		JPanel topPanel = new JPanel(new BorderLayout());
-		topPanel.setBorder(BorderFactory.createEmptyBorder(60, BORDERSIZE, BORDERSIZE, BORDERSIZE));
+		// the layer lies over the whole window and the animation is opaque: stop above the preferences
+		topPanel.setBorder(BorderFactory.createEmptyBorder(60, BORDERSIZE,
+				Math.max(BORDERSIZE, preferences.getPreferredSize().height), BORDERSIZE));
 		topPanel.setOpaque(false);
 		JPanel leftPanel = new JPanel(new BorderLayout());
 		leftPanel.setOpaque(false);

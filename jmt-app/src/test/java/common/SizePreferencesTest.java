@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
+import java.awt.Rectangle;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -15,6 +16,7 @@ import java.io.File;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
@@ -100,6 +102,43 @@ public class SizePreferencesTest {
 		message = null;
 		select(Theme.FONT_PREFERENCE, "14");
 		assertEquals("the same choice again says nothing", null, message);
+	}
+
+	/** The logo layer lies over the whole window; where it covers the row it has to be see-through. */
+	@Test
+	public void nothingPaintsOverThePreferencesRow() throws Exception {
+		Defaults.set(Theme.FONT_PREFERENCE, "16");
+		SwingUtilities.invokeAndWait(new Runnable() {
+			public void run() {
+				Theme.apply();
+			}
+		});
+		open();
+		SwingUtilities.invokeAndWait(new Runnable() {
+			public void run() {
+				screen.setVisible(true);
+				screen.validate();
+				Component row = combo(Theme.FONT_PREFERENCE).getParent();
+				Rectangle area = SwingUtilities.convertRectangle(row.getParent(), row.getBounds(), screen.getGlassPane());
+				assertSeeThrough((Container) screen.getGlassPane(), area);
+			}
+		});
+		Defaults.set(Theme.FONT_PREFERENCE, font);
+		SwingUtilities.invokeAndWait(new Runnable() {
+			public void run() {
+				Theme.apply();
+			}
+		});
+	}
+
+	private void assertSeeThrough(Container container, Rectangle area) {
+		for (Component child : container.getComponents()) {
+			if (child instanceof JPanel) {
+				Rectangle bounds = SwingUtilities.convertRectangle(container, child.getBounds(), screen.getGlassPane());
+				assertTrue("an opaque panel covers the row: " + bounds, !child.isOpaque() || !bounds.intersects(area));
+				assertSeeThrough((Container) child, area);
+			}
+		}
 	}
 
 	private void open() throws Exception {
