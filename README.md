@@ -271,6 +271,10 @@ Run a simulation model file directly from the command line:
 <!-- REPORTING ISSUES -->
 ## Reporting Issues
 
+**From inside JMT:** when a simulation or solver fails, or JMT hits an unexpected error, press **Report a bug…** (also under **Help**, for hangs and wrong results). JMT saves a zip with `bug.md`, your model, the log since JMT started and your settings, then opens a filled-in GitHub issue or an email to jmt@univaq.it; you attach the zip. JMT sends nothing by itself.
+
+Folder paths and email addresses are removed from everything in the zip, and your user and computer names from the description, log and settings. Names you chose for stations and classes stay, and a GitHub issue is public. **Description only** sends just the title and text you see.
+
 If you encounter a bug, have a new idea, or want to propose a project, we want to hear about it! To help us process requests efficiently, we use GitHub issue templates. 
 
 When opening a new issue, please select the appropriate template and fill it out as completely as possible:
