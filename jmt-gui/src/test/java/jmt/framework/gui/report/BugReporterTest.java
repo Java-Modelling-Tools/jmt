@@ -42,7 +42,13 @@ public class BugReporterTest {
 		final List<URI> browsed = new ArrayList<URI>();
 		final List<URI> mailed = new ArrayList<URI>();
 		final List<String> told = new ArrayList<String>();
-		Runnable whileChoosing;
+		boolean confirm = true;
+		final List<String> confirmed = new ArrayList<String>();
+
+		public boolean confirm(java.awt.Component parent, String message) {
+			confirmed.add(message);
+			return confirm;
+		}
 
 		public File chooseZip(java.awt.Component parent, String suggestedName) {
 			chosen++;
@@ -74,9 +80,24 @@ public class BugReporterTest {
 		fake.zip = new File(folder.getRoot(), "bug.zip");
 	}
 
+	private final ReportConfig config = ReportConfig.load();
+	private final Scrubber scrubber = new Scrubber("/home/jane", "jane", "pc");
+
 	private ReportDialog dialog() {
-		BugReport report = new BugReport(null, "it broke", null, new Scrubber("/home/jane", "jane", "pc"), null, 0, null);
-		return new ReportDialog(null, report, fake);
+		ReportDialog dialog = new ReportDialog(null, config, fake);
+		dialog.collected(new DiagnosticCollector(scrubber, config)
+				.failure("it broke", new IllegalStateException("boom")).collect(), scrubber);
+		return dialog;
+	}
+
+	private static JTextArea area(ReportDialog dialog, String name) {
+		return find(dialog, JTextArea.class, name);
+	}
+
+	/** Fills in the one required field and goes to the preview. */
+	private static void preview(ReportDialog dialog) {
+		area(dialog, "description").setText("my own words, from /home/jane/m");
+		click(dialog, "preview");
 	}
 
 	private static <T extends Component> T find(Component from, Class<T> type, String name) {
@@ -124,25 +145,79 @@ public class BugReporterTest {
 	}
 
 	@Test
-	public void descriptionOnlyWritesNoFile() throws Exception {
+	public void theDescriptionIsRequired() {
 		ReportDialog dialog = dialog();
-		find(dialog, JTextArea.class, "description").setText("my own words, from /home/jane/m");
-		find(dialog, JTextField.class, "title").setText("my title");
-		click(dialog, "descriptionOnly");
-		assertEquals(0, fake.chosen);
-		assertEquals(0, folder.getRoot().list().length);
-		String link = URLDecoder.decode(fake.browsed.get(0).toString(), "UTF-8");
-		assertTrue(link, link.contains("title=my title&body=my own words, from ~/m"));
-		assertFalse(link, link.contains("it broke"));
+		click(dialog, "preview");
+		assertTrue(fake.told.get(0), fake.told.get(0).contains("describe"));
+		assertEquals("", area(dialog, "report").getText());
 	}
 
 	@Test
-	public void acceptSavesTheZipThenOpensTheLink() {
+	public void nothingCanBeSentBeforeTheDiagnosticsAreCollected() {
+		ReportDialog dialog = new ReportDialog(null, config, fake);
+		assertFalse(find(dialog, AbstractButton.class, "preview").isEnabled());
+		assertTrue(area(dialog, "diagnostics").getText().startsWith("Collecting"));
+	}
+
+	@Test
+	public void theCollectedInformationCanBeInspected() {
+		String shown = area(dialog(), "diagnostics").getText();
+		for (String part : new String[] { "**Architecture**", "it broke", "IllegalStateException: boom" }) {
+			assertTrue(part, shown.contains(part));
+		}
+	}
+
+	@Test
+	public void withoutTheTickOnlyTheUsersTextAndTheVersionsLeave() throws Exception {
+		ReportDialog dialog = dialog();
+		assertFalse("off by default", find(dialog, AbstractButton.class, "details").isSelected());
+		find(dialog, JTextField.class, "title").setText("my title");
+		preview(dialog);
+		assertTrue(fake.browsed.isEmpty());
+		click(dialog, "send");
+		assertEquals(0, fake.chosen);
+		assertEquals(0, folder.getRoot().list().length);
+		String link = URLDecoder.decode(fake.browsed.get(0).toString(), "UTF-8");
+		assertTrue(link, link.contains("title=my title&labels=bug&body=## Description"));
+		assertTrue(link, link.contains("my own words, from ~/m") && link.contains("## Environment"));
+		assertFalse(link, link.contains("boom"));
+	}
+
+	@Test
+	public void theEditedPreviewIsWhatGetsSent() throws Exception {
+		ReportDialog dialog = dialog();
+		preview(dialog);
+		area(dialog, "report").setText("changed by me in /home/jane/z");
+		click(dialog, "back");
+		click(dialog, "preview");
+		assertEquals("edits survive going back and forth", "changed by me in /home/jane/z",
+				area(dialog, "report").getText());
+		click(dialog, "send");
+		assertTrue(URLDecoder.decode(fake.browsed.get(0).toString(), "UTF-8").endsWith("body=changed by me in ~/z"));
+	}
+
+	@Test
+	public void nothingOpensWithoutConfirmation() {
+		fake.confirm = false;
+		ReportDialog dialog = dialog();
+		click(dialog, "details");
+		preview(dialog);
+		click(dialog, "send");
+		assertTrue(fake.confirmed.get(0), fake.confirmed.get(0).contains("publicly visible on GitHub"));
+		assertEquals(0, fake.chosen);
+		assertTrue(fake.browsed.isEmpty());
+	}
+
+	@Test
+	public void withTheTickTheZipIsSavedThenTheDraftOpens() {
 		ReportDialog dialog = dialog();
 		click(dialog, "email");
-		String notice = find(dialog, JTextArea.class, "notice").getText();
+		click(dialog, "details");
+		String notice = area(dialog, "notice").getText();
 		assertTrue(notice, notice.startsWith("The model and log will be sent to the JMT team."));
-		click(dialog, "accept");
+		preview(dialog);
+		assertTrue(area(dialog, "report").getText().contains("boom"));
+		click(dialog, "send");
 		assertTrue(fake.zip.isFile());
 		assertEquals(1, fake.mailed.size());
 		assertTrue(fake.browsed.isEmpty());
@@ -150,8 +225,13 @@ public class BugReporterTest {
 	}
 
 	@Test
-	public void githubNoticeSaysPublic() {
-		String notice = find(dialog(), JTextArea.class, "notice").getText();
+	public void theNoticesSayWhatBecomesPublicAndHowToReportVulnerabilities() {
+		ReportDialog dialog = dialog();
+		String notice = area(dialog, "notice").getText();
+		assertTrue(notice, notice.startsWith("Only the title and text of the report are sent, and they are public"));
+		assertTrue(notice, notice.contains("security vulnerability") && notice.contains("jmt@univaq.it"));
+		click(dialog, "details");
+		notice = area(dialog, "notice").getText();
 		assertTrue(notice, notice.startsWith("The model and log will be publicly visible on GitHub. They may contain "
 				+ "names you chose for stations and classes, including from other models opened since JMT started."));
 	}
@@ -159,14 +239,20 @@ public class BugReporterTest {
 	@Test
 	public void cancelledSaveStopsThere() {
 		fake.zip = null;
-		click(dialog(), "accept");
+		ReportDialog dialog = dialog();
+		click(dialog, "details");
+		preview(dialog);
+		click(dialog, "send");
 		assertTrue(fake.browsed.isEmpty() && fake.mailed.isEmpty());
 	}
 
 	@Test
 	public void unwritableZipSaysWhyAndOpensNothing() {
 		fake.zip = new File(folder.getRoot(), "no/such/folder.zip");
-		click(dialog(), "accept");
+		ReportDialog dialog = dialog();
+		click(dialog, "details");
+		preview(dialog);
+		click(dialog, "send");
 		assertTrue(fake.browsed.isEmpty());
 		assertTrue(fake.told.get(0), fake.told.get(0).contains("could not be saved"));
 	}
@@ -175,9 +261,28 @@ public class BugReporterTest {
 	public void noBrowserShowsTheAddress() {
 		fake.broken = true;
 		ReportDialog dialog = dialog();
-		click(dialog, "descriptionOnly");
-		assertTrue(fake.told.get(0), fake.told.get(0).contains(ReportLinks.ISSUES));
-		assertTrue(fake.told.get(0), fake.told.get(0).contains("it broke"));
+		preview(dialog);
+		click(dialog, "send");
+		assertTrue(fake.told.get(0), fake.told.get(0).contains(config.repository + "/issues/new"));
+		assertTrue(fake.told.get(0), fake.told.get(0).contains("my own words"));
+	}
+
+	@Test
+	public void aTextTooLongForTheLinkIsHandedBack() {
+		ReportDialog dialog = dialog();
+		preview(dialog);
+		area(dialog, "report").setText(new String(new char[9000]).replace('\0', 'y') + "THEEND");
+		click(dialog, "send");
+		assertTrue(fake.told.get(0).contains("too long for the link") && fake.told.get(0).contains("THEEND"));
+	}
+
+	@Test
+	public void startupInstallsTheCrashHandlerOnce() {
+		BugReporter.install();
+		Thread.UncaughtExceptionHandler handler = Thread.getDefaultUncaughtExceptionHandler();
+		assertTrue(handler != null);
+		BugReporter.install();
+		assertTrue(handler == Thread.getDefaultUncaughtExceptionHandler());
 	}
 
 	@Test

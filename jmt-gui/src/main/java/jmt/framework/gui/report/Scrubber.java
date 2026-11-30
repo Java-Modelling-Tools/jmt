@@ -26,6 +26,15 @@ public class Scrubber {
 			"(?:" + DRIVE + SEPARATOR + "(?i:Users)" + SEPARATOR + "|/(?:home|Users)/)" + PERSON);
 	private static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
 
+	/** Cannot be anything but a credential, so they are removed even from a model. */
+	private static final Pattern KNOWN_TOKEN = Pattern
+			.compile("\\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16})\\b");
+	private static final Pattern URL_LOGIN = Pattern.compile("(?<=://)[^/\\s\"'<>@]+:[^/\\s\"'<>@]+(?=@)");
+	/** "password=x", "api_key": "x", "Authorization: Bearer x"; not "tokens: 5", which Petri nets write. */
+	private static final Pattern NAMED_SECRET = Pattern.compile(
+			"(?i)((?:password|passwd|pwd|secret|token|api[_.-]?key|access[_.-]?key|authorization)[\"']?\\s*[=:]\\s*[\"']?"
+					+ "(?:(?:bearer|basic)\\s+)?)[^\\s\"',;<>&]+");
+
 	private final Pattern home;
 	private final String user;
 	private final String host;
@@ -71,7 +80,8 @@ public class Scrubber {
 
 	/** For logs, settings and descriptions: paths, addresses and the user and computer names. */
 	public String text(String text) {
-		return word(word(model(text), host, "_host_"), user, "_user_");
+		String clean = NAMED_SECRET.matcher(model(text)).replaceAll("$1_removed_");
+		return word(word(clean, host, "_host_"), user, "_user_");
 	}
 
 	/**
@@ -82,7 +92,9 @@ public class Scrubber {
 		if (text == null) {
 			return "";
 		}
-		String clean = text;
+		String clean = KNOWN_TOKEN.matcher(text).replaceAll("_removed_");
+		// before the email addresses: a login in a URL looks like one
+		clean = URL_LOGIN.matcher(clean).replaceAll("_removed_");
 		if (home != null) {
 			clean = home.matcher(clean).replaceAll("~");
 		}

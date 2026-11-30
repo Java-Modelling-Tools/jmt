@@ -20,6 +20,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+/** Collecting diagnostics, writing the report and the zip, and making the links. */
 public class BugReportTest {
 
 	private static final String HOME = "/home/jane";
@@ -28,6 +29,7 @@ public class BugReportTest {
 	public TemporaryFolder folder = new TemporaryFolder();
 
 	private final Scrubber scrubber = new Scrubber(HOME, "jane", "janes-pc");
+	private final ReportConfig config = ReportConfig.load();
 
 	private static BugReportSource source(final String model) {
 		return new BugReportSource() {
@@ -54,9 +56,13 @@ public class BugReportTest {
 		return file;
 	}
 
-	private Map<String, String> zip(BugReport report, String description) throws IOException {
+	private DiagnosticCollector collector() {
+		return new DiagnosticCollector(scrubber, config);
+	}
+
+	private Map<String, String> zip(Diagnostics diagnostics, String report) throws IOException {
 		File zip = new File(folder.getRoot(), "r" + System.nanoTime() + ".zip");
-		report.writeZip(zip, description);
+		ReportZip.write(zip, diagnostics, report, scrubber);
 		Map<String, String> entries = new LinkedHashMap<String, String>();
 		try (ZipFile open = new ZipFile(zip)) {
 			Enumeration<? extends ZipEntry> all = open.entries();
@@ -71,53 +77,106 @@ public class BugReportTest {
 	}
 
 	@Test
-	public void zipHoldsTheReport() throws Exception {
-		BugReport report = new BugReport(source("<sim/>"), "it broke", new IllegalStateException("boom"), scrubber,
-				file("log", "line\n"), 0, file("conf", "fontSize=12\n"));
-		Map<String, String> entries = zip(report, "I pressed Solve");
-		assertEquals("[bug.md, model.jsimg, jmt.log, defaults.conf]", entries.keySet().toString());
-		assertEquals(report.fileNames().toString(), entries.keySet().toString());
-		String bug = entries.get("bug.md");
-		for (String heading : new String[] { "## Description", "## Environment", "## Steps to reproduce",
-				"## Expected behavior", "## Actual behavior", "## Model file" }) {
-			assertTrue(heading, bug.contains(heading));
+	public void collectsWhatIsNeededToReproduce() throws Exception {
+		Diagnostics d = collector().source(source("<sim/>")).failure("it broke", new IllegalStateException("boom"))
+				.log(file("log", "one\ntwo\n"), 0, null).settings(file("conf", "fontSize=12\n")).collect();
+		assertEquals("JSIMgraph", d.tool);
+		assertTrue(d.environment(), d.environment().contains("JMT - Java Modelling Tools"));
+		assertTrue(d.environment(), d.environment().contains(System.getProperty("os.name")));
+		assertTrue(d.environment(), d.environment().contains(System.getProperty("java.version")));
+		assertTrue(d.environment(), d.environment().contains(System.getProperty("os.arch")));
+		assertTrue(d.stackTrace, d.stackTrace.contains("IllegalStateException: boom"));
+		assertEquals("one\ntwo\n", d.log);
+		assertEquals("fontSize=12\n", d.settings);
+		assertEquals("[bug.md, model.jsimg, jmt.log, defaults.conf]", d.fileNames().toString());
+	}
+
+	@Test
+	public void theReportHasTheSectionsOfTheTemplate() throws Exception {
+		Diagnostics d = collector().source(source("<sim/>")).failure("it broke", new IllegalStateException("boom"))
+				.log(file("log", "a log line\n"), 0, null).collect();
+		String full = MarkdownReport.of(d, "I pressed Solve", "1. open\n2. solve", "a result", true);
+		for (String part : new String[] { "## Description", "## Environment", "## Steps to reproduce",
+				"## Expected behavior", "## Actual behavior", "## Log", "## Model file", "I pressed Solve", "2. solve",
+				"a result", "IllegalStateException: boom", "a log line" }) {
+			assertTrue(part, full.contains(part));
 		}
-		assertTrue(bug, bug.contains("I pressed Solve"));
-		assertTrue(bug, bug.contains("IllegalStateException: boom"));
-		assertTrue(bug, bug.contains("BugReportTest.zipHoldsTheReport"));
-		assertTrue(entries.get("defaults.conf").contains("fontSize=12"));
+		String bare = MarkdownReport.of(d, "I pressed Solve", "", "", false);
+		assertTrue(bare, bare.contains("I pressed Solve") && bare.contains("## Environment"));
+		for (String part : new String[] { "boom", "it broke", "a log line", "## Log", "## Model file" }) {
+			assertTrue(part, !bare.contains(part));
+		}
+	}
+
+	@Test
+	public void onlyTheEndOfTheLogGoesIntoTheReport() throws Exception {
+		StringBuilder log = new StringBuilder();
+		for (int i = 1; i <= 500; i++) {
+			log.append("line").append(i).append('\n');
+		}
+		Diagnostics d = collector().log(file("log", log.toString()), 0, null).collect();
+		String report = MarkdownReport.of(d, "d", "", "", true);
+		assertTrue(report.contains("line500\n") && report.contains("line" + (501 - config.logLines) + "\n"));
+		assertTrue(!report.contains("line" + (500 - config.logLines) + "\n"));
+		assertTrue("the zip keeps it whole", zip(d, report).get("jmt.log").contains("line1\n"));
 	}
 
 	@Test
 	public void logStartsAtThisSession() throws Exception {
 		File log = file("log", "old\nnew\n");
-		assertEquals("new\n", zip(new BugReport(null, null, null, scrubber, log, 4, null), "d").get("jmt.log"));
+		assertEquals("new\n", collector().log(log, 4, null).collect().log);
 		// the log was rolled over since the start: everything in it is newer
-		assertEquals("old\nnew\n", zip(new BugReport(null, null, null, scrubber, log, 400, null), "d").get("jmt.log"));
+		assertEquals("old\nnew\n", collector().log(log, 400, null).collect().log);
 	}
 
 	@Test
-	public void everythingInTheZipIsScrubbed() throws Exception {
-		BugReport report = new BugReport(source("<a f=\"" + HOME + "/t.txt\"/>"), "cannot read " + HOME + "/t.txt",
-				new IOException(HOME + "/t.txt"), scrubber, file("log", "opened " + HOME + "/m\n"), 0,
-				file("conf", "csv=" + HOME + "/JMT\n"));
-		for (Map.Entry<String, String> entry : zip(report, "see " + HOME + "/x").entrySet()) {
-			assertTrue(entry.getKey() + ": " + entry.getValue(), !entry.getValue().contains("jane"));
+	public void followsTheSessionAcrossARolledLog() throws Exception {
+		File rolled = file("JSIM.log.1", "old\nINFO - session abc\nnew1\n");
+		File current = file("JSIM.log", "new2\n");
+		rolled.setLastModified(1000000);
+		current.setLastModified(2000000);
+		assertEquals("new1\nnew2\n", collector().log(current, 0, "session abc").collect().log);
+		// without the mark nothing older is picked up
+		assertEquals("new2\n", collector().log(current, 0, "session zzz").collect().log);
+	}
+
+	@Test
+	public void everythingIsScrubbed() throws Exception {
+		Diagnostics d = collector().source(source("<a f=\"" + HOME + "/t.txt\"/>"))
+				.failure("cannot read " + HOME + "/t.txt", new IOException("password=hunter2 " + HOME))
+				.log(file("log", "opened " + HOME + "/m token=abc\n"), 0, null)
+				.settings(file("conf", "csv=" + HOME + "/JMT\napiKey=zzz\n")).collect();
+		String report = MarkdownReport.of(d, "d", "", "", true);
+		for (Map.Entry<String, String> entry : zip(d, report).entrySet()) {
+			for (String secret : new String[] { "jane", "hunter2", "abc\n", "zzz" }) {
+				assertTrue(entry.getKey() + " holds " + secret, !entry.getValue().contains(secret));
+			}
 		}
-		assertTrue(report.description(), !report.description().contains("jane"));
+		assertTrue(d.title(), !d.title().contains("jane"));
 	}
 
 	@Test
 	public void survivesAMissingModelAndLog() throws Exception {
-		BugReport report = new BugReport(source(null), "x", null, scrubber, new File(folder.getRoot(), "none"), 0, null);
-		Map<String, String> entries = zip(report, "d");
+		Diagnostics d = collector().source(source(null)).log(new File(folder.getRoot(), "none"), 0, null).collect();
+		Map<String, String> entries = zip(d, "the report");
 		assertEquals("[bug.md]", entries.keySet().toString());
+		assertTrue(entries.get("bug.md"), entries.get("bug.md").startsWith("the report"));
 		assertTrue(entries.get("bug.md"), entries.get("bug.md").contains("The model could not be written"));
+	}
+
+	@Test
+	public void namesExternalFiles() throws Exception {
+		Diagnostics d = collector()
+				.source(source("<p value=\"" + HOME + "/data/trace.txt\"/><n>jmt.engine.X</n>")).collect();
+		String bug = zip(d, "r").get("bug.md");
+		assertTrue(bug, bug.contains("trace.txt"));
+		assertTrue(bug, !bug.contains("jmt.engine.X"));
 	}
 
 	@Test
 	public void keepsTheCharactersOfALatin1Model() throws Exception {
 		final String model = "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><s name=\"Citt\u00e0\"/>";
+		final File[] written = new File[1];
 		BugReportSource latin = new BugReportSource() {
 			public String toolName() {
 				return "JSIMgraph";
@@ -131,38 +190,37 @@ public class BugReportTest {
 				Files.write(file.toPath(), model.getBytes(StandardCharsets.ISO_8859_1));
 				// as the real writer does: a second, older-format copy beside it
 				Files.write(new File(file.getParentFile(), "extra.legacy.jsimg").toPath(), new byte[] { 1 });
-				written = file;
+				written[0] = file;
 			}
 		};
 		File zip = folder.newFile("latin.zip");
-		new BugReport(latin, "x", null, scrubber, null, 0, null).writeZip(zip, "d");
+		ReportZip.write(zip, collector().source(latin).collect(), "r", scrubber);
 		try (ZipFile open = new ZipFile(zip); InputStream in = open.getInputStream(open.getEntry("model.jsimg"))) {
 			assertEquals(model, new String(in.readAllBytes(), StandardCharsets.ISO_8859_1));
 		}
-		assertTrue("the unscrubbed copies stayed behind", !written.getParentFile().exists());
-	}
-
-	private File written;
-
-	@Test
-	public void namesExternalFiles() throws Exception {
-		BugReport report = new BugReport(source("<p value=\"" + HOME + "/data/trace.txt\"/><n>jmt.engine.X</n>"), "x",
-				null, scrubber, null, 0, null);
-		String bug = zip(report, "d").get("bug.md");
-		assertTrue(bug, bug.contains("trace.txt"));
-		assertTrue(bug, !bug.contains("jmt.engine.X"));
+		assertTrue("the unscrubbed copies stayed behind", !written[0].getParentFile().exists());
 	}
 
 	@Test
-	public void subjectIsShortAndOneLine() {
+	public void titleIsShortAndOneLine() {
 		StringBuilder message = new StringBuilder("première ligne\n");
 		for (int i = 0; i < 500; i++) {
 			message.append('é');
 		}
-		String subject = new BugReport(source("<sim/>"), message.toString(), null, scrubber, null, 0, null).subject();
-		assertTrue(subject, subject.startsWith("[JMT "));
-		assertTrue(subject, subject.contains("bug] JSIMgraph: première ligne"));
-		assertTrue(subject, subject.length() <= 120 && !subject.contains("\n"));
+		String title = collector().source(source("<sim/>")).failure(message.toString(), null).collect().title();
+		assertTrue(title, title.startsWith("[JMT "));
+		assertTrue(title, title.contains("bug] JSIMgraph: première ligne"));
+		assertTrue(title, title.length() <= 120 && !title.contains("\n"));
+	}
+
+	@Test
+	public void theRepositoryComesFromTheConfiguration() throws Exception {
+		assertEquals("https://github.com/Java-Modelling-Tools/jmt", config.repository);
+		assertEquals("bug", config.labels);
+		ReportConfig other = new ReportConfig("https://github.com/o/r/", "bug,gui", "a@b.cd", false, 5);
+		String link = ReportLinks.github(other, "t", "b").toString();
+		assertTrue(link, link.startsWith("https://github.com/o/r/issues/new?title=t&labels=bug%2Cgui&body=b"));
+		assertTrue(ReportLinks.mail(other, "t", "b").toString().startsWith("mailto:a@b.cd?subject=t"));
 	}
 
 	@Test
@@ -172,38 +230,19 @@ public class BugReportTest {
 			body.append("0123456 & ");
 		}
 		String title = "[JMT 1 bug] X: a & b";
-		URI github = ReportLinks.github(title, body.toString());
+		URI github = ReportLinks.github(config, title, body.toString());
 		assertTrue(github.toString().startsWith("https://github.com/Java-Modelling-Tools/jmt/issues/new?title="));
 		assertTrue("" + github.toString().length(), github.toString().length() <= 6000);
 		String raw = github.getRawQuery();
-		assertEquals(title, URLDecoder.decode(raw.substring("title=".length(), raw.indexOf("&body=")), "UTF-8"));
+		assertEquals(title, URLDecoder.decode(raw.substring("title=".length(), raw.indexOf("&labels=")), "UTF-8"));
 		assertTrue(URLDecoder.decode(raw, "UTF-8").endsWith("(shortened; full text in bug.md)"));
-		URI mail = ReportLinks.mail(title, body.toString());
-		assertTrue(mail.toString().startsWith("mailto:jmt@univaq.it?subject="));
+		URI mail = ReportLinks.mail(config, title, body.toString());
 		assertTrue("" + mail.toString().length(), mail.toString().length() <= 1800);
 		assertTrue(mail.toString(), mail.toString().contains("%20") && !mail.toString().contains("+"));
-		assertTrue(URLDecoder.decode(mail.toString(), "UTF-8").endsWith("(shortened; full text in bug.md)"));
-		assertTrue(!URLDecoder.decode(ReportLinks.mail("t", "short").toString(), "UTF-8").contains("shortened"));
-	}
-
-	@Test
-	public void followsTheSessionAcrossARolledLog() throws Exception {
-		File rolled = file("JSIM.log.1", "old\nINFO - session abc\nnew1\n");
-		File current = file("JSIM.log", "new2\n");
-		rolled.setLastModified(1000000);
-		current.setLastModified(2000000);
-		BugReport report = new BugReport(null, null, null, scrubber, current, 0, null).since("session abc");
-		assertEquals("new1\nnew2\n", zip(report, "d").get("jmt.log"));
-		// without the mark nothing older is picked up
-		report = new BugReport(null, null, null, scrubber, current, 0, null).since("session zzz");
-		assertEquals("new2\n", zip(report, "d").get("jmt.log"));
-	}
-
-	@Test
-	public void aPastedTitleIsShortened() {
-		String title = new String(new char[20000]).replace('\0', 'x');
-		assertTrue(ReportLinks.github(title, "b").toString().length() <= 6000);
-		assertTrue(ReportLinks.mail(title, "b").toString().length() <= 1800);
+		assertTrue(!URLDecoder.decode(ReportLinks.mail(config, "t", "short").toString(), "UTF-8").contains("shortened"));
+		String pasted = new String(new char[20000]).replace('\0', 'x');
+		assertTrue(ReportLinks.github(config, pasted, "b").toString().length() <= 6000);
+		assertTrue(ReportLinks.mail(config, pasted, "b").toString().length() <= 1800);
 	}
 
 	@Test

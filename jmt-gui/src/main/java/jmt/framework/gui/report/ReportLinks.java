@@ -4,29 +4,33 @@ import java.io.UnsupportedEncodingException;
 import java.net.URI;
 import java.net.URLEncoder;
 
-/** The links that open a filled-in GitHub issue or email draft. */
+/** The links that open a filled-in GitHub issue or email draft. No credentials, no API. */
 public final class ReportLinks {
 
-	public static final String ISSUES = "https://github.com/Java-Modelling-Tools/jmt/issues/new";
-	public static final String ADDRESS = "jmt@univaq.it";
 	private static final String CUT = "\n(shortened; full text in bug.md)";
 
 	private ReportLinks() {
 	}
 
-	public static URI github(String title, String body) {
-		return link(ISSUES + "?title=" + encode(shorten(title)) + "&body=", body, 6000);
+	static URI github(ReportConfig config, String title, String body) {
+		return link(config.issuesUrl() + "?title=" + encode(shorten(title)) + "&labels=" + encode(config.labels)
+				+ "&body=", body, 6000);
 	}
 
-	public static URI mail(String subject, String body) {
+	static URI mail(ReportConfig config, String subject, String body) {
 		// mail programs expect CRLF and often refuse long links
-		return link("mailto:" + ADDRESS + "?subject=" + encode(shorten(subject)) + "&body=",
+		return link("mailto:" + config.email + "?subject=" + encode(shorten(subject)) + "&body=",
 				body.replace("\r\n", "\n").replace("\n", "\r\n"), 1800);
 	}
 
-	/** The subject made here is short; one pasted over it may not be. */
+	/** The title made here is short; one pasted over it may not be. */
 	private static String shorten(String title) {
 		return title.length() <= 120 ? title : title.substring(0, 117) + "...";
+	}
+
+	/** @return true iff the whole body fits into the link */
+	static boolean fits(URI link) {
+		return !link.toString().contains(encode("(shortened; full text in bug.md)"));
 	}
 
 	private static URI link(String start, String body, int limit) {

@@ -9,6 +9,8 @@ import java.io.File;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.function.Function;
 
 import javax.swing.AbstractAction;
 import javax.swing.Action;
@@ -131,10 +133,18 @@ public final class BugReporter {
 			final Throwable cause) {
 		onlyOne(new Runnable() {
 			public void run() {
-				File settings = new File(Defaults.getWorkingPath(), "defaults.conf");
-				BugReport report = new BugReport(source, message, cause, Scrubber.forThisComputer(), logFile(),
-						logStart, settings).since(MARK);
-				ReportDialog.show(parent, report);
+				final ReportConfig config = ReportConfig.load();
+				final File settings = new File(Defaults.getWorkingPath(), "defaults.conf");
+				ReportDialog.show(parent, config, new Callable<Scrubber>() {
+					public Scrubber call() {
+						return Scrubber.forThisComputer();
+					}
+				}, new Function<Scrubber, Diagnostics>() {
+					public Diagnostics apply(Scrubber scrubber) {
+						return new DiagnosticCollector(scrubber, config).source(source).failure(message, cause)
+								.log(logFile(), logStart, MARK).settings(settings).collect();
+					}
+				});
 			}
 		});
 	}

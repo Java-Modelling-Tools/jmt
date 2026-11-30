@@ -70,4 +70,21 @@ public class ScrubberTest {
 		DocumentBuilderFactory.newInstance().newDocumentBuilder()
 				.parse(new ByteArrayInputStream(clean.getBytes(StandardCharsets.UTF_8)));
 	}
+
+	@Test
+	public void removesPasswordsTokensAndKeys() {
+		String[][] cases = { { "password=hunter2 next", "hunter2" }, { "\"api_key\": \"abc123def\"", "abc123def" },
+				{ "Authorization: Bearer eyJhbGci.x-y_z", "eyJhbGci" }, { "token = s3cr3t;", "s3cr3t" },
+				{ "see ghp_abcdefghijklmnopqrstuvwxyz0123456789", "ghp_abc" },
+				{ "key AKIAIOSFODNN7EXAMPLE used", "AKIAIOSF" }, { "https://bob:pa55@host/x", "pa55" },
+				{ "client.secret: zzz999", "zzz999" } };
+		for (String[] c : cases) {
+			String clean = jane.text(c[0]);
+			assertTrue(c[0] + " -> " + clean, !clean.contains(c[1]) && clean.contains("_removed_"));
+		}
+		// Petri nets count tokens
+		assertEquals("tokens: 5, the secretary", jane.text("tokens: 5, the secretary"));
+		// in a model only what cannot be anything but a credential
+		assertEquals("<a token=\"t\" u=\"https://_removed_@host/\"/>", jane.model("<a token=\"t\" u=\"https://bob:pa55@host/\"/>"));
+	}
 }
