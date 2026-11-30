@@ -1,5 +1,6 @@
 package jwat.workloadAnalysis.chart;
 
+import jmt.framework.gui.components.ExportDialogs;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -280,7 +281,7 @@ public class DispQQPlotMatrix extends JScrollPane {
 		 * Shows a screenshot dialog used to select screenshot format
 		 */
 		public void showScreenShotDialog() {
-			ExportDialog export = new ExportDialog("Workload analysis tool");
+			ExportDialog export = ExportDialogs.create("Workload analysis tool");
 			export.showExportDialog(this, "Export as image...", this, "graph");
 		}
 
