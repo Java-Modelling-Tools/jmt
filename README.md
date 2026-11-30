@@ -331,6 +331,7 @@ Project Link: [https://github.com/Java-Modelling-Tools/jmt](https://github.com/J
 Java Modelling Tools includes the following third-party software that can be freely distributed according to the licenses contained in the license folder:
 
 * FlatLaf, released under Apache License, Version 2.0
+* JSVG, released under the MIT License
 * FreeHEP VectorGraphics package, released under GNU LGPL License.
 * Apache Jakarta-ORO, released under Apache Software License.
 * JFEP, released under the Apache License, Version 2.0
