@@ -33,7 +33,7 @@ java -cp <classpath> jmt.commandline.Jmt <subcommand> <modelfile> [options]
 ### Running from the Fat JAR (Recommended)
 After building JMT via `mvn package -DskipTests`, the fat JAR contains all dependencies:
 ```bash
-java -cp jmt-app/target/JMT-singlejar-latest.jar jmt.commandline.Jmt <subcommand> <modelfile> [options]
+java -cp target/JMT-singlejar-1.5.0.jar jmt.commandline.Jmt <subcommand> <modelfile> [options]
 ```
 
 ### Running via Maven
@@ -57,7 +57,7 @@ Executes the discrete-event queueing network simulation engine on the provided m
 - **Output File**: Automatically creates `<modelfile>-result.jsim` in the same directory as the input model.
 - **Syntax**:
   ```bash
-  java -cp jmt-app/target/JMT-singlejar-latest.jar jmt.commandline.Jmt sim <model-path> [options]
+  java -cp target/JMT-singlejar-1.5.0.jar jmt.commandline.Jmt sim <model-path> [options]
   ```
 
 ### `mva` — Analytical MVA Solver
@@ -69,7 +69,7 @@ Executes the analytical Mean Value Analysis solver on the provided product-form 
 - **Output File**: Automatically creates `<modelfile>-result.jmva` containing the solved metrics under `<solutions>`.
 - **Syntax**:
   ```bash
-  java -cp jmt-app/target/JMT-singlejar-latest.jar jmt.commandline.Jmt mva <model-path>
+  java -cp target/JMT-singlejar-1.5.0.jar jmt.commandline.Jmt mva <model-path>
   ```
 
 ### GUI Launcher Modes (`jsimg`, `jsimw`, `jmva`)
@@ -125,26 +125,26 @@ When `mva` completes, it writes an XML document formatted according to `JMTmodel
 
 ### Example 1: Run a Headless Simulation with a Fixed Seed
 ```bash
-java -cp jmt-app/target/JMT-singlejar-latest.jar jmt.commandline.Jmt sim ./models/ecommerce_system.jsimg -seed 42
+java -cp target/JMT-singlejar-1.5.0.jar jmt.commandline.Jmt sim ./models/ecommerce_system.jsimg -seed 42
 ```
 Generates `./models/ecommerce_system.jsimg-result.jsim`.
 
 ### Example 2: Set Maximum Duration to Prevent Long Runs
 ```bash
-java -cp jmt-app/target/JMT-singlejar-latest.jar jmt.commandline.Jmt sim ./models/large_network.jsimg -maxtime 120
+java -cp target/JMT-singlejar-1.5.0.jar jmt.commandline.Jmt sim ./models/large_network.jsimg -maxtime 120
 ```
 Restricts simulation to 120 seconds.
 
 ### Example 3: Solve an Analytical MVA Model Headless
 ```bash
-java -cp jmt-app/target/JMT-singlejar-latest.jar jmt.commandline.Jmt mva ./models/closed_mva_network.jmva
+java -cp target/JMT-singlejar-1.5.0.jar jmt.commandline.Jmt mva ./models/closed_mva_network.jmva
 ```
 Generates `./models/closed_mva_network.jmva-result.jmva`.
 
 ### Example 4: Batch Script for Parameter Sweeps (Bash)
 ```bash
 #!/usr/bin/env bash
-JAR="jmt-app/target/JMT-singlejar-latest.jar"
+JAR="target/JMT-singlejar-1.5.0.jar"
 
 for SEED in {1001..1005}; do
     echo "Running simulation with seed $SEED..."
