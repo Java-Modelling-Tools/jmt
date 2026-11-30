@@ -17,6 +17,7 @@
  */
 package jwat.workloadAnalysis.chart;
 
+import jmt.framework.gui.components.ExportDialogs;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
@@ -299,7 +300,7 @@ public class KFuzzyScatter extends JPanel {
 	 * Shows a screenshot dialog used to select screenshot format
 	 */
 	public void showScreenShotDialog() {
-		ExportDialog export = new ExportDialog("JWAT - version ???");
+		ExportDialog export = ExportDialogs.create("JWAT - version ???");
 		export.showExportDialog(this, "Export as image...", this, "graph");
 	}
 

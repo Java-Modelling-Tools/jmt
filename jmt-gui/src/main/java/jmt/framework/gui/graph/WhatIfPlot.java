@@ -17,6 +17,7 @@
  */
 package jmt.framework.gui.graph;
 
+import jmt.framework.gui.components.ExportDialogs;
 import java.awt.Component;
 import java.awt.Graphics2D;
 import java.awt.event.ActionEvent;
@@ -340,10 +341,7 @@ public class WhatIfPlot extends Plot {
 
 				public void actionPerformed(ActionEvent e) {
 					if (legendPanel != null) {
-						ExportDialog export = new ExportDialog();
-						export.showExportDialog((Component) legendPanel,
-									"Export view as ...", (Component) legendPanel,
-									"Export");			
+						ExportDialogs.create(null).showExportDialog((Component) legendPanel, "Export view as ...", (Component) legendPanel, "Export");
 					}
 				}
 			});
