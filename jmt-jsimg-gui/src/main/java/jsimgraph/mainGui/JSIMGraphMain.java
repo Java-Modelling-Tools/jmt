@@ -124,6 +124,13 @@ public class JSIMGraphMain extends JMTFrame implements BugReportSource {
 		mainPane.add(canvas, BorderLayout.CENTER);
 		centerWindow(Defaults.getAsInteger("JSIMWindowWidth").intValue(), Defaults.getAsInteger("JSIMWindowHeight").intValue());
 		setVisible(true);
+		// measured once shown, when the toolbar has its final width; never wider than the screen
+		int needed = Math.min(toolbar.getPreferredSize().width + getInsets().left + getInsets().right,
+				java.awt.Toolkit.getDefaultToolkit().getScreenSize().width);
+		if (getWidth() < needed) {
+			setSize(needed, getHeight());
+			setLocationRelativeTo(null);
+		}
 	}
 
 	/** Sets the new Graph inside the scroll panel.
