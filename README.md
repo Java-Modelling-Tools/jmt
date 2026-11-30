@@ -225,6 +225,19 @@ Each tool has its own main class. Use these with the fat JAR:
 2. Run → Run 'IntegrationTests'.
    *(Note: Integration tests open real Swing windows headlessly. Do not interact with them while tests are running — dialogs are auto-dismissed by the test framework.)*
 
+### Interface and font size
+
+If JMT is too small or too large on your screen, choose **Interface size** (the whole window) or **Font size** at the bottom of the start screen; the change applies at the next start. They are saved in `JMT/defaults.conf` in your home folder:
+
+```
+# default, 1, 2 or 3
+interfaceScale=2
+# 10, 12, 14 or 16
+fontSize=12
+```
+
+A scale given on the command line (`java -Dsun.java2d.uiScale=2 -jar ...`) wins over the file.
+
 ### Command-line simulation (no GUI)
 
 Run a simulation model file directly from the command line:

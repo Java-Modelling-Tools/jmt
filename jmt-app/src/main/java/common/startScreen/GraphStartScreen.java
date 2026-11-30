@@ -24,19 +24,23 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.EventQueue;
+import java.awt.FlowLayout;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.File;
 import java.net.URL;
+import java.util.Arrays;
 
 import javax.swing.AbstractAction;
 import javax.swing.Action;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -52,6 +56,7 @@ import jmt.framework.gui.components.JMTFrame;
 import jmt.framework.gui.components.QuickHTMLViewer;
 import jmt.framework.net.BrowserLauncher;
 import common.CommonConstants;
+import common.Defaults;
 import common.JMTImageLoader;
 import common.panels.AboutDialogFactory;
 import common.panels.AboutDialogFactory.Company;
@@ -286,7 +291,7 @@ public class GraphStartScreen extends JMTFrame {
 		title.setBorder(BorderFactory.createEmptyBorder(8, 8, 0, 0));
 		this.getContentPane().add(title, BorderLayout.NORTH);
 		// at the bottom edge: a row among the intro buttons would hide more of the diagram behind them
-		this.getContentPane().add(createDarkThemeBox(), BorderLayout.SOUTH);
+		this.getContentPane().add(createPreferencesRow(), BorderLayout.SOUTH);
 		mainPanel.setBorder(BorderFactory.createEmptyBorder(BORDERSIZE, BORDERSIZE, BORDERSIZE, BORDERSIZE));
 
 		// Adds the custom diagram drawing panel
@@ -411,6 +416,53 @@ public class GraphStartScreen extends JMTFrame {
 				UpdatePanel.checkForUpdates(GlobalSettings.getSetting(GlobalSettings.VERSION));
 			}
 		});
+	}
+
+	private JPanel createPreferencesRow() {
+		JPanel row = new JPanel(new FlowLayout(FlowLayout.LEADING));
+		row.setOpaque(false);
+		row.add(createDarkThemeBox());
+
+		final String[] scales = { "default", "1", "2", "3" };
+		final JComboBox<String> scale = addChoice(row, "Interface size:", Theme.SCALE_PREFERENCE,
+				new String[] { "Default", "100%", "200%", "300%" });
+		scale.setSelectedIndex(Arrays.asList(scales).indexOf(Theme.interfaceScale()));
+		scale.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				String chosen = scales[scale.getSelectedIndex()];
+				if (!chosen.equals(Theme.interfaceScale())) {
+					Theme.setInterfaceScale(chosen);
+					// a size too large for the screen can put this choice out of reach
+					JOptionPane.showMessageDialog(GraphStartScreen.this, Theme.RESTART_MESSAGE
+							+ "\nIf JMT is then too large, edit " + Theme.SCALE_PREFERENCE + " in "
+							+ new File(Defaults.getWorkingPath(), "defaults.conf").getAbsolutePath());
+				}
+			}
+		});
+
+		final JComboBox<String> font = addChoice(row, "Font size:", Theme.FONT_PREFERENCE,
+				new String[] { "10", "12", "14", "16" });
+		font.setSelectedItem(String.valueOf(Theme.fontSize()));
+		font.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				int chosen = Integer.parseInt((String) font.getSelectedItem());
+				if (chosen != Theme.fontSize()) {
+					Theme.setFontSize(chosen);
+					JOptionPane.showMessageDialog(GraphStartScreen.this, Theme.RESTART_MESSAGE);
+				}
+			}
+		});
+		return row;
+	}
+
+	private static JComboBox<String> addChoice(JPanel row, String text, String name, String[] items) {
+		JComboBox<String> combo = new JComboBox<String>(items);
+		combo.setName(name);
+		JLabel label = new JLabel(text);
+		label.setLabelFor(combo);
+		row.add(label);
+		row.add(combo);
+		return combo;
 	}
 
 	private JCheckBox createDarkThemeBox() {
