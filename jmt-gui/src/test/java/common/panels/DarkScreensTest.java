@@ -123,6 +123,7 @@ public class DarkScreensTest {
 
 	@Test
 	public void whatIfFromFieldsAndPopulationNumbersAreReadable() throws Exception {
+		org.junit.Assume.assumeFalse(java.awt.GraphicsEnvironment.isHeadless());
 		CommonModel m = ModelFixtures.closedTwoStations();
 		NumberOfCustomersPanel customers = new NumberOfCustomersPanel(new NumberOfCustomerParametricAnalysis(m, m, m), m, m, m, null);
 		ServiceTimesPanel times = new ServiceTimesPanel(new ServiceTimesParametricAnalysis(m, m, m), m, m, m);
