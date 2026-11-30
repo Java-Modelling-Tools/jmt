@@ -38,7 +38,11 @@ public final class Theme {
 	private static final String DARK = "com.formdev.flatlaf.FlatDarkLaf";
 
 	public static final String PREFERENCE = "darkTheme";
-	public static final String RESTART_MESSAGE = "The theme will change the next time JMT starts.";
+	public static final String SCALE_PREFERENCE = "interfaceScale";
+	public static final String FONT_PREFERENCE = "fontSize";
+	public static final String RESTART_MESSAGE = "The change will take effect the next time JMT starts.";
+
+	private static final String SCALE_PROPERTY = "sun.java2d.uiScale";
 
 	private Theme() {
 	}
@@ -48,8 +52,15 @@ public final class Theme {
 		// JMT uses no native window decorations, and loading the library warns on JDK 24+
 		System.setProperty("flatlaf.useNativeLibrary", "false");
 		boolean dark = isDarkSelected();
+		// Java reads the scale once, when the display opens; one given on the command line wins
+		String scale = interfaceScale();
+		if (!"default".equals(scale) && System.getProperty(SCALE_PROPERTY) == null) {
+			System.setProperty(SCALE_PROPERTY, scale);
+		}
+		int size = fontSize();
 		// JMT lays its screens out for this size; FlatLaf's own default is larger and cuts labels off
-		UIManager.put("defaultFont", new FontUIResource(Font.DIALOG, Font.PLAIN, 12));
+		UIManager.put("defaultFont", new FontUIResource(Font.DIALOG, Font.PLAIN, size));
+		UIManager.put("Table.rowHeight", size == 12 ? null : Math.round(20 * size / 12f));
 		// narrower than FlatLaf's, so that the fixed-width buttons of JMT's dialogs still show their text
 		UIManager.put("Button.margin", new InsetsUIResource(2, 6, 2, 6));
 		if (install(dark ? DARK : LIGHT)) {
@@ -113,6 +124,37 @@ public final class Theme {
 	public static void setDarkSelected(boolean dark) {
 		Defaults.set(PREFERENCE, String.valueOf(dark));
 		Defaults.save();
+	}
+
+	/** @return the saved whole-window scale, "default", "1", "2" or "3" */
+	public static String interfaceScale() {
+		return choice(SCALE_PREFERENCE, "default", "1", "2", "3");
+	}
+
+	/** @return the saved font size, 10, 12, 14 or 16 */
+	public static int fontSize() {
+		return Integer.parseInt(choice(FONT_PREFERENCE, "12", "10", "14", "16"));
+	}
+
+	public static void setInterfaceScale(String scale) {
+		Defaults.set(SCALE_PREFERENCE, scale);
+		Defaults.save();
+	}
+
+	public static void setFontSize(int size) {
+		Defaults.set(FONT_PREFERENCE, String.valueOf(size));
+		Defaults.save();
+	}
+
+	/** @return the saved value if it is one of the allowed ones, otherwise the fallback */
+	private static String choice(String preference, String fallback, String... others) {
+		String value = String.valueOf(Defaults.get(preference)).trim();
+		for (String other : others) {
+			if (other.equals(value)) {
+				return other;
+			}
+		}
+		return fallback;
 	}
 
 	/** @return false after falling back to the system look and feel */

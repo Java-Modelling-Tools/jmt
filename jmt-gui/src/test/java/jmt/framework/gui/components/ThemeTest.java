@@ -24,17 +24,34 @@ public class ThemeTest {
 
 	private String saved;
 	private LookAndFeel previous;
+	private String savedScale;
+	private String savedFont;
+	private String savedProperty;
 
 	@Before
 	public void remember() {
 		saved = Defaults.get(Theme.PREFERENCE);
 		previous = UIManager.getLookAndFeel();
+		savedScale = Defaults.get(Theme.SCALE_PREFERENCE);
+		savedFont = Defaults.get(Theme.FONT_PREFERENCE);
+		savedProperty = System.getProperty("sun.java2d.uiScale");
+		Defaults.set(Theme.SCALE_PREFERENCE, "default");
+		Defaults.set(Theme.FONT_PREFERENCE, "12");
+		System.clearProperty("sun.java2d.uiScale");
 	}
 
 	@After
 	public void restore() throws Exception {
 		Defaults.set(Theme.PREFERENCE, saved == null ? "false" : saved);
+		Defaults.set(Theme.SCALE_PREFERENCE, savedScale);
+		Defaults.set(Theme.FONT_PREFERENCE, savedFont);
 		Defaults.save();
+		if (savedProperty == null) {
+			System.clearProperty("sun.java2d.uiScale");
+		} else {
+			System.setProperty("sun.java2d.uiScale", savedProperty);
+		}
+		UIManager.put("Table.rowHeight", null);
 		UIManager.setLookAndFeel(previous);
 	}
 
@@ -166,6 +183,66 @@ public class ThemeTest {
 			assertTrue(value, contrast(Theme.disabledTitle(), background)
 					< contrast(UIManager.getColor("TitledBorder.titleColor"), background));
 		}
+	}
+
+	@Test
+	public void badSizesMeanDefault() {
+		for (String value : new String[] { "200", "2.0", "", "big" }) {
+			Defaults.set(Theme.SCALE_PREFERENCE, value);
+			assertEquals(value, "default", Theme.interfaceScale());
+		}
+		Defaults.set(Theme.SCALE_PREFERENCE, " 2 ");
+		assertEquals("2", Theme.interfaceScale());
+		for (String value : new String[] { "13", "", "big" }) {
+			Defaults.set(Theme.FONT_PREFERENCE, value);
+			assertEquals(value, 12, Theme.fontSize());
+		}
+		Defaults.set(Theme.FONT_PREFERENCE, " 16 ");
+		assertEquals(16, Theme.fontSize());
+	}
+
+	@Test
+	public void scaleIsPassedToJava() {
+		Theme.apply();
+		assertEquals(null, System.getProperty("sun.java2d.uiScale"));
+		Defaults.set(Theme.SCALE_PREFERENCE, "2");
+		Theme.apply();
+		assertEquals("2", System.getProperty("sun.java2d.uiScale"));
+	}
+
+	@Test
+	public void commandLineScaleWins() {
+		System.setProperty("sun.java2d.uiScale", "3");
+		Defaults.set(Theme.SCALE_PREFERENCE, "2");
+		Theme.apply();
+		assertEquals("3", System.getProperty("sun.java2d.uiScale"));
+	}
+
+	@Test
+	public void fontSizeReachesControlsAndRows() {
+		Defaults.set(Theme.FONT_PREFERENCE, "16");
+		Theme.apply();
+		assertEquals(16, UIManager.getFont("Label.font").getSize());
+		assertEquals(27, UIManager.getInt("Table.rowHeight"));
+		Defaults.set(Theme.FONT_PREFERENCE, "12");
+		Theme.apply();
+		assertEquals(12, UIManager.getFont("Label.font").getSize());
+		assertEquals(20, UIManager.getInt("Table.rowHeight"));
+	}
+
+	@Test
+	public void fontSizeSurvivesALightExport() {
+		select("true");
+		Defaults.set(Theme.FONT_PREFERENCE, "16");
+		Theme.apply();
+		final int[] inside = new int[1];
+		Theme.runLight(new javax.swing.JLabel(), new Runnable() {
+			public void run() {
+				inside[0] = UIManager.getFont("Label.font").getSize();
+			}
+		});
+		assertEquals(16, inside[0]);
+		assertEquals(16, UIManager.getFont("Label.font").getSize());
 	}
 
 	/** WCAG contrast ratio. */
