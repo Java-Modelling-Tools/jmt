@@ -122,7 +122,7 @@ To get a local copy up and running follow these simple steps.
 
 | Requirement | Version | Notes |
 |---|---|---|
-| JDK | **Exactly 1.8 (Java 8)** | **IMPORTANT:** The project *must* be compiled with Java 1.8 due to `jmt-jsimg-gui/src/main/java/jsimgraph/JGraphMod/JmtJGraph.java`. This class heavily depends on legacy `org.freehep` and `org.jgraph` libraries (version 5.8) from 2006, which conflict with Java 9+ internal API encapsulation and module systems. Ensure your `JAVA_HOME` is set to JDK 8. |
+| JDK | **21 or later** | JMT is compiled for Java 21; older Java versions cannot run it. |
 | Maven | 3.6.3+ | Use the included wrapper (`mvnw`) or your own install. |
 | RAM | ≥ 512 MB heap | Increase with `MAVEN_OPTS=-Xmx1g` for large models. |
 
@@ -148,7 +148,7 @@ To get a local copy up and running follow these simple steps.
   mvn deploy
 ```
 
-5. If the compilation is successful, the results will appear under the `target/` folder (`jmt-app/target/JMT-singlejar-<version>.jar`).
+5. If the compilation is successful, the results will appear under the `target/` folder (`target/JMT-singlejar-<version>.jar`).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -159,7 +159,7 @@ To get a local copy up and running follow these simple steps.
 **From the fat JAR (after `mvn package`)**
 
 ```bash
-  java -jar jmt-app/target/JMT-singlejar-latest.jar
+  java -jar target/JMT-singlejar-1.5.0.jar
 ```
 
 Opens the JMT start screen with all tools available.
@@ -176,9 +176,9 @@ Opens the JMT start screen with all tools available.
 **On Windows (PowerShell)**
 
 ```powershell
-  $env:JAVA_HOME = "C:\Program Files\Java\jdk1.8.0_xxx"   # adjust to your JDK 8
+  $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"   # adjust to your JDK 21 or later
   mvn package -DskipTests --no-transfer-progress
-  java -jar jmt-app\target\JMT-singlejar-latest.jar
+  java -jar target\JMT-singlejar-1.5.0.jar
 ```
 
 ### Run individual tools
@@ -190,7 +190,7 @@ Each tool has its own main class. Use these with the fat JAR:
 | **JMT Start Screen** | `common.startScreen.GraphStartScreen` | Main launcher (all tools) |
 | **JSIMgraph** (visual editor) | `jsimgraph.mainGui.JSIMGraphMain` | Drag-and-drop queue network editor |
 | **JSIMwiz** (textual editor) | `jsimwiz.JSIMWizMain` | Form-based queue network editor |
-| **JMVA** (analytical) | `jmt.jmva.JMVAWizard` | Mean Value Analysis solver |
+| **JMVA** (analytical) | `jmva.JMVAWizard` | Mean Value Analysis solver |
 | **JABA** (bottleneck) | `jaba.JabaWizard` | Bottleneck analysis tool |
 | **JWAT** (workload) | `jwat.MainJwatWizard` | Workload analysis tool |
 | **JMCH** (Markov chains) | `jmt.jmch.wizard.MainWizard` | Markov chain animator |
@@ -199,7 +199,7 @@ Each tool has its own main class. Use these with the fat JAR:
 *Example — run JSIMgraph directly:*
 
 ```bash
-  java -cp jmt-app/target/JMT-singlejar-latest.jar jsimgraph.mainGui.JSIMGraphMain
+  java -cp target/JMT-singlejar-1.5.0.jar jsimgraph.mainGui.JSIMGraphMain
 ```
 
 ### Run from IntelliJ IDEA
@@ -208,7 +208,7 @@ Each tool has its own main class. Use these with the fat JAR:
 
 1. **Open project**: File → Open → select the root `pom.xml` → Open as Project.
 2. Wait for Maven import to finish (bottom status bar).
-3. Set SDK: File → Project Structure → SDKs → add your JDK 1.8 installation.
+3. Set SDK: File → Project Structure → SDKs → add your JDK 21 (or later) installation.
 
 **Run the full application**
 
@@ -230,7 +230,7 @@ Each tool has its own main class. Use these with the fat JAR:
 Run a simulation model file directly from the command line:
 
 ```bash
-  java -cp jmt-app/target/JMT-singlejar-latest.jar \
+  java -cp target/JMT-singlejar-1.5.0.jar \
     jmt.commandline.Jmt \
     --model path/to/model.jsim \
     --output path/to/results.jsim
@@ -245,8 +245,8 @@ Run a simulation model file directly from the command line:
 
 ### Troubleshooting
 
-* **`java.lang.OutOfMemoryError: Java heap space`**: Increase the heap using `java -Xmx2g -jar jmt-app/target/JMT-singlejar-latest.jar`.
-* **`UnsatisfiedLinkError` on startup**: The application is pure Java — no native libraries. This error means the wrong JDK is on `PATH`. Verify with `java -version` (must be 1.8).
+* **`java.lang.OutOfMemoryError: Java heap space`**: Increase the heap using `java -Xmx2g -jar target/JMT-singlejar-1.5.0.jar`.
+* **`UnsupportedClassVersionError` on startup**: The Java on your `PATH` is older than 21. Verify with `java -version`.
 * **`BUILD FAILURE` on first `mvn compile**`: Usually a missing local repository artifact. Run `mvn compile --no-transfer-progress -U`.
 * **Tests hang / never complete**: If a simulation model is very large, increase the test timeout: `mvn test -pl jmt-integration-tests -am -DTEST_TIMEOUT_MINUTES=20`.
 * **IntelliJ shows red imports after Maven import**: Right-click the root `pom.xml` → Maven → Reload project. If imports are still red, File → Invalidate Caches → Restart.
