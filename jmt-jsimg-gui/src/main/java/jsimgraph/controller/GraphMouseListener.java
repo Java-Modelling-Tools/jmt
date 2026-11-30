@@ -18,6 +18,7 @@
 
 package jsimgraph.controller;
 
+import jsimgraph.JGraphMod.JmtJGraph;
 import java.awt.*;
 import java.awt.event.MouseEvent;
 
@@ -105,6 +106,7 @@ public class GraphMouseListener implements MouseInputListener {
 	 */
 	public void mouseReleased(MouseEvent e) {
 		currentState.handleRelease(e);
+		setDragBuffer(false);
 	}
 
 	/**
@@ -133,6 +135,7 @@ public class GraphMouseListener implements MouseInputListener {
 	 * Drag&amp;Drop operation.
 	 */
 	public void mouseDragged(MouseEvent e) {
+		setDragBuffer(true);
 		currentState.handleDrag(e);
 	}
 
@@ -142,6 +145,10 @@ public class GraphMouseListener implements MouseInputListener {
 	 */
 	public void mouseMoved(MouseEvent e) {
 		currentState.handleMove(e);
+	}
+
+	private void setDragBuffer(boolean on) {
+		((JmtJGraph) mediator.getGraph()).setDragBuffer(on);
 	}
 
 	public void setConnectState() {

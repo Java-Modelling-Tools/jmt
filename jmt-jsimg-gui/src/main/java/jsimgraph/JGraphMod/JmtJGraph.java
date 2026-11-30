@@ -122,10 +122,28 @@ public class JmtJGraph extends JGraph {
 		} else {
 			setModel(model);
 		}
-		setDoubleBuffered(true);
+		// No buffer of its own: JGraph's is a bitmap at 100% screen scale (blurred on HiDPI, and
+		// exported as such). Swing still buffers the window, so repaints do not flicker.
+		setDoubleBuffered(false);
 		// Properties for Blocking Region
 		setMoveIntoGroups(true);
 		setMoveOutOfGroups(true);
+	}
+
+	/**
+	 * Turns JGraph's own buffer on for the length of a mouse drag: the drag previews are drawn with XOR
+	 * on top of it and leave ghosts without it. It is off otherwise, see the constructor.
+	 */
+	public void setDragBuffer(boolean on) {
+		if (on != isDoubleBuffered()) {
+			// start every drag from a fresh buffer, never from the picture of an earlier one
+			offscreen = null;
+			offgraphics = null;
+			setDoubleBuffered(on);
+			if (!on) {
+				repaint();
+			}
+		}
 	}
 
 	/**
