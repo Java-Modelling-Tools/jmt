@@ -68,6 +68,11 @@ public class DialogFactory {
 		return Math.max(requested, Math.min(screenWidth, 1024 * fontSize / 12));
 	}
 
+	/** A dialog left at its widened width is remembered at the width it had before. */
+	static int widthToSave(int actual, int opened, int requested) {
+		return actual == opened ? requested : actual;
+	}
+
 	private void createDialog(int width, int height) {
 		// Creates modal dialog
 		dialogFrame = new JMTDialog(mainWindow, true);
@@ -113,7 +118,8 @@ public class DialogFactory {
 	 * @param title title of this dialog
 	 */
 	public void getDialog(final JComponent panel, String title, int width, int height, boolean saveSize, String defaultWidthProp, String defaultHeightProp) {
-		createDialog(widthFor(width, Theme.fontSize(), Toolkit.getDefaultToolkit().getScreenSize().width), height);
+		int opened = widthFor(width, Theme.fontSize(), Toolkit.getDefaultToolkit().getScreenSize().width);
+		createDialog(opened, height);
 		// Adds input panel
 		dialogFrame.getContentPane().add(panel, BorderLayout.CENTER);
 		// Sets title
@@ -128,7 +134,7 @@ public class DialogFactory {
 		dialogFrame.setVisible(true);
 		if (saveSize) {
 			Dimension d = dialogFrame.getSize();
-			Defaults.set(defaultWidthProp, String.valueOf(d.width));
+			Defaults.set(defaultWidthProp, String.valueOf(widthToSave(d.width, opened, width)));
 			Defaults.set(defaultHeightProp, String.valueOf(d.height));
 			Defaults.save();
 		}

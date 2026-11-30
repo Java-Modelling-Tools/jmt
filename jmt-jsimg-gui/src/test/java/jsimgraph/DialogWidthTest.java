@@ -20,4 +20,11 @@ public class DialogWidthTest {
 		// a width the user chose is kept
 		assertEquals(1600, DialogFactory.widthFor(1600, 16, 1920));
 	}
+
+	@Test
+	public void savesTheWidthTheUserChoseNotTheWidening() {
+		assertEquals(1024, DialogFactory.widthToSave(1365, 1365, 1024));
+		assertEquals(1500, DialogFactory.widthToSave(1500, 1365, 1024));
+		assertEquals(900, DialogFactory.widthToSave(900, 900, 900));
+	}
 }

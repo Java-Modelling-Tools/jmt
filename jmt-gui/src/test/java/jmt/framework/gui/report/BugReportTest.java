@@ -185,4 +185,30 @@ public class BugReportTest {
 		assertTrue(URLDecoder.decode(mail.toString(), "UTF-8").endsWith("(shortened; full text in bug.md)"));
 		assertTrue(!URLDecoder.decode(ReportLinks.mail("t", "short").toString(), "UTF-8").contains("shortened"));
 	}
+
+	@Test
+	public void followsTheSessionAcrossARolledLog() throws Exception {
+		File rolled = file("JSIM.log.1", "old\nINFO - session abc\nnew1\n");
+		File current = file("JSIM.log", "new2\n");
+		rolled.setLastModified(1000000);
+		current.setLastModified(2000000);
+		BugReport report = new BugReport(null, null, null, scrubber, current, 0, null).since("session abc");
+		assertEquals("new1\nnew2\n", zip(report, "d").get("jmt.log"));
+		// without the mark nothing older is picked up
+		report = new BugReport(null, null, null, scrubber, current, 0, null).since("session zzz");
+		assertEquals("new2\n", zip(report, "d").get("jmt.log"));
+	}
+
+	@Test
+	public void aPastedTitleIsShortened() {
+		String title = new String(new char[20000]).replace('\0', 'x');
+		assertTrue(ReportLinks.github(title, "b").toString().length() <= 6000);
+		assertTrue(ReportLinks.mail(title, "b").toString().length() <= 1800);
+	}
+
+	@Test
+	public void findsTheComputerNameWithoutANameLookup() {
+		String name = Scrubber.computerName();
+		assertTrue(name, name != null && name.length() > 0 && name.equals(name.trim()));
+	}
 }

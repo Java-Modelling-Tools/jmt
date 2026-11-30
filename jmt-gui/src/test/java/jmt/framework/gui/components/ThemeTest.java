@@ -260,4 +260,29 @@ public class ThemeTest {
 		}
 		return sum;
 	}
+
+	@Test
+	public void resettingTheDefaultsKeepsTheLook() {
+		select("true");
+		Defaults.set(Theme.SCALE_PREFERENCE, "2");
+		Defaults.set(Theme.FONT_PREFERENCE, "16");
+		Defaults.set("stationCapacity", "7");
+		Defaults.revertToDefaults();
+		assertEquals("-1", Defaults.get("stationCapacity"));
+		assertTrue(Theme.isDarkSelected());
+		assertEquals("2", Theme.interfaceScale());
+		assertEquals(16, Theme.fontSize());
+		Defaults.reload();
+	}
+
+	@Test
+	public void knowsAScaleGivenOnTheCommandLine() {
+		Theme.apply();
+		assertEquals(null, Theme.scaleFromCommandLine());
+		Defaults.set(Theme.SCALE_PREFERENCE, "2");
+		Theme.apply();
+		assertEquals("JMT's own choice is not one", null, Theme.scaleFromCommandLine());
+		System.setProperty("sun.java2d.uiScale", "3");
+		assertEquals("3", Theme.scaleFromCommandLine());
+	}
 }

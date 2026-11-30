@@ -317,7 +317,12 @@ public class Defaults implements CommonConstants {
 	 * Reverts current values to original default ones (hard coded)
 	 */
 	public static void revertToDefaults() {
+		Properties old = prop;
 		prop = new Properties(getDefaults());
+		// how JMT looks is chosen elsewhere and is not part of the model defaults
+		for (String key : new String[] { "darkTheme", "interfaceScale", "fontSize" }) {
+			prop.setProperty(key, old.getProperty(key));
+		}
 	}
 
 	/**

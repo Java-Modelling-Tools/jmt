@@ -143,6 +143,30 @@ public class SizePreferencesTest {
 		}
 	}
 
+	@Test
+	public void warnsWhenTheSizeIsLargerThanTheScreen() {
+		assertTrue(GraphStartScreen.fits(2, new java.awt.Dimension(3840, 2160)));
+		assertTrue(!GraphStartScreen.fits(2, new java.awt.Dimension(1920, 1080)));
+		assertTrue(GraphStartScreen.fits(1, new java.awt.Dimension(1280, 800)));
+	}
+
+	@Test
+	public void aCommandLineScaleIsShownAndLocked() throws Exception {
+		String before = System.getProperty("sun.java2d.uiScale");
+		System.setProperty("sun.java2d.uiScale", "3");
+		try {
+			open();
+			assertTrue(!combo(Theme.SCALE_PREFERENCE).isEnabled());
+			assertTrue(combo(Theme.SCALE_PREFERENCE).getToolTipText().contains("command line"));
+		} finally {
+			if (before == null) {
+				System.clearProperty("sun.java2d.uiScale");
+			} else {
+				System.setProperty("sun.java2d.uiScale", before);
+			}
+		}
+	}
+
 	private void open() throws Exception {
 		SwingUtilities.invokeAndWait(new Runnable() {
 			public void run() {

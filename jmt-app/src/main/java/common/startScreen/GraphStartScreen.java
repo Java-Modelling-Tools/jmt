@@ -25,6 +25,9 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.EventQueue;
 import java.awt.FlowLayout;
+import java.awt.GraphicsConfiguration;
+import java.awt.Rectangle;
+import java.awt.geom.AffineTransform;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
@@ -430,13 +433,19 @@ public class GraphStartScreen extends JMTFrame {
 		final JComboBox<String> scale = addChoice(row, "Interface size:", Theme.SCALE_PREFERENCE,
 				new String[] { "Default", "100%", "200%", "300%" });
 		scale.setSelectedIndex(Arrays.asList(scales).indexOf(Theme.interfaceScale()));
+		if (Theme.scaleFromCommandLine() != null) {
+			scale.setEnabled(false);
+			scale.setToolTipText("Set to " + Theme.scaleFromCommandLine() + " on the command line, which wins over this setting");
+		}
 		scale.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
 				String chosen = scales[scale.getSelectedIndex()];
 				if (!chosen.equals(Theme.interfaceScale())) {
 					Theme.setInterfaceScale(chosen);
 					// a size too large for the screen can put this choice out of reach
-					JOptionPane.showMessageDialog(GraphStartScreen.this, Theme.RESTART_MESSAGE
+					String warning = "default".equals(chosen) || fits(Integer.parseInt(chosen), devicePixels()) ? ""
+							: "\nThis size is larger than your screen: this setting may then be out of reach.";
+					JOptionPane.showMessageDialog(GraphStartScreen.this, Theme.RESTART_MESSAGE + warning
 							+ "\nIf JMT is then too large, close JMT and edit " + Theme.SCALE_PREFERENCE + " in "
 							+ new File(Defaults.getWorkingPath(), "defaults.conf").getAbsolutePath());
 				}
@@ -456,6 +465,19 @@ public class GraphStartScreen extends JMTFrame {
 			}
 		});
 		return row;
+	}
+
+	/** @return true iff the start screen at this scale fits a screen of that many pixels */
+	public static boolean fits(int factor, Dimension screen) {
+		return CommonConstants.MAX_GUI_WIDTH_STARTSCREEN * factor <= screen.width
+				&& CommonConstants.MAX_GUI_HEIGHT_STARTSCREEN * factor <= screen.height;
+	}
+
+	private Dimension devicePixels() {
+		GraphicsConfiguration screen = getGraphicsConfiguration();
+		Rectangle bounds = screen.getBounds();
+		AffineTransform scale = screen.getDefaultTransform();
+		return new Dimension((int) (bounds.width * scale.getScaleX()), (int) (bounds.height * scale.getScaleY()));
 	}
 
 	private static JComboBox<String> addChoice(JPanel row, String text, String name, String[] items) {

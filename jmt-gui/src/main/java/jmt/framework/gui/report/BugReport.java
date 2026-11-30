@@ -2,6 +2,7 @@ package jmt.framework.gui.report;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FilenameFilter;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -11,6 +12,8 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Properties;
@@ -39,6 +42,7 @@ public class BugReport {
 	private final File logFile;
 	private final long logStart;
 	private final File settingsFile;
+	private String mark;
 
 	/**
 	 * @param source the tool that failed, or null
@@ -55,6 +59,12 @@ public class BugReport {
 		this.logFile = logFile;
 		this.logStart = logStart;
 		this.settingsFile = settingsFile;
+	}
+
+	/** @param mark a line written to the log when JMT started, to find the session again after a rollover */
+	BugReport since(String mark) {
+		this.mark = mark;
+		return this;
 	}
 
 	/** @return the text the user starts from, and can change */
@@ -183,10 +193,45 @@ public class BugReport {
 		if (logFile == null || !logFile.isFile()) {
 			return null;
 		}
+		String session = afterMark();
+		if (session != null) {
+			return session;
+		}
 		try (InputStream in = new FileInputStream(logFile)) {
 			// shorter than at the start: it was rolled over, so all of it is newer than that
 			in.skipNBytes(logFile.length() < logStart ? 0 : logStart);
 			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+		} catch (IOException e) {
+			e.printStackTrace();
+			return null;
+		}
+	}
+
+	/** @return everything logged after the mark, in the log and its rolled copies, or null without it */
+	private String afterMark() {
+		final String name = logFile.getName();
+		File[] logs = logFile.getAbsoluteFile().getParentFile().listFiles(new FilenameFilter() {
+			public boolean accept(File folder, String file) {
+				return file.equals(name) || file.matches(Pattern.quote(name) + "\\.\\d+");
+			}
+		});
+		if (mark == null || logs == null) {
+			return null;
+		}
+		// oldest first; renaming a log keeps its time
+		Arrays.sort(logs, new Comparator<File>() {
+			public int compare(File a, File b) {
+				return Long.compare(a.lastModified(), b.lastModified());
+			}
+		});
+		try {
+			StringBuilder all = new StringBuilder();
+			for (File log : logs) {
+				all.append(new String(Files.readAllBytes(log.toPath()), StandardCharsets.UTF_8));
+			}
+			int at = all.lastIndexOf(mark);
+			int end = at < 0 ? -1 : all.indexOf("\n", at);
+			return end < 0 ? null : all.substring(end + 1);
 		} catch (IOException e) {
 			e.printStackTrace();
 			return null;

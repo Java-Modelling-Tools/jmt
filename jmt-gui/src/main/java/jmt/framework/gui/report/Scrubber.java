@@ -1,7 +1,11 @@
 package jmt.framework.gui.report;
 
-import java.net.InetAddress;
+import java.io.File;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -33,15 +37,36 @@ public class Scrubber {
 	}
 
 	public static Scrubber forThisComputer() {
-		String host = System.getenv("COMPUTERNAME");
-		if (host == null) {
-			try {
-				host = InetAddress.getLocalHost().getHostName();
-			} catch (Exception e) {
-				host = System.getenv("HOSTNAME");
+		return new Scrubber(System.getProperty("user.home"), System.getProperty("user.name"), computerName());
+	}
+
+	/** Asked of this computer only: looking the name up could stall, and would use the network. */
+	static String computerName() {
+		for (String variable : new String[] { "COMPUTERNAME", "HOSTNAME" }) {
+			String name = System.getenv(variable);
+			if (name != null && !name.trim().isEmpty()) {
+				return name.trim();
 			}
 		}
-		return new Scrubber(System.getProperty("user.home"), System.getProperty("user.name"), host);
+		try {
+			File file = new File("/etc/hostname");
+			if (file.isFile()) {
+				String name = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim();
+				if (!name.isEmpty()) {
+					return name;
+				}
+			}
+			Process process = new ProcessBuilder("hostname").start();
+			if (process.waitFor(2, TimeUnit.SECONDS)) {
+				try (InputStream out = process.getInputStream()) {
+					return new String(out.readAllBytes(), StandardCharsets.UTF_8).trim();
+				}
+			}
+			process.destroy();
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+		return null;
 	}
 
 	/** For logs, settings and descriptions: paths, addresses and the user and computer names. */

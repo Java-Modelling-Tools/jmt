@@ -3,10 +3,12 @@ package jmt.framework.gui.report;
 import java.awt.Component;
 import java.awt.GraphicsEnvironment;
 import java.awt.KeyboardFocusManager;
+import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.io.File;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
 import javax.swing.AbstractAction;
 import javax.swing.Action;
@@ -15,6 +17,7 @@ import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
 import common.Defaults;
+import log.JSimLogger;
 
 /** Where a report starts: a failing run, a crash or the Help menu. JMT itself sends nothing. */
 public final class BugReporter {
@@ -22,6 +25,7 @@ public final class BugReporter {
 	public static final String MENU_ITEM = "Report a bug…";
 
 	private static final Set<String> OFFERED = new HashSet<String>();
+	private static final String MARK = "JMT session " + UUID.randomUUID();
 	private static long logStart;
 	private static boolean installed;
 	private static boolean open;
@@ -37,24 +41,48 @@ public final class BugReporter {
 		}
 		installed = true;
 		logStart = logFile().length();
+		JSimLogger.getRootLogger().info(MARK);
 		Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
 			public void uncaughtException(Thread thread, final Throwable fault) {
 				System.err.print("Exception in thread \"" + thread.getName() + "\" ");
 				fault.printStackTrace();
-				if (!GraphicsEnvironment.isHeadless() && firstTime(fault)) {
+				if (!GraphicsEnvironment.isHeadless()) {
 					SwingUtilities.invokeLater(new Runnable() {
 						public void run() {
-							// one question at a time, however many faults arrive while it is on screen
-							if (!asking && !open) {
-								Component window = activeWindow();
-								showError(window, "JMT ran into an unexpected error:\n" + fault, "Unexpected error",
-										sourceOf(window), fault);
-							}
+							offer(fault);
 						}
 					});
 				}
 			}
 		});
+	}
+
+	/** Asks once about each fault, and one question at a time; to be called on the event thread. */
+	static void offer(Throwable fault) {
+		// not counted as asked while another question is on screen, so that it comes back later
+		if (asking || open || !firstTime(fault)) {
+			return;
+		}
+		Component window = activeWindow();
+		BugReportSource source = sourceOf(window);
+		if (source == null) {
+			source = onlySource(Window.getWindows());
+		}
+		showError(window, "JMT ran into an unexpected error:\n" + fault, "Unexpected error", source, fault);
+	}
+
+	/** @return the one open window that has a model, or null if there is none or there are several */
+	static BugReportSource onlySource(Window[] windows) {
+		BugReportSource only = null;
+		for (Window window : windows) {
+			if (window.isShowing() && window instanceof BugReportSource) {
+				if (only != null) {
+					return null;
+				}
+				only = (BugReportSource) window;
+			}
+		}
+		return only;
 	}
 
 	/** @return false for a fault, the same kind from the same place, that was offered before */
@@ -105,7 +133,7 @@ public final class BugReporter {
 			public void run() {
 				File settings = new File(Defaults.getWorkingPath(), "defaults.conf");
 				BugReport report = new BugReport(source, message, cause, Scrubber.forThisComputer(), logFile(),
-						logStart, settings);
+						logStart, settings).since(MARK);
 				ReportDialog.show(parent, report);
 			}
 		});

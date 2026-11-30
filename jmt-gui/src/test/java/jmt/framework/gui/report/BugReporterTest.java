@@ -195,4 +195,48 @@ public class BugReporterTest {
 			}
 		});
 	}
+
+	private static final class Window extends javax.swing.JFrame implements BugReportSource {
+		public String toolName() {
+			return "T";
+		}
+
+		public String modelExtension() {
+			return null;
+		}
+
+		public void writeModel(File file) {
+		}
+	}
+
+	@Test
+	public void aCrashWithoutFocusTakesTheOnlyOpenModel() {
+		Window one = new Window();
+		Window two = new Window();
+		try {
+			one.setVisible(true);
+			assertTrue(BugReporter.onlySource(new java.awt.Window[] { one, two }) == one);
+			two.setVisible(true);
+			// which model failed cannot be told: attaching the wrong one would give it away for nothing
+			assertTrue(BugReporter.onlySource(new java.awt.Window[] { one, two }) == null);
+		} finally {
+			one.dispose();
+			two.dispose();
+		}
+	}
+
+	@Test
+	public void aFaultDuringAnotherDialogIsOfferedLater() throws Exception {
+		final Throwable fault = new IllegalStateException("while busy");
+		javax.swing.SwingUtilities.invokeAndWait(new Runnable() {
+			public void run() {
+				BugReporter.onlyOne(new Runnable() {
+					public void run() {
+						BugReporter.offer(fault);
+					}
+				});
+			}
+		});
+		assertTrue(BugReporter.firstTime(fault));
+	}
 }

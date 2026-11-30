@@ -230,11 +230,11 @@ Each tool has its own main class. Use these with the fat JAR:
 If JMT is too small or too large on your screen, choose **Interface size** (the whole window) or **Font size** at the bottom of the start screen; the change applies at the next start. They are saved in `JMT/defaults.conf` in your home folder:
 
 ```
-# default, 1, 2 or 3
 interfaceScale=2
-# 10, 12, 14 or 16
 fontSize=12
 ```
+
+`interfaceScale` is `default`, `1`, `2` or `3`; `fontSize` is `10`, `12`, `14` or `16`.
 
 Close JMT before editing the file, because JMT rewrites it while running. A scale given on the command line (`java -Dsun.java2d.uiScale=2 -jar ...`) wins over the file.
 

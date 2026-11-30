@@ -44,6 +44,9 @@ public final class Theme {
 
 	private static final String SCALE_PROPERTY = "sun.java2d.uiScale";
 
+	/** The scale JMT passed to Java itself, to tell it from one given on the command line. */
+	private static String ownScale;
+
 	private Theme() {
 	}
 
@@ -56,6 +59,7 @@ public final class Theme {
 		String scale = interfaceScale();
 		if (!"default".equals(scale) && System.getProperty(SCALE_PROPERTY) == null) {
 			System.setProperty(SCALE_PROPERTY, scale);
+			ownScale = scale;
 		}
 		int size = fontSize();
 		// JMT lays its screens out for this size; FlatLaf's own default is larger and cuts labels off
@@ -134,6 +138,12 @@ public final class Theme {
 	/** @return the saved font size, 10, 12, 14 or 16 */
 	public static int fontSize() {
 		return Integer.parseInt(choice(FONT_PREFERENCE, "12", "10", "14", "16"));
+	}
+
+	/** @return the scale given to Java from outside JMT, which wins over the saved one, or null */
+	public static String scaleFromCommandLine() {
+		String scale = System.getProperty(SCALE_PROPERTY);
+		return scale == null || scale.equals(ownScale) ? null : scale;
 	}
 
 	public static void setInterfaceScale(String scale) {

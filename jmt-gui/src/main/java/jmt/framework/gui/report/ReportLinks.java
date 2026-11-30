@@ -15,13 +15,18 @@ public final class ReportLinks {
 	}
 
 	public static URI github(String title, String body) {
-		return link(ISSUES + "?title=" + encode(title) + "&body=", body, 6000);
+		return link(ISSUES + "?title=" + encode(shorten(title)) + "&body=", body, 6000);
 	}
 
 	public static URI mail(String subject, String body) {
 		// mail programs expect CRLF and often refuse long links
-		return link("mailto:" + ADDRESS + "?subject=" + encode(subject) + "&body=",
+		return link("mailto:" + ADDRESS + "?subject=" + encode(shorten(subject)) + "&body=",
 				body.replace("\r\n", "\n").replace("\n", "\r\n"), 1800);
+	}
+
+	/** The subject made here is short; one pasted over it may not be. */
+	private static String shorten(String title) {
+		return title.length() <= 120 ? title : title.substring(0, 117) + "...";
 	}
 
 	private static URI link(String start, String body, int limit) {

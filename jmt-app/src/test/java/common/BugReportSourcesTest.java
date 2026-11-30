@@ -184,4 +184,32 @@ public class BugReportSourcesTest {
 		SwingUtilities.invokeAndWait(future);
 		return future.get();
 	}
+
+	@Test
+	public void jwatAndJmchOfferTheReportUnderHelp() throws Exception {
+		for (javax.swing.JFrame window : new javax.swing.JFrame[] { edt(() -> new jwat.MainJwatWizard()),
+				edt(() -> new jmt.jmch.wizard.MainWizard()) }) {
+			assertTrue(window.getClass().getName(), edt(() -> offers(window.getRootPane())));
+		}
+	}
+
+	/** The wizards put their menu bar among the window's contents, so the whole tree is searched. */
+	private static boolean offers(java.awt.Component component) {
+		if (component instanceof javax.swing.JMenu) {
+			javax.swing.JMenu menu = (javax.swing.JMenu) component;
+			for (int j = 0; j < menu.getItemCount(); j++) {
+				if (menu.getItem(j) != null && BugReporter.MENU_ITEM.equals(menu.getItem(j).getText())) {
+					return true;
+				}
+			}
+		}
+		if (component instanceof java.awt.Container) {
+			for (java.awt.Component child : ((java.awt.Container) component).getComponents()) {
+				if (offers(child)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
 }
