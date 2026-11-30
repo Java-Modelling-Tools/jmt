@@ -18,6 +18,7 @@
 
 package jmt.framework.gui.graph;
 
+import jmt.framework.gui.components.ExportDialogs;
 import java.awt.Color;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
@@ -279,7 +280,7 @@ public class DistributionDensityGraph extends JPanel {
 			saveAs.addActionListener(new AbstractAction() {
 				private static final long serialVersionUID = 1L;
 				public void actionPerformed(ActionEvent e) {
-					ExportDialog export = new ExportDialog();
+					ExportDialog export = ExportDialogs.create(null);
 					export.showExportDialog(DistributionDensityGraph.this,"Export view as ...", DistributionDensityGraph.this,"Export");
 				}
 			});

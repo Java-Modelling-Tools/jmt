@@ -18,6 +18,7 @@
 
 package jmt.framework.gui.graph;
 
+import jmt.framework.gui.components.ExportDialogs;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
@@ -497,7 +498,7 @@ public class FastGraph extends JPanel {
 			saveAs.addActionListener(new AbstractAction() {
 				private static final long serialVersionUID = 1L;
 				public void actionPerformed(ActionEvent e) {
-					ExportDialog export = new ExportDialog();
+					ExportDialog export = ExportDialogs.create(null);
 					export.showExportDialog(FastGraph.this,"Export view as ...", FastGraph.this,"Export");
 				}
 			});

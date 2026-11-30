@@ -17,6 +17,7 @@
  */
 package jmt.framework.gui.graph;
 
+import jmt.framework.gui.components.ExportDialogs;
 import jmt.framework.gui.components.Theme;
 import java.awt.Color;
 import java.awt.Component;
@@ -344,7 +345,7 @@ public class WhatIfPlot extends Plot {
 				private static final long serialVersionUID = 1L;
 
 				public void actionPerformed(ActionEvent e) {
-					exportWithLegend(panel -> new ExportDialog().showExportDialog(panel, "Export view as ...", panel, "Export"));
+					exportWithLegend(panel -> ExportDialogs.create(null).showExportDialog(panel, "Export view as ...", panel, "Export"));
 				}
 			});
 

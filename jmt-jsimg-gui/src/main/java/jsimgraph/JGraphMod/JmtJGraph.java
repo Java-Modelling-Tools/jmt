@@ -18,6 +18,7 @@
 
 package jsimgraph.JGraphMod;
 
+import jmt.framework.gui.components.ExportDialogs;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.geom.Point2D;
@@ -255,7 +256,7 @@ public class JmtJGraph extends JGraph {
 	 * Shows a screenshot dialog used to select screenshot format
 	 */
 	public void showScreenShotDialog() {
-		ExportDialog export = new ExportDialog("Java Modelling Tools - version " + GlobalSettings.getSetting(GlobalSettings.VERSION));
+		ExportDialog export = ExportDialogs.create("Java Modelling Tools - version " + GlobalSettings.getSetting(GlobalSettings.VERSION));
 		export.setUserProperties(Defaults.getProperties());
 		export.showExportDialog(this, "Export as image...", this, "graph");
 		Defaults.save();
