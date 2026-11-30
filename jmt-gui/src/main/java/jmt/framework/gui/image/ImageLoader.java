@@ -77,7 +77,7 @@ public abstract class ImageLoader {
 	/**
 	 * Allowed images extensions
 	 */
-	private static final String[] EXTENSIONS = new String[]{".gif", ".png", ".jpg"};
+	private static final String[] EXTENSIONS = new String[]{".svg", ".gif", ".png", ".jpg"};
 	/**
 	 * Maximum number of cached elements
 	 */
@@ -179,7 +179,7 @@ public abstract class ImageLoader {
 
 		ImageIcon icon = null;
 		if (url != null) {
-			icon = new ImageIcon(url);
+			icon = url.getPath().endsWith(".svg") ? new VectorIcon(url) : new ImageIcon(url);
 		} else if (modifier != null) {
 			// Loads base icon without modifiers
 			ImageIcon base = loadIcon(iconName);
@@ -188,7 +188,7 @@ public abstract class ImageLoader {
 				icon = applyModifier(base, modifier,angle);
 			}
 		}
-		if (icon != null) {
+		if (icon != null && !(icon instanceof VectorIcon)) {
 			Image image = icon.getImage();
 			//System.out.println(iconName);
 			//switch (iconName) {
@@ -258,6 +258,14 @@ public abstract class ImageLoader {
 	 * @return modified image
 	 */
 	protected ImageIcon applyModifier(ImageIcon base, String modifier, Double angle) {
+		// Vector images are transformed as vectors, so that they stay sharp
+		if (base instanceof VectorIcon) {
+			boolean mirror = modifier.equals(MODIFIER_MIRROR) || modifier.equals(MODIFIER_MIRROR_AND_ROTATE);
+			boolean turn = modifier.equals(MODIFIER_ROTATE) || modifier.equals(MODIFIER_MIRROR_AND_ROTATE);
+			if (mirror || turn) {
+				return new VectorIcon((VectorIcon) base, mirror, turn ? angle : 0);
+			}
+		}
 		if (modifier.equals(MODIFIER_MIRROR)) {
 			return mirrorImage(base);
 		} else if (modifier.equals(MODIFIER_ROTATE)) {
