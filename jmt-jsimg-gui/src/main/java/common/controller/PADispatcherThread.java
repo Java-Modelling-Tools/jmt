@@ -140,7 +140,7 @@ public class PADispatcherThread extends Thread implements AbortMeasure {
 		public void outOfMemory(String message) {
 			progressWindow.stop();
 			progressWindow.dispose();
-			gui.showErrorMessage(message);
+			gui.handleException(new RuntimeException(message));
 		}
 
 		@Override

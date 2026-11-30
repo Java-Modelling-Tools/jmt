@@ -18,6 +18,7 @@
 
 package jsimgraph.controller;
 
+import jmt.framework.gui.report.BugReporter;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeEvent;
 import java.awt.event.KeyEvent;
@@ -2535,7 +2536,11 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	 */
 	public void handleException(Exception e) {
 		e.printStackTrace();
-		showErrorMessage(e.getMessage());
+		Component parent = mainWindow;
+		if (resultsWindow != null && resultsWindow.hasFocus()) {
+			parent = resultsWindow;
+		}
+		BugReporter.showError(parent, e.getMessage(), "Error", BugReporter.sourceOf(mainWindow), e);
 	}
 
 	/**

@@ -18,6 +18,9 @@
 
 package jmva;
 
+import jmt.framework.gui.report.BugReporter;
+import jmt.framework.xml.XMLUtils;
+import jmt.framework.gui.report.BugReportSource;
 import analytical.ExactModel;
 import jmt.common.exception.InputDataException;
 import jmt.common.exception.SolverException;
@@ -65,7 +68,25 @@ import java.util.Locale;
  *Also there is a modification to show the initial page, now at the beginning we see visits and service times and if the user press on Service Demand we
  *have a warning message which shows that by pressing this button visits are set to 1. 
  */
-public class JMVAWizard extends Wizard implements JMVAController {
+public class JMVAWizard extends Wizard implements JMVAController, BugReportSource {
+
+	@Override
+	public String toolName() {
+		return "JMVA";
+	}
+
+	@Override
+	public String modelExtension() {
+		return "jmva";
+	}
+
+	@Override
+	public void writeModel(File file) throws Exception {
+		if (currentPanel != null) {
+			currentPanel.lostFocus();
+		}
+		new XMLUtils().saveXML(data.createDocument(), file);
+	}
 
 	private static final long serialVersionUID = 1L;
 
@@ -606,11 +627,10 @@ public class JMVAWizard extends Wizard implements JMVAController {
 			JOptionPane.showMessageDialog(this, e.getMessage(), "Input data error", JOptionPane.ERROR_MESSAGE);
 			return;
 		} catch (SolverException e) {
-			JOptionPane.showMessageDialog(this, e.getMessage(), "Solver error", JOptionPane.ERROR_MESSAGE);
+			BugReporter.showError(this, e.getMessage(), "Solver error", this, e);
 			return;
 		} catch (OutOfMemoryError e) {
-			JOptionPane.showMessageDialog(this, "Out of memory error. Try to run Java Virtual Machine with more heap size (-Xmx<num>m)",
-					"Out of Memory", JOptionPane.ERROR_MESSAGE);
+			BugReporter.showError(this, "Out of memory error. Try to run Java Virtual Machine with more heap size (-Xmx<num>m)", "Out of Memory", this, e);
 			return;
 		}
 		data = newdata;

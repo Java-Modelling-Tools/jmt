@@ -18,6 +18,9 @@
 
 package jsimwiz;
 
+import jmt.framework.gui.report.BugReporter;
+import common.xml.XMLArchiver;
+import jmt.framework.gui.report.BugReportSource;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -89,7 +92,22 @@ import jmt.manual.PDFViewer;
  *
  * Modified by Francesco D'Aquino
  */
-public class JSIMWizMain extends Wizard implements GuiInterface {
+public class JSIMWizMain extends Wizard implements GuiInterface, BugReportSource {
+
+	@Override
+	public String toolName() {
+		return "JSIMwiz";
+	}
+
+	@Override
+	public String modelExtension() {
+		return "jsimw";
+	}
+
+	@Override
+	public void writeModel(File file) throws Exception {
+		XMLArchiver.saveModel(file, model);
+	}
 
 	private static final long serialVersionUID = 1L;
 
@@ -1034,7 +1052,7 @@ public class JSIMWizMain extends Wizard implements GuiInterface {
 	 * @param e exception to be shown
 	 */
 	public void handleException(Exception e) {
-		showErrorMessage(e.getMessage());
+		BugReporter.showError(this, e.getMessage(), "Error", this, e);
 	}
 
 	/**
