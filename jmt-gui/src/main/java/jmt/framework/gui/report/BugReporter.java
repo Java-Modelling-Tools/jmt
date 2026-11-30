@@ -4,11 +4,12 @@ import java.awt.Component;
 import java.awt.GraphicsEnvironment;
 import java.awt.KeyboardFocusManager;
 import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.io.File;
 import java.util.HashSet;
 import java.util.Set;
 
+import javax.swing.AbstractAction;
+import javax.swing.Action;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
@@ -138,15 +139,16 @@ public final class BugReporter {
 
 	/** @return the item for a Help menu */
 	public static JMenuItem menuItem() {
-		final JMenuItem item = new JMenuItem(MENU_ITEM);
-		item.addActionListener(new ActionListener() {
+		// an action with a description, like every other item: JWAT reads it from all of them
+		Action action = new AbstractAction(MENU_ITEM) {
 			public void actionPerformed(ActionEvent e) {
 				// the window that owns the menu, not the popup the item sits in
 				Component window = activeWindow();
 				report(window, sourceOf(window), null, null);
 			}
-		});
-		return item;
+		};
+		action.putValue(Action.SHORT_DESCRIPTION, "Send what is needed to reproduce a problem");
+		return new JMenuItem(action);
 	}
 
 	private static File logFile() {
