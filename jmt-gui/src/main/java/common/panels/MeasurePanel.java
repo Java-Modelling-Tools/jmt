@@ -308,8 +308,10 @@ public class MeasurePanel extends WizardPanel implements CommonConstants {
 		filePath = MacroReplacer.replace(stationData.getLoggingGlbParameter("path"));
 		JPanel logPathPanel = new JPanel();
 		logPathPanel.setLayout(new BoxLayout(logPathPanel, BoxLayout.Y_AXIS));
-		logPanel.add(logPathPanel, BorderLayout.WEST);
+		// the room left by the settings: a long path is cut off there instead of running under them
+		logPanel.add(logPathPanel, BorderLayout.CENTER);
 		logPath = new JLabel("CSV files path: " +  filePath);
+		logPath.setToolTipText(filePath);
 		logPathPanel.add(Box.createRigidArea(new Dimension((int)(0 ), (int)(3))));
 		logPathPanel.add(logPath);
 		final JButton filepathButton = new JButton("Browse");
@@ -330,6 +332,7 @@ public class MeasurePanel extends WizardPanel implements CommonConstants {
 						filePath = directory.getAbsolutePath();
 						stationData.setLoggingGlbParameter("path", filePath);
 						logPath.setText("CSV files path: " + filePath);
+						logPath.setToolTipText(filePath);
 					}
 				}
 			}
