@@ -28,6 +28,7 @@ import javax.swing.JMenuItem;
 
 import jmt.framework.gui.image.ImageLoader;
 import jmt.framework.gui.listeners.AbstractJMTAction;
+import jmt.framework.gui.report.BugReporter;
 import jmt.framework.gui.listeners.SelectedActionButtonChangeListener;
 import common.CommonConstants;
 
@@ -73,6 +74,10 @@ public class JMTMenuBar extends JMenuBar {
 	 */
 	public JMenuItem addMenu(AbstractJMTAction action) {
 		JMenuItem menu = generateItem(action);
+		if (menu instanceof JMenu && "Help".equals(menu.getText())) {
+			((JMenu) menu).addSeparator();
+			menu.add(BugReporter.menuItem());
+		}
 		add(menu);
 		return menu;
 	}

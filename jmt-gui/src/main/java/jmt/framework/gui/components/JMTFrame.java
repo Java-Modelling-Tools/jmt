@@ -17,6 +17,8 @@
  */
 package jmt.framework.gui.components;
 
+import jmt.framework.gui.report.BugReporter;
+
 import java.awt.Dimension;
 import java.awt.Insets;
 import java.awt.Toolkit;
@@ -61,6 +63,7 @@ public class JMTFrame extends JFrame {
 		// Must run first: captures the platform locale, then switches to English
 		AppLocale.platformDefault();
 		Theme.apply();
+		BugReporter.install();
 	}
 	
 	/**

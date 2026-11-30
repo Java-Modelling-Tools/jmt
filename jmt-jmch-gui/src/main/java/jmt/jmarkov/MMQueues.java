@@ -786,6 +786,8 @@ public class MMQueues extends JMTFrame {
 			});
 			helpMenu.add(about);
 
+			helpMenu.addSeparator();
+			helpMenu.add(jmt.framework.gui.report.BugReporter.menuItem());
 			menuB.add(helpMenu);
 		} catch (Exception e) {
 			e.printStackTrace();

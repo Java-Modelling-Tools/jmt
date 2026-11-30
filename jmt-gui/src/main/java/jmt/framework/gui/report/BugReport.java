@@ -61,6 +61,11 @@ public class BugReport {
 				+ System.getProperty("java.version") + "\nOS: " + os() + "\n");
 	}
 
+	/** @return a text the user typed or changed, scrubbed like the rest */
+	String clean(String text) {
+		return scrubber.text(text);
+	}
+
 	public String subject() {
 		String shortError = error == null ? "problem report" : error.replaceAll("<[^>]*>", " ").trim();
 		int end = shortError.indexOf('\n');

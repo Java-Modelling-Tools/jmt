@@ -18,9 +18,12 @@
 
 package jmt.framework.gui;
 
+import java.awt.Component;
+
 import javax.swing.JOptionPane;
 
 import jmt.common.ErrorReporter;
+import jmt.framework.gui.report.BugReporter;
 
 /**
  * Shows engine warnings and errors as Swing message dialogs.
@@ -34,6 +37,7 @@ public class SwingErrorReporter implements ErrorReporter {
 
 	@Override
 	public void error(String title, String message) {
-		JOptionPane.showMessageDialog(null, message, title, JOptionPane.ERROR_MESSAGE);
+		Component window = BugReporter.activeWindow();
+		BugReporter.showError(null, message, title, BugReporter.sourceOf(window), null);
 	}
 }
