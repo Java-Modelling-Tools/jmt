@@ -17,6 +17,7 @@
  */
 package jaba.graphs;
 
+import jmt.framework.gui.components.ExportDialogs;
 import java.awt.Component;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -184,7 +185,7 @@ public abstract class JabaGraph extends JPanel {
 				private static final long serialVersionUID = 1L;
 
 				public void actionPerformed(ActionEvent e) {
-					ExportDialog export = new ExportDialog();
+					ExportDialog export = ExportDialogs.create(null);
 					export.showExportDialog((Component) JabaGraph.this,
 							"Export view as ...", (Component) JabaGraph.this,
 							"Export");
