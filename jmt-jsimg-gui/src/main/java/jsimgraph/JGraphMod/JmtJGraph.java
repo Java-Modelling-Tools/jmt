@@ -19,6 +19,7 @@
 package jsimgraph.JGraphMod;
 
 import jmt.framework.gui.components.ExportDialogs;
+import java.awt.Font;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.geom.Point2D;
@@ -31,6 +32,7 @@ import jsimgraph.controller.Mediator;
 import org.freehep.graphics2d.VectorGraphics;
 import org.freehep.graphicsbase.util.export.ExportDialog;
 import org.jgraph.JGraph;
+import org.jgraph.graph.GraphConstants;
 import org.jgraph.graph.BasicMarqueeHandler;
 import org.jgraph.graph.CellView;
 import org.jgraph.graph.DefaultCellViewFactory;
@@ -115,6 +117,9 @@ public class JmtJGraph extends JGraph {
 		}
 		setGraphLayoutCache(view);
 		updateUI();
+		// names on the canvas follow the zoom, not the interface's font size
+		setFont(new Font(Font.DIALOG, Font.PLAIN, 12));
+		GraphConstants.DEFAULTFONT = getFont();
 		if (model == null) {
 			model = new DefaultGraphModel();
 			setModel(model);
