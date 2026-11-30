@@ -6,6 +6,12 @@ labels: bug
 assignees: ''
 ---
 
+<!--
+Tip: Help → Report a bug… in JMT fills most of this in.
+This issue is public: remove names, paths, passwords and anything confidential.
+Security vulnerabilities do not belong here: see SECURITY.md.
+-->
+
 ## Description
 
 A clear and concise description of what the bug is.
@@ -35,6 +41,13 @@ What actually happened. Include the full stack trace or error message if any (wr
 
 ```
 paste stack trace / log output here
+```
+
+## Log
+
+The last lines of `JMT/JSIM.log` in your home folder, if they help.
+
+```
 ```
 
 ## Model file (if applicable)

@@ -258,6 +258,10 @@ Run a simulation model file directly from the command line:
 <!-- REPORTING ISSUES -->
 ## Reporting Issues
 
+**From inside JMT:** use **Help → Report a bug…**, or the button offered when a run fails. You describe the problem, preview and edit the report, and confirm; JMT then opens a pre-filled GitHub issue (or an email). If you tick it, a zip with the model, log and settings is saved for you to attach. JMT sends nothing by itself. See [docs/bug-reporting.md](docs/bug-reporting.md) for what is collected, what is removed and how to configure it.
+
+**Security vulnerabilities:** do not open an issue; see [SECURITY.md](SECURITY.md).
+
 If you encounter a bug, have a new idea, or want to propose a project, we want to hear about it! To help us process requests efficiently, we use GitHub issue templates. 
 
 When opening a new issue, please select the appropriate template and fill it out as completely as possible:

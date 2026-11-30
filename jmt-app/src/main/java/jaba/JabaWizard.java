@@ -18,6 +18,10 @@
 
 package jaba;
 
+import jmt.framework.gui.report.BugReporter;
+import jmt.framework.xml.XMLUtils;
+import jmt.framework.gui.report.BugReportSource;
+import java.io.File;
 import java.awt.BorderLayout;
 import java.awt.EventQueue;
 import java.awt.Rectangle;
@@ -75,7 +79,25 @@ import jmt.manual.PDFViewer;
  * 
  *          Adapted by Andrea Zanzottera Heavily bugfixed by Bertoli Marco
  */
-public class JabaWizard extends Wizard implements JabaController {
+public class JabaWizard extends Wizard implements JabaController, BugReportSource {
+
+	@Override
+	public String toolName() {
+		return "JABA";
+	}
+
+	@Override
+	public String modelExtension() {
+		return "jaba";
+	}
+
+	@Override
+	public void writeModel(File file) throws Exception {
+		if (currentPanel != null) {
+			currentPanel.lostFocus();
+		}
+		new XMLUtils().saveXML(data.createDocument(), file);
+	}
 
 	private static final long serialVersionUID = 1L;
 
@@ -594,8 +616,7 @@ public class JabaWizard extends Wizard implements JabaController {
 			return;
 			// end NEW
 		} catch (SolverException e) {
-			JOptionPane.showMessageDialog(this, e.getMessage(), "Solver error",
-					JOptionPane.ERROR_MESSAGE);
+			BugReporter.showError(this, e.getMessage(), "Solver error", this, e);
 			return;
 		}
 		this.data = newdata;

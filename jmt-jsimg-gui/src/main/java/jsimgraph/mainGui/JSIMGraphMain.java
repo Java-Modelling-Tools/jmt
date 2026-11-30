@@ -18,6 +18,8 @@
 
 package jsimgraph.mainGui;
 
+import common.xml.XMLArchiver;
+import jmt.framework.gui.report.BugReportSource;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.event.ItemEvent;
@@ -50,7 +52,23 @@ import org.jgraph.JGraph;
  * Time: 14.09.14
 
  */
-public class JSIMGraphMain extends JMTFrame {
+public class JSIMGraphMain extends JMTFrame implements BugReportSource {
+
+	@Override
+	public String toolName() {
+		return "JSIMgraph";
+	}
+
+	@Override
+	public String modelExtension() {
+		return "jsimg";
+	}
+
+	@Override
+	public void writeModel(File file) throws Exception {
+		mediator.updateStationPositions();
+		XMLArchiver.saveModel(file, mediator.getModel());
+	}
 
 	private static final long serialVersionUID = 1L;
 

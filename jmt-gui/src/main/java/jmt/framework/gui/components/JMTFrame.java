@@ -17,6 +17,8 @@
  */
 package jmt.framework.gui.components;
 
+import jmt.framework.gui.report.BugReporter;
+
 import java.awt.Dimension;
 import java.awt.Insets;
 import java.awt.Toolkit;
@@ -67,6 +69,7 @@ public class JMTFrame extends JFrame {
 		} catch (Exception ulafe) {
 			ulafe.printStackTrace();
 		}
+		BugReporter.install();
 	}
 	
 	/**

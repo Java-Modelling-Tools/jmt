@@ -84,7 +84,8 @@ public class DispatcherThread extends Thread implements AbortMeasure, Simulation
 			simulator.abortAllMeasures();
 			simulator.killSimulation();
 			simulator.forceFinished(); // unblock PollerThread if simulation never started
-			gui.showErrorMessage("Out of memory error. Try to run Java Virtual Machine with more heap size (-Xmx<num>m)");
+			gui.handleException(new RuntimeException(
+					"Out of memory error. Try to run Java Virtual Machine with more heap size (-Xmx<num>m)", err));
 		} catch (Exception ex) {
 			simulator.abortAllMeasures();
 			simulator.killSimulation();

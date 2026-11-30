@@ -775,6 +775,8 @@ public class MMQueues extends JPanel {
 		});
 		helpMenu.add(about);
 
+		helpMenu.addSeparator();
+		helpMenu.add(jmt.framework.gui.report.BugReporter.menuItem());
 		menuB.add(helpMenu);
 	}
 
