@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="79" viewBox="0 0 48 79">
+  <!-- shadows, then wires -->
+  <path d="M7 8.5H15M32 8.5H40M7.5 9V70M38.5 10V70M0 38.5H7M40 38.5H44M9 28.5H15M32 28.5H38M9 69.5H15M32 69.5H38" fill="none" stroke="#c0c0c0" stroke-width="1"/>
+  <path d="M8.5 9.5H39.5V70.5H8.5ZM8.5 29.5H39.5M0 39.5H8M40 39.5H45" fill="none" stroke="#000000" stroke-width="1"/>
+  <path d="M48 39.5L43 36.5V42.5Z" fill="#808080"/>
+  <path d="M23 43H25V45H23ZM23 49H25V51H23ZM23 55H25V57H23Z" fill="#a0a0a0"/>
+  <circle cx="23.5" cy="8.9" r="8.8" fill="#808080"/>
+  <circle cx="22.9" cy="8.3" r="7.9" fill="#c0c0c0"/>
+  <circle cx="23.5" cy="29" r="8.8" fill="#808080"/>
+  <circle cx="22.9" cy="28.4" r="7.9" fill="#c0c0c0"/>
+  <circle cx="23.5" cy="70" r="8.8" fill="#808080"/>
+  <circle cx="22.9" cy="69.4" r="7.9" fill="#c0c0c0"/>
+</svg>
