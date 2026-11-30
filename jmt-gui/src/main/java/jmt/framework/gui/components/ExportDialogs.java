@@ -27,9 +27,10 @@ public final class ExportDialogs {
 
 	public static ExportDialog create(String creator) {
 		ExportDialog dialog = new ExportDialog(creator, false);
+		// vector formats first: FreeHEP always preselects the second entry
 		for (ExportFileType type : new ExportFileType[] {
-				image("png"), image("jpg"), image("bmp"), new GIFExportFileType(), new SVGExportFileType(),
-				new PDFExportFileType(), new EPSExportFileType(), new PSExportFileType(), new EMFExportFileType(),
+				new PDFExportFileType(), new EPSExportFileType(), new SVGExportFileType(), new PSExportFileType(),
+				new EMFExportFileType(), image("png"), image("jpg"), image("bmp"), new GIFExportFileType(),
 				new SWFExportFileType(), new JAVAExportFileType(), new PPMExportFileType(), new RawExportFileType() }) {
 			dialog.addExportFileType(type);
 		}
