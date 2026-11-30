@@ -1,9 +1,11 @@
 package common;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.GraphicsEnvironment;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -42,10 +44,15 @@ public class ExportDialogsTest {
 		for (ExportFileType type : types) {
 			String extension = type.getExtensions()[0].toLowerCase();
 			offered.add(extension);
+			if (extension.equals("emf") && GraphicsEnvironment.isHeadless()) {
+				continue; // FreeHEP's EMF writer asks for the screen size
+			}
 			File file = folder.newFile("picture" + offered.size() + "." + extension);
 			type.exportToFile(file, picture, picture, new Properties(), "test");
 			assertTrue(type.getDescription() + " wrote nothing", file.length() > 0);
 		}
+		// FreeHEP always preselects the second entry, whatever it is
+		assertEquals("default format", "eps", offered.get(1));
 		for (String needed : new String[] { "png", "jpg", "gif", "bmp", "svg", "pdf", "eps", "ps", "emf" }) {
 			assertTrue(needed + " is not offered: " + offered, offered.contains(needed));
 		}
