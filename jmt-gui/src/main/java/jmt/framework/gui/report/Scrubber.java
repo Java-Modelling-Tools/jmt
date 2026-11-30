@@ -16,9 +16,10 @@ public class Scrubber {
 	private static final String SEPARATOR = "[\\\\/]+";
 	private static final String DRIVE = "[A-Za-z](?:\\\\)?:";
 
-	// a name may contain spaces on Windows, but then a separator has to follow it
-	private static final Pattern ANY_HOME = Pattern.compile("(?:" + DRIVE + SEPARATOR + "Users" + SEPARATOR
-			+ "(?:[^\\\\/\"'<>\\r\\n]+(?=[\\\\/])|[^\\\\/\"'<>\\s]+)" + "|/(?:home|Users)/[^\\\\/\"'<>\\s]+)");
+	// a name may hold spaces: then a separator, or the end of an XML value, has to follow it
+	private static final String PERSON = "(?:[^\\\\/\"'<>\\s]+(?: [^\\\\/\"'<>\\s]+){1,2}(?=[\\\\/\"<])|[^\\\\/\"'<>\\s]+)";
+	private static final Pattern ANY_HOME = Pattern.compile(
+			"(?:" + DRIVE + SEPARATOR + "(?i:Users)" + SEPARATOR + "|/(?:home|Users)/)" + PERSON);
 	private static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
 
 	private final Pattern home;
@@ -61,7 +62,18 @@ public class Scrubber {
 			clean = home.matcher(clean).replaceAll("~");
 		}
 		clean = ANY_HOME.matcher(clean).replaceAll("~");
-		return EMAIL.matcher(clean).replaceAll("_email_");
+		clean = EMAIL.matcher(clean).replaceAll("_email_");
+		// a folder named after the user, on a share or another drive
+		if (isTelling(user)) {
+			clean = Pattern.compile("(?<=[\\\\/])" + Pattern.quote(user) + "(?=[\\\\/])", Pattern.CASE_INSENSITIVE)
+					.matcher(clean).replaceAll("_user_");
+		}
+		return clean;
+	}
+
+	/** @return true if the name is long and unusual enough to be replaced */
+	private static boolean isTelling(String name) {
+		return name != null && name.length() >= 3 && !WORDS.contains(name.toLowerCase());
 	}
 
 	private static Pattern homePattern(String home) {
@@ -85,7 +97,7 @@ public class Scrubber {
 	}
 
 	private static String word(String text, String name, String placeholder) {
-		if (name == null || name.length() < 3 || WORDS.contains(name.toLowerCase())) {
+		if (!isTelling(name)) {
 			return text;
 		}
 		Pattern pattern = Pattern.compile("(?<![A-Za-z0-9])" + Pattern.quote(name) + "(?![A-Za-z0-9])",

@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -28,6 +29,8 @@ public class BugReport {
 	/** Files a model reads or writes, found in its attribute values and element texts. */
 	private static final Pattern EXTERNAL = Pattern.compile("[\">]([^\"<>\\r\\n]+\\.(?:txt|csv|dat|log))[\"<]",
 			Pattern.CASE_INSENSITIVE);
+
+	private static final Pattern ENCODING = Pattern.compile("encoding=[\"']([A-Za-z0-9._-]+)");
 
 	private final BugReportSource source;
 	private final String error;
@@ -95,11 +98,14 @@ public class BugReport {
 	/** Writes bug.md with whatever else can be had; a missing part does not stop the report. */
 	public void writeZip(File zip, String description) throws IOException {
 		String model = null;
+		Charset encoding = StandardCharsets.UTF_8;
 		String modelNote = "This tool has no model.";
 		Set<String> external = new LinkedHashSet<String>();
 		if (source != null && source.modelExtension() != null) {
 			try {
-				model = scrubber.model(readModel());
+				byte[] bytes = readModel();
+				encoding = encodingOf(bytes);
+				model = scrubber.model(new String(bytes, encoding));
 				modelNote = "Attached as model." + source.modelExtension() + ".";
 				Matcher matcher = EXTERNAL.matcher(model);
 				while (matcher.find()) {
@@ -117,15 +123,15 @@ public class BugReport {
 		}
 
 		try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(zip))) {
-			put(out, "bug.md", scrubber.text(markdown(description, modelNote)));
+			put(out, "bug.md", scrubber.text(markdown(description, modelNote)), StandardCharsets.UTF_8);
 			if (model != null) {
-				put(out, "model." + source.modelExtension(), model);
+				put(out, "model." + source.modelExtension(), model, encoding);
 			}
 			if (log != null) {
-				put(out, "jmt.log", scrubber.text(log));
+				put(out, "jmt.log", scrubber.text(log), StandardCharsets.UTF_8);
 			}
 			if (settings != null) {
-				put(out, "defaults.conf", scrubber.text(settings));
+				put(out, "defaults.conf", scrubber.text(settings), StandardCharsets.UTF_8);
 			}
 		}
 	}
@@ -144,18 +150,33 @@ public class BugReport {
 				+ "\n\n## Additional context\n\njmt.log holds the log since JMT started; defaults.conf the settings.\n";
 	}
 
-	private String readModel() throws Exception {
-		File temp = File.createTempFile("jmt-report", "." + source.modelExtension());
+	/** A folder of its own, because a writer may leave further, unscrubbed, copies beside the file. */
+	private byte[] readModel() throws Exception {
+		File folder = Files.createTempDirectory("jmt-report").toFile();
 		try {
+			File temp = new File(folder, "model." + source.modelExtension());
 			source.writeModel(temp);
-			String model = new String(Files.readAllBytes(temp.toPath()), StandardCharsets.UTF_8);
-			if (model.isEmpty()) {
+			byte[] model = Files.readAllBytes(temp.toPath());
+			if (model.length == 0) {
 				throw new IOException("nothing was written");
 			}
 			return model;
 		} finally {
-			temp.delete();
+			File[] left = folder.listFiles();
+			if (left != null) {
+				for (File file : left) {
+					file.delete();
+				}
+			}
+			folder.delete();
 		}
+	}
+
+	/** The encoding the XML declares: JSIM models are Latin-1, the others UTF-8. */
+	private static Charset encodingOf(byte[] model) {
+		Matcher declared = ENCODING.matcher(new String(model, 0, Math.min(model.length, 200), StandardCharsets.ISO_8859_1));
+		return declared.find() && Charset.isSupported(declared.group(1)) ? Charset.forName(declared.group(1))
+				: StandardCharsets.UTF_8;
 	}
 
 	private String readLog() {
@@ -191,9 +212,9 @@ public class BugReport {
 		}
 	}
 
-	private static void put(ZipOutputStream out, String name, String content) throws IOException {
+	private static void put(ZipOutputStream out, String name, String content, Charset encoding) throws IOException {
 		out.putNextEntry(new ZipEntry(name));
-		out.write(content.getBytes(StandardCharsets.UTF_8));
+		out.write(content.getBytes(encoding));
 		out.closeEntry();
 	}
 

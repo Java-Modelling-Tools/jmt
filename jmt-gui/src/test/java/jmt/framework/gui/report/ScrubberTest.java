@@ -51,6 +51,19 @@ public class ScrubberTest {
 	}
 
 	@Test
+	public void hidesBothHalvesOfANameWithASpace() {
+		assertEquals("<v>~</v> a=\"~\"", jane.model("<v>C:\\Users\\Bob Smith</v> a=\"/Users/Bob Smith\""));
+		assertEquals("~/x and ~\\y", jane.model("/Users/Bob Smith/x and c:\\users\\bob\\y"));
+		assertEquals("open ~ and /tmp/z", jane.text("open /home/bob and /tmp/z"));
+	}
+
+	@Test
+	public void hidesTheUserFolderInOtherPathsOfAModel() {
+		assertEquals("<v>\\\\fs01\\share\\_user_\\t.txt</v><n>jane</n>",
+				jane.model("<v>\\\\fs01\\share\\jane\\t.txt</v><n>jane</n>"));
+	}
+
+	@Test
 	public void keepsTheModelWellFormed() throws Exception {
 		String clean = jane.model("<node name=\"jane\" path=\"/home/jane/t.csv\" by=\"x@y.org\"><v>/home/bob/u.txt</v></node>");
 		assertEquals("<node name=\"jane\" path=\"~/t.csv\" by=\"_email_\"><v>~/u.txt</v></node>", clean);

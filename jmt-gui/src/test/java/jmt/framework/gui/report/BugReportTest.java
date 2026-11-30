@@ -116,6 +116,35 @@ public class BugReportTest {
 	}
 
 	@Test
+	public void keepsTheCharactersOfALatin1Model() throws Exception {
+		final String model = "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><s name=\"Citt\u00e0\"/>";
+		BugReportSource latin = new BugReportSource() {
+			public String toolName() {
+				return "JSIMgraph";
+			}
+
+			public String modelExtension() {
+				return "jsimg";
+			}
+
+			public void writeModel(File file) throws Exception {
+				Files.write(file.toPath(), model.getBytes(StandardCharsets.ISO_8859_1));
+				// as the real writer does: a second, older-format copy beside it
+				Files.write(new File(file.getParentFile(), "extra.legacy.jsimg").toPath(), new byte[] { 1 });
+				written = file;
+			}
+		};
+		File zip = folder.newFile("latin.zip");
+		new BugReport(latin, "x", null, scrubber, null, 0, null).writeZip(zip, "d");
+		try (ZipFile open = new ZipFile(zip); InputStream in = open.getInputStream(open.getEntry("model.jsimg"))) {
+			assertEquals(model, new String(in.readAllBytes(), StandardCharsets.ISO_8859_1));
+		}
+		assertTrue("the unscrubbed copies stayed behind", !written.getParentFile().exists());
+	}
+
+	private File written;
+
+	@Test
 	public void namesExternalFiles() throws Exception {
 		BugReport report = new BugReport(source("<p value=\"" + HOME + "/data/trace.txt\"/><n>jmt.engine.X</n>"), "x",
 				null, scrubber, null, 0, null);

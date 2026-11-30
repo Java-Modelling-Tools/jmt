@@ -273,7 +273,7 @@ Run a simulation model file directly from the command line:
 
 **From inside JMT:** when a simulation or solver fails, or JMT hits an unexpected error, press **Report a bug…** (also under **Help**, for hangs and wrong results). JMT saves a zip with `bug.md`, your model, the log since JMT started and your settings, then opens a filled-in GitHub issue or an email to jmt@univaq.it; you attach the zip. JMT sends nothing by itself.
 
-Folder paths and email addresses are removed from everything in the zip, and your user and computer names from the description, log and settings. Names you chose for stations and classes stay, and a GitHub issue is public. **Description only** sends just the title and text you see.
+Home folders (yours and other people's) become `~` and email addresses are removed from everything in the zip; your user and computer names are also removed from the description, log and settings. Other paths, such as another drive or a network share, can stay, as do the names you chose for stations and classes. A GitHub issue is public, so check what is in the zip. **Description only** sends just the title and text you see.
 
 If you encounter a bug, have a new idea, or want to propose a project, we want to hear about it! To help us process requests efficiently, we use GitHub issue templates. 
 
