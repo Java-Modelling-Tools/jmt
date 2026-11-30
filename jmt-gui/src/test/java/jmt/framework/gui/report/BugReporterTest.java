@@ -107,6 +107,8 @@ public class BugReporterTest {
 		JMenu help = bar.getMenu(1);
 		assertEquals(0, file.getItemCount());
 		assertEquals("Report a bug…", help.getItem(help.getItemCount() - 1).getText());
+		// JWAT reads the action of every menu item
+		assertTrue(help.getItem(help.getItemCount() - 1).getAction().getValue(javax.swing.Action.SHORT_DESCRIPTION) != null);
 	}
 
 	@Test
