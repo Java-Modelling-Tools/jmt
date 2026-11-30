@@ -40,8 +40,6 @@ For anything non-trivial (new modeling capabilities, schema changes, or anything
     *   The VS Code task "Maven: exec:java debug GraphStartScreen (8000)" launches the suite with a JDWP agent on port 8000 (`MAVEN_OPTS='-agentlib:jdwp=...' mvn -Pfull -DskipTests -Dexec.mainClass=jmt.gui.common.startScreen.GraphStartScreen exec:java`); attach with the "Attach to Maven exec:java (8000)" launch config.
 7.  **Headless/CLI mode (no GUI):** 
     *   `java -cp <jar> jmt.commandline.Jmt [mva|sim|jsimw|jsimg] <modelfile.xml> [-seed N] [-maxtime N]` drives `solvers.dispatchers.SolverDispatcher` or `simDispatcher.DispatcherJSIMschema` directly against a model XML file. See the [Headless CLI Reference Guide](docs/cli_reference.md) for complete options and usage examples.
-8.  **Legacy packaging:** 
-    *   There's a separate `jmva` Maven profile (`-Pjmva -Dmode=jmva`) that builds a JMVA-only jar targeting Java 1.7 with a different main class (`jmt.jmva.JMVAWizard`) - a legacy/standalone packaging path, distinct from the default `full` profile.
 
 ---
 
