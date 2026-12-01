@@ -146,7 +146,8 @@ public class SolverSingleOpen extends Solver {
 			//utilization for station j
 			//Uj = lambda * Vj * Sj = lambda * Dj
 			double utiliz_j = lambda * visits[j] * servTime[j][0];
-			if (utiliz_j >= 1) {
+			// infinite servers cannot saturate
+			if (type[j] != DELAY && utiliz_j >= 1) {
 				return false;
 			}
 		}

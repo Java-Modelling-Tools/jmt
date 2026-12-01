@@ -2573,7 +2573,7 @@ public class ExactModel implements ExactConstants  {
 				int[] customers = new int[classes];
 				int c = 0; // counter of closed classes
 				for (int i = 0; i < classes; i++) {
-					if (classTypes[c] == CLASS_CLOSED) {
+					if (classTypes[i] == CLASS_CLOSED) {
 						customers[c++] = (int) classData[i];
 					}
 				}

@@ -65,9 +65,27 @@
 	It is recommended to UNINSTALL any previous version of Java Modelling Tools present on your PC before installing this new release.
 </div>
 
-<h2>What’s new? JMT release 1.5.1</h2>
+<h2>What’s new? JMT release 1.6.0-rc1</h2>
 
-<p>28 November 2026</p>
+<p>Release candidate</p>
+
+<h3>Installation</h3>
+<ul>
+    <li> <b>Java 21 or newer is required.</b></li>
+    <li> The installer proposes a folder, shortcuts and program group of their own for each version, so versions can be installed side by side.</li>
+</ul>
+
+<h3>Appearance</h3>
+<ul>
+    <li> Dark theme.</li>
+    <li> Zoom, fit to window and a minimap in JSIMgraph.</li>
+    <li> Sharp station icons, and settings for interface and font size.</li>
+</ul>
+
+<h3>Bug reports</h3>
+<ul>
+    <li> <b>Report a bug…</b> in the Help menu, and after a failed run or an unexpected error: prepares a GitHub issue or an email, which you check and send yourself.</li>
+</ul>
 
 <h3>JSIM</h3>
 <ul>
@@ -80,6 +98,22 @@
     <li> Model checker: an open class without a sink is now reported when the model has a server, the unpredictable-service check now looks at the first class, a closed model with zero total population is shown as a warning instead of an error, and deleting a server type also removes the measures that refer to it.</li>
     <li> Converting a model with priority scheduling to JMVA now warns about it and lists the stations.</li>
     <li> PNML import and export now work on JDK 11 and later.</li>
+    <li> Fixed the Arrival Rate at a station where jobs enter a finite capacity region from outside: each arrival was counted twice, so the reported rate was about double the true one. Models with such a measure can show different values than in 1.5.0.</li>
+</ul>
+
+<h3>JMVA</h3>
+<ul>
+    <li> Fixed Tree MVA ignoring the think time of delay stations. Models with delay stations give different (now correct) results with this algorithm.</li>
+    <li> Fixed the CoMoM crash on models with identical stations. If CoMoM cannot solve a model, it now says so.</li>
+    <li> Fixed the Shadow Server (SCA) algorithm failing on models with only open classes.</li>
+    <li> Fixed the what-if step for the number of customers in models with both open and closed classes.</li>
+    <li> A delay station is no longer reported as saturated when solving a single-class open model.</li>
+</ul>
+
+<h3>JABA</h3>
+<ul>
+    <li> Fixed the graphs not being drawn after solving a model (Convex Hull and Performance Indices tabs). The computed values were correct, only the graphs were missing.</li>
+    <li> With a 3-class model, the Saturation Sectors - Text tab is no longer disabled; the tabs that only support 2 classes (Performance Indices and All-In-One) are disabled instead.</li>
 </ul>
 
 <h3>Distributions</h3>
