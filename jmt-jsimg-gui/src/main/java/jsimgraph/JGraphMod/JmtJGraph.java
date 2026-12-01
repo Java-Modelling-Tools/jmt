@@ -21,7 +21,11 @@ package jsimgraph.JGraphMod;
 import jmt.framework.gui.components.ExportDialogs;
 import java.awt.Font;
 import java.awt.Dimension;
+import java.awt.AlphaComposite;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.geom.Rectangle2D;
+import jsimgraph.controller.ClassHighlight;
 import java.awt.geom.Point2D;
 
 import jmt.common.GlobalSettings;
@@ -273,6 +277,28 @@ public class JmtJGraph extends JGraph {
 		}
 		VectorGraphics vg = VectorGraphics.create(g);
 		super.paintComponent(vg);
+		paintShadows(vg);
+	}
+
+	/** Fades the stations where none of the classes ticked in the legend can be served. */
+	private void paintShadows(Graphics g) {
+		ClassHighlight highlight = mediator == null ? null : mediator.getClassHighlight();
+		if (highlight == null || highlight.paths().isEmpty()) {
+			return;
+		}
+		Graphics2D g2 = (Graphics2D) g.create();
+		g2.setColor(getBackground());
+		g2.setComposite(AlphaComposite.SrcOver.derive(0.6f));
+		for (Object key : mediator.getStationDefinition().getStationKeys()) {
+			if (highlight.paths().isShadowed(key)) {
+				JmtCell cell = mediator.getStationCell(key);
+				Rectangle2D bounds = cell == null ? null : getCellBounds(cell);
+				if (bounds != null) {
+					g2.fill(bounds);
+				}
+			}
+		}
+		g2.dispose();
 	}
 
 	/**

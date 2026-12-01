@@ -29,6 +29,8 @@ import java.util.Map;
 import java.util.Vector;
 
 import jsimgraph.UtilPoint;
+import jmt.framework.gui.components.Theme;
+import jsimgraph.controller.ClassHighlight;
 import jsimgraph.controller.Mediator;
 import jsimgraph.definitions.JMTArc;
 import jsimgraph.definitions.JMTPath;
@@ -44,6 +46,8 @@ public class JmtEdgeRenderer extends EdgeRenderer implements CellViewRenderer {
 
 	private static final long serialVersionUID = 1L;
 	private Mediator mediator;
+	/** True while the class legend is on and the edge is not on a path of a ticked class. */
+	private boolean dimmed;
 
 	public JmtEdgeRenderer(EdgeView view, Mediator factory) {
 		this.view = view;
@@ -56,6 +60,24 @@ public class JmtEdgeRenderer extends EdgeRenderer implements CellViewRenderer {
 		int end = GraphConstants.getLineEnd(map);
 		GraphConstants.setLineEnd(view.getAllAttributes(), end);
 		super.installAttributes(view);
+		applyClassHighlight((JmtEdge) view.getCell());
+	}
+
+	/** Thicker, in the class colour, on the paths of the ticked classes; faded elsewhere. */
+	private void applyClassHighlight(JmtEdge edge) {
+		dimmed = false;
+		ClassHighlight highlight = mediator.getClassHighlight();
+		if (highlight == null || highlight.paths().isEmpty()) {
+			return;
+		}
+		Double weight = highlight.paths().edgeWeight(edge.getSourceKey(), edge.getTargetKey());
+		if (weight == null) {
+			dimmed = true;
+			return;
+		}
+		lineWidth = highlight.edgeWidth(weight);
+		java.util.Set<Object> ticked = highlight.getSelected();
+		setForeground(ticked.size() == 1 ? mediator.getClassDefinition().getClassColor(ticked.iterator().next()) : Theme.blue());
 	}
 
 	@Override
@@ -529,6 +551,10 @@ public class JmtEdgeRenderer extends EdgeRenderer implements CellViewRenderer {
 	 */
 	@Override
 	public void paint(Graphics var1) {
+		Composite normal = ((Graphics2D) var1).getComposite();
+		if (dimmed) {
+			((Graphics2D) var1).setComposite(AlphaComposite.SrcOver.derive(0.25f));
+		}
 		try {
 			super.paint(var1);
 			if (view.isLeaf() && view.getShape() != null && lineWidth > 0) {
@@ -554,6 +580,8 @@ public class JmtEdgeRenderer extends EdgeRenderer implements CellViewRenderer {
 			}
 		} catch (Exception e) {
 			System.out.println("Warning: exception in jsimgraph.JGraphMod.JmtEdgeRenderer.paint");
+		} finally {
+			((Graphics2D) var1).setComposite(normal);
 		}
 	}
 
