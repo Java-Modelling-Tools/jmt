@@ -25,8 +25,8 @@ public class ClassLegendTest {
 	public void setUp() {
 		System.setProperty("java.awt.headless", "true");
 		m = new JSimGraphModel(null);
-		h = new ClassHighlight(m);
-		legend = new ClassLegend(m, h, () -> repaints++);
+		h = new ClassHighlight(() -> m);
+		legend = new ClassLegend(() -> m, h, () -> repaints++);
 	}
 
 	private Object addClass(String name) {
@@ -82,5 +82,16 @@ public class ClassLegendTest {
 		}
 		legend.refresh();
 		assertTrue(legend.getPreferredSize().height <= ClassLegend.MAX_HEIGHT + 10);
+	}
+
+	@Test
+	public void followsTheModelWhenItIsSwapped() {
+		JSimGraphModel[] current = { m };
+		ClassLegend swapping = new ClassLegend(() -> current[0], new ClassHighlight(() -> current[0]), () -> { });
+		current[0] = new JSimGraphModel(null);
+		current[0].addClass("New", CommonConstants.CLASS_TYPE_OPEN, Integer.valueOf(0), Double.valueOf(0), null, new Exponential());
+		swapping.refresh();
+		assertEquals(1, swapping.boxes().size());
+		assertEquals("New", swapping.boxes().get(0).getText());
 	}
 }
