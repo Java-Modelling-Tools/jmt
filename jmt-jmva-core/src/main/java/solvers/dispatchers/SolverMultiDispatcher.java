@@ -56,7 +56,11 @@ public class SolverMultiDispatcher {
         }
 
         /* solution */
-        solver.solve();
+        try {
+            solver.solve();
+        } catch (IllegalStateException e) {
+            throw new SolverException(e.getMessage(), e);
+        }
 
         setModelResults(solver, model, algorithmType, iteration);
     }
