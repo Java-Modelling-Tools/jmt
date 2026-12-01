@@ -13,10 +13,12 @@ import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.File;
+import java.io.IOException;
 import java.net.URI;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.concurrent.Callable;
+import java.util.concurrent.TimeUnit;
 
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
@@ -49,6 +51,9 @@ class ReportDialog extends JPanel {
 		File chooseZip(Component parent, String suggestedName);
 
 		void browse(URI link) throws Exception;
+
+		/** Opens a draft with the file attached, where the system can do that. */
+		void mailWithFile(String to, String subject, String body, File file) throws Exception;
 
 		void mail(URI link) throws Exception;
 
@@ -307,6 +312,18 @@ class ReportDialog extends JPanel {
 		String attach = zip == null ? "" : "Saved " + zip.getAbsolutePath() + "\n"
 				+ (toGitHub ? "Drag this file onto the page before you submit." : "Attach this file before you send.")
 				+ "\n\n";
+		if (!toGitHub && zip != null) {
+			try {
+				actions.mailWithFile(config.email, subject, body, zip);
+				actions.tell(this, "Your mail program should open a draft. Check that it is attached, as some programs"
+						+ " leave it out:\n" + zip.getAbsolutePath() + "\nIf nothing opened, write to: " + where);
+				done();
+				return;
+			} catch (Exception e) {
+				// no xdg-email, as on Windows and macOS: a plain draft, and the user attaches the file
+				e.printStackTrace();
+			}
+		}
 		try {
 			URI link = toGitHub ? ReportLinks.github(config, subject, body) : ReportLinks.mail(config, subject, body);
 			if (toGitHub) {
@@ -368,6 +385,24 @@ class ReportDialog extends JPanel {
 		dialog.setVisible(true);
 	}
 
+	private static boolean supports(Desktop.Action action) {
+		return Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(action);
+	}
+
+	/** For Linux desktops where Java cannot open links itself. */
+	static void openWith(String command, URI link) throws IOException, InterruptedException {
+		run(command, link.toString());
+	}
+
+	private static void run(String... command) throws IOException, InterruptedException {
+		Process process = new ProcessBuilder(command)
+				.redirectOutput(ProcessBuilder.Redirect.DISCARD).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+		// an opener still running after a few seconds has usually become the browser itself
+		if (process.waitFor(5, TimeUnit.SECONDS) && process.exitValue() != 0) {
+			throw new IOException(command[0] + " failed with exit code " + process.exitValue());
+		}
+	}
+
 	private static Actions desktop() {
 		return new Actions() {
 			public boolean confirm(Component parent, String message) {
@@ -382,7 +417,7 @@ class ReportDialog extends JPanel {
 
 			public File chooseZip(Component parent, String suggestedName) {
 				JFileChooser chooser = new JFileChooser();
-				chooser.setSelectedFile(new File(System.getProperty("user.home"), suggestedName));
+				chooser.setSelectedFile(new File(System.getProperty("java.io.tmpdir"), suggestedName));
 				while (chooser.showSaveDialog(parent) == JFileChooser.APPROVE_OPTION) {
 					File file = chooser.getSelectedFile();
 					if (!file.exists() || JOptionPane.showConfirmDialog(parent, "Replace " + file.getName() + "?",
@@ -394,11 +429,23 @@ class ReportDialog extends JPanel {
 			}
 
 			public void browse(URI link) throws Exception {
-				Desktop.getDesktop().browse(link);
+				if (supports(Desktop.Action.BROWSE)) {
+					Desktop.getDesktop().browse(link);
+				} else {
+					openWith("xdg-open", link);
+				}
+			}
+
+			public void mailWithFile(String to, String subject, String body, File file) throws Exception {
+				run("xdg-email", "--utf8", "--subject", subject, "--body", body, "--attach", file.getAbsolutePath(), to);
 			}
 
 			public void mail(URI link) throws Exception {
-				Desktop.getDesktop().mail(link);
+				if (supports(Desktop.Action.MAIL)) {
+					Desktop.getDesktop().mail(link);
+				} else {
+					openWith("xdg-open", link);
+				}
 			}
 
 			public void tell(Component parent, String message) {

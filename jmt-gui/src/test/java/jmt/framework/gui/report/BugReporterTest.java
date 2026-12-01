@@ -38,6 +38,8 @@ public class BugReporterTest {
 	private final class Fake implements ReportDialog.Actions {
 		File zip;
 		boolean broken;
+		boolean cannotAttach;
+		final List<File> attached = new ArrayList<File>();
 		int chosen;
 		final List<URI> browsed = new ArrayList<URI>();
 		final List<URI> mailed = new ArrayList<URI>();
@@ -61,6 +63,15 @@ public class BugReporterTest {
 				throw new IOException("no browser");
 			}
 			browsed.add(link);
+		}
+
+		public void mailWithFile(String to, String subject, String body, File file) throws IOException {
+			if (cannotAttach) {
+				throw new IOException("no xdg-email");
+			}
+			assertEquals("jmt@univaq.it", to);
+			assertTrue(subject.length() > 0 && body.contains("boom"));
+			attached.add(file);
 		}
 
 		public void mail(URI link) {
@@ -178,7 +189,7 @@ public class BugReporterTest {
 		assertEquals(0, fake.chosen);
 		assertEquals(0, folder.getRoot().list().length);
 		String link = URLDecoder.decode(fake.browsed.get(0).toString(), "UTF-8");
-		assertTrue(link, link.contains("title=my title&labels=bug&body=## Description"));
+		assertTrue(link, link.contains("title=my title&labels=bug&template=bug_report.md&body=## Description"));
 		assertTrue(link, link.contains("my own words, from ~/m") && link.contains("## Environment"));
 		assertFalse(link, link.contains("boom"));
 	}
@@ -219,9 +230,22 @@ public class BugReporterTest {
 		assertTrue(area(dialog, "report").getText().contains("boom"));
 		click(dialog, "send");
 		assertTrue(fake.zip.isFile());
-		assertEquals(1, fake.mailed.size());
-		assertTrue(fake.browsed.isEmpty());
+		assertEquals(java.util.Collections.singletonList(fake.zip), fake.attached);
+		assertTrue("one draft only", fake.mailed.isEmpty() && fake.browsed.isEmpty());
 		assertTrue(fake.told.get(0), fake.told.get(0).contains(fake.zip.getAbsolutePath()));
+		assertTrue(fake.told.get(0), fake.told.get(0).contains("Check that it is attached"));
+	}
+
+	@Test
+	public void whenNothingCanAttachTheDraftOpensAndAsksForTheFile() {
+		fake.cannotAttach = true;
+		ReportDialog dialog = dialog();
+		click(dialog, "email");
+		click(dialog, "details");
+		preview(dialog);
+		click(dialog, "send");
+		assertEquals(1, fake.mailed.size());
+		assertTrue(fake.told.get(0), fake.told.get(0).contains("Attach this file before you send."));
 	}
 
 	@Test
@@ -234,6 +258,21 @@ public class BugReporterTest {
 		notice = area(dialog, "notice").getText();
 		assertTrue(notice, notice.startsWith("The model and log will be publicly visible on GitHub. They may contain "
 				+ "names you chose for stations and classes, including from other models opened since JMT started."));
+	}
+
+	@Test
+	public void withoutJavaSupportTheSystemOpenerIsUsedAndItsFailureIsReported() throws Exception {
+		org.junit.Assume.assumeTrue(new File("/bin/true").exists() || new File("/usr/bin/true").exists());
+		URI link = URI.create("https://example.org/?body=a%20b&labels=bug");
+		ReportDialog.openWith("true", link);
+		for (String opener : new String[] { "false", "jmt-no-such-opener" }) {
+			try {
+				ReportDialog.openWith(opener, link);
+				org.junit.Assert.fail(opener);
+			} catch (IOException expected) {
+				// the dialog then shows the address and the text
+			}
+		}
 	}
 
 	@Test

@@ -219,7 +219,7 @@ public class BugReportTest {
 		assertEquals("bug", config.labels);
 		ReportConfig other = new ReportConfig("https://github.com/o/r/", "bug,gui", "a@b.cd", false, 5);
 		String link = ReportLinks.github(other, "t", "b").toString();
-		assertTrue(link, link.startsWith("https://github.com/o/r/issues/new?title=t&labels=bug%2Cgui&body=b"));
+		assertTrue(link, link.startsWith("https://github.com/o/r/issues/new?title=t&labels=bug%2Cgui&template=bug_report.md&body=b"));
 		assertTrue(ReportLinks.mail(other, "t", "b").toString().startsWith("mailto:a@b.cd?subject=t"));
 	}
 

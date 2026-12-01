@@ -14,7 +14,7 @@ public final class ReportLinks {
 
 	static URI github(ReportConfig config, String title, String body) {
 		return link(config.issuesUrl() + "?title=" + encode(shorten(title)) + "&labels=" + encode(config.labels)
-				+ "&body=", body, 6000);
+				+ "&template=bug_report.md&body=", body, 6000);
 	}
 
 	static URI mail(ReportConfig config, String subject, String body) {

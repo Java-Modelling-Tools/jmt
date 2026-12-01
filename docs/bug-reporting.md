@@ -11,6 +11,10 @@ unexpected error. In the window you:
 4. preview the report and edit it;
 5. confirm. Only then does JMT save the zip (if ticked) and open your browser or mail program.
 
+The zip is offered in the system's temporary folder, which may be emptied at restart, and is readable
+by you only. With GitHub, drag it onto the issue page. With email on Linux, JMT asks `xdg-email` to
+attach it; some mail programs, and webmail, leave it out, so check the draft. Elsewhere, attach it yourself.
+
 JMT itself sends nothing and holds no GitHub credentials. You need a GitHub account only to submit
 the issue. The email address is for those who cannot use GitHub.
 

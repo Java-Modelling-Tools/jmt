@@ -51,6 +51,10 @@ public final class ReportZip {
 			}
 		}
 
+		// the temp folder is shared with other users of the computer
+		zip.createNewFile();
+		zip.setReadable(false, false);
+		zip.setReadable(true, true);
 		try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(zip))) {
 			put(out, "bug.md", scrubber.text(report) + note, StandardCharsets.UTF_8);
 			if (model != null) {
