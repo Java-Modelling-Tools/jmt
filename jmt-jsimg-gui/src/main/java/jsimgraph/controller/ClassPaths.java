@@ -131,8 +131,24 @@ public final class ClassPaths {
 			}
 			Double old = out.get(target);
 			out.put(target, old == null ? w : Math.max(old, w));
-			todo.add(new Object[] { target, cls });
+			for (Object next : routing instanceof ClassSwitchRouting ? switchedTo((ClassSwitchRouting) routing, target, cls) : Collections.singletonList(cls)) {
+				todo.add(new Object[] { target, next });
+			}
 		}
+	}
+
+	/** The classes a job becomes on the way to the target; unchanged if no switch is defined. */
+	private static Collection<Object> switchedTo(ClassSwitchRouting routing, Object target, Object cls) {
+		List<Object> outs = new java.util.ArrayList<Object>();
+		Map<Object, Double> paths = routing.getOutPaths().get(target);
+		if (paths != null) {
+			for (Map.Entry<Object, Double> e : paths.entrySet()) {
+				if (e.getValue() != null && e.getValue() > 0) {
+					outs.add(e.getKey());
+				}
+			}
+		}
+		return outs.isEmpty() ? Collections.singletonList(cls) : outs;
 	}
 
 	/** The target's value over the sum of all values, 0 if the sum is 0. */
