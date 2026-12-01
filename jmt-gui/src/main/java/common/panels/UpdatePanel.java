@@ -82,8 +82,8 @@ public class UpdatePanel {
     }
 
     public static int compareVersions(String v1, String v2) {
-        String[] parts1 = v1.split("-BETA");
-        String[] parts2 = v2.split("-BETA");
+        String[] parts1 = v1.split("-(BETA|rc)");
+        String[] parts2 = v2.split("-(BETA|rc)");
 
         String numeric1 = parts1[0];
         String numeric2 = parts2[0];
