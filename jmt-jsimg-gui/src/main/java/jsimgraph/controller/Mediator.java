@@ -707,7 +707,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 
 		// Instantiates a new JMODELModel data structure to store the entire model
 		model = new JSimGraphModel(this);
-		classHighlight = new ClassHighlight(model);
+		classHighlight = new ClassHighlight(() -> model);
 
 		mainWindow.setGraph(graph);
 		closeModel.setEnabled(true);
@@ -795,6 +795,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 			// At this point loading was successful, so substitutes old model with loaded one
 			model = tmpmodel;
 			this.populateGraph();
+			mainWindow.refreshClassLegend();
 			setSelect.setEnabled(true);
 			componentBar.clickButton(setSelect);
 			openedArchive = modelLoader.getSelectedFile();

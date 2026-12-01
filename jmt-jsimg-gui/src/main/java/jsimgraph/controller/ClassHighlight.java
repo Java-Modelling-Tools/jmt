@@ -4,19 +4,21 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.function.Supplier;
 
 import common.definitions.CommonModel;
 
 /** The classes ticked in the legend and the paths computed for them, kept for the canvas to draw. */
 public class ClassHighlight {
 
-	private final CommonModel model;
+	/** The model is looked up each time: the editor swaps it when a file is opened. */
+	private final Supplier<? extends CommonModel> model;
 	private final Set<Object> selected = new LinkedHashSet<Object>();
 	private ClassPaths paths;
 
-	public ClassHighlight(CommonModel model) {
+	public ClassHighlight(Supplier<? extends CommonModel> model) {
 		this.model = model;
-		this.paths = ClassPaths.compute(model, new ArrayList<Object>());
+		this.paths = ClassPaths.compute(model.get(), new ArrayList<Object>());
 	}
 
 	public void setSelected(Collection<Object> classKeys) {
@@ -31,8 +33,8 @@ public class ClassHighlight {
 
 	/** Reads the model again; classes that no longer exist are dropped from the selection. */
 	public void recompute() {
-		selected.retainAll(model.getClassKeys());
-		paths = ClassPaths.compute(model, new ArrayList<Object>(selected));
+		selected.retainAll(model.get().getClassKeys());
+		paths = ClassPaths.compute(model.get(), new ArrayList<Object>(selected));
 	}
 
 	public ClassPaths paths() {

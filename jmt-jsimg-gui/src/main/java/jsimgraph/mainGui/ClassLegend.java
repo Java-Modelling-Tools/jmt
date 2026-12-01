@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -32,7 +33,7 @@ public class ClassLegend extends JPanel {
 	private static final long serialVersionUID = 1L;
 	static final int MAX_HEIGHT = 180;
 
-	private final JmodelClassDefinition classes;
+	private final Supplier<? extends JmodelClassDefinition> classes;
 	private final ClassHighlight highlight;
 	private final Runnable repaint;
 	private final JPanel rows = new JPanel();
@@ -40,7 +41,7 @@ public class ClassLegend extends JPanel {
 	private final List<Object> keys = new ArrayList<Object>();
 	private List<Object> shown = new ArrayList<Object>();
 
-	public ClassLegend(JmodelClassDefinition classes, ClassHighlight highlight, Runnable repaint) {
+	public ClassLegend(Supplier<? extends JmodelClassDefinition> classes, ClassHighlight highlight, Runnable repaint) {
 		super(new BorderLayout());
 		this.classes = classes;
 		this.highlight = highlight;
@@ -72,10 +73,10 @@ public class ClassLegend extends JPanel {
 	/** Rebuilds the rows when the classes changed; ticks of classes that still exist are kept. */
 	public void refresh() {
 		highlight.recompute();
-		List<Object> now = new ArrayList<Object>(classes.getClassKeys());
+		List<Object> now = new ArrayList<Object>(classes.get().getClassKeys());
 		List<Object> signature = new ArrayList<Object>();
 		for (Object key : now) {
-			signature.add(Arrays.asList(key, classes.getClassName(key), classes.getClassColor(key)));
+			signature.add(Arrays.asList(key, classes.get().getClassName(key), classes.get().getClassColor(key)));
 		}
 		if (!Objects.equals(signature, shown)) {
 			shown = signature;
@@ -94,9 +95,9 @@ public class ClassLegend extends JPanel {
 		boxes.clear();
 		keys.clear();
 		for (final Object key : now) {
-			JCheckBox box = new JCheckBox(classes.getClassName(key));
+			JCheckBox box = new JCheckBox(classes.get().getClassName(key));
 			box.setOpaque(false);
-			box.setToolTipText(classes.getClassName(key));
+			box.setToolTipText(classes.get().getClassName(key));
 			box.addActionListener(e -> {
 				List<Object> ticked = new ArrayList<Object>();
 				for (int i = 0; i < boxes.size(); i++) {
@@ -111,7 +112,7 @@ public class ClassLegend extends JPanel {
 			row.setLayout(new BoxLayout(row, BoxLayout.X_AXIS));
 			row.setOpaque(false);
 			row.setAlignmentX(Component.LEFT_ALIGNMENT);
-			row.add(new JLabel(swatch(classes.getClassColor(key))));
+			row.add(new JLabel(swatch(classes.get().getClassColor(key))));
 			row.add(Box.createHorizontalStrut(4));
 			row.add(box);
 			rows.add(row);

@@ -143,7 +143,7 @@ public class JSIMGraphMain extends JMTFrame implements BugReportSource {
 		scroll = new JScrollPane(newGraph);
 		minimap = new Minimap(newGraph, scroll.getViewport());
 		minimap.setVisible(Defaults.getAsBoolean("JSIMShowMinimap"));
-		legend = new ClassLegend(mediator.getClassDefinition(), mediator.getClassHighlight(), newGraph::repaint);
+		legend = new ClassLegend(mediator::getClassDefinition, mediator.getClassHighlight(), newGraph::repaint);
 		newGraph.getModel().addGraphModelListener(e -> {
 			if (!mediator.getClassHighlight().paths().isEmpty()) {
 				mediator.getClassHighlight().recompute();
