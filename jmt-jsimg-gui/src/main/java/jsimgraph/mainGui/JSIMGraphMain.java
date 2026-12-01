@@ -83,6 +83,7 @@ public class JSIMGraphMain extends JMTFrame implements BugReportSource {
 	/** What fills the centre: the scroll pane, or the scroll pane with the minimap over it. */
 	private JComponent canvas;
 	private Minimap minimap;//panel that contains the JGraph component
+	private ClassLegend legend;
 
 	protected JPanel mainPane;//panel that contains the "scroll"
 
@@ -142,10 +143,25 @@ public class JSIMGraphMain extends JMTFrame implements BugReportSource {
 		scroll = new JScrollPane(newGraph);
 		minimap = new Minimap(newGraph, scroll.getViewport());
 		minimap.setVisible(Defaults.getAsBoolean("JSIMShowMinimap"));
-		canvas = overlay(scroll, minimap);
+		legend = new ClassLegend(mediator.getClassDefinition(), mediator.getClassHighlight(), newGraph::repaint);
+		newGraph.getModel().addGraphModelListener(e -> {
+			if (!mediator.getClassHighlight().paths().isEmpty()) {
+				mediator.getClassHighlight().recompute();
+				newGraph.repaint();
+			}
+		});
+		canvas = overlay(scroll, minimap, legend);
 		mainPane.add(canvas, BorderLayout.CENTER);
 		updateScrollPadding();
 		getContentPane().validate();
+	}
+
+	/** Reads the classes again, after they or the routing were edited. */
+	public void refreshClassLegend() {
+		if (legend != null) {
+			legend.refresh();
+			scroll.getViewport().getView().repaint();
+		}
 	}
 
 	public void setMinimapVisible(boolean visible) {
@@ -179,8 +195,8 @@ public class JSIMGraphMain extends JMTFrame implements BugReportSource {
 		}
 	}
 
-	/** The scroll pane with the minimap over its bottom-right corner, clear of the scrollbars. */
-	private static JLayeredPane overlay(final JScrollPane scroll, final Minimap minimap) {
+	/** The scroll pane with the minimap over its bottom-right corner and the class legend over its top-right one, clear of the scrollbars. */
+	private static JLayeredPane overlay(final JScrollPane scroll, final Minimap minimap, final ClassLegend legend) {
 		JLayeredPane pane = new JLayeredPane() {
 			private static final long serialVersionUID = 1L;
 
@@ -192,6 +208,8 @@ public class JSIMGraphMain extends JMTFrame implements BugReportSource {
 				int bottom = 10 + scroll.getHorizontalScrollBar().getPreferredSize().height;
 				minimap.setBounds(getWidth() - size.width - right, getHeight() - size.height - bottom,
 						size.width, size.height);
+				Dimension legendSize = legend.getPreferredSize();
+				legend.setBounds(getWidth() - legendSize.width - right, 10, legendSize.width, legendSize.height);
 			}
 
 			@Override
@@ -201,6 +219,7 @@ public class JSIMGraphMain extends JMTFrame implements BugReportSource {
 		};
 		pane.add(scroll, JLayeredPane.DEFAULT_LAYER);
 		pane.add(minimap, JLayeredPane.PALETTE_LAYER);
+		pane.add(legend, JLayeredPane.PALETTE_LAYER);
 		return pane;
 	}
 

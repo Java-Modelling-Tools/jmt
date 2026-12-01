@@ -1465,6 +1465,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		stationPanel.add(new StationNamePanel(model, stationKey), BorderLayout.NORTH);
 		stationPanel.selectSectionPanel(section, classKey);
 		dialogFactory.getDialog(stationPanel, "Editing " + model.getStationName(stationKey) + " Properties...");
+		mainWindow.refreshClassLegend();
 	}
 
 	public void showBlockingRegionParameterPanel(Object regionKey) {
@@ -1839,6 +1840,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 				Defaults.getAsInteger("JSIMClassDefWindowWidth").intValue(),
 				Defaults.getAsInteger("JSIMClassDefWindowHeight").intValue(),
 				true, "JSIMClassDefWindowWidth", "JSIMClassDefWindowHeight");
+		mainWindow.refreshClassLegend();
 	}
 
 	/**
