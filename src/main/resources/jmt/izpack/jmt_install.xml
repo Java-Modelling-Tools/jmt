@@ -7,8 +7,9 @@
 		The info section.
 	-->
 	<info>
-		<appname>Java Modelling Tools</appname>
-		<appversion>@{jmt.version} version</appversion>
+		<!-- the version makes the default folder, and so the uninstaller, separate for each version (#68) -->
+		<appname>Java Modelling Tools @{jmt.version}</appname>
+		<appversion>@{jmt.version}</appversion>
 		<!--
 		<authors>
 			<author name="Bertoli Marco" />
@@ -33,6 +34,7 @@
 		<run-privileged condition="izpack.windowsinstall" />
 	</info>
 	<variables>
+		<variable name="JMT_VERSION" value="@{jmt.version}" />
 		<!-- This automatically checks the "Create Desktop Shortcuts" button. Default value is "False". -->
 		<variable name="DesktopShortcutCheckboxEnabled" value="true" />
 	</variables>
