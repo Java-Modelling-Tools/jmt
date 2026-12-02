@@ -25,7 +25,9 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.util.Vector;
 
+import javax.swing.BorderFactory;
 import javax.swing.JLabel;
+import javax.swing.UIManager;
 import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
@@ -199,7 +201,11 @@ public class ClassSwitchSectionPanel extends WizardPanel implements CommonConsta
 			setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 			setRowHeight(CommonConstants.ROW_HEIGHT);
 			setDefaultRenderer(Object.class, new ClassSwitchTableRenderer());
+			// the cell borders below already draw the lines, in the style of the headers
+			setShowGrid(false);
 			for (int i = 0; i < getColumnCount(); i++) {
+				// width too: with auto-resize off only the width counts, and the columns came out uneven
+				getColumnModel().getColumn(i).setWidth(DEFAULT_COLUMN_WIDTH);
 				getColumnModel().getColumn(i).setPreferredWidth(DEFAULT_COLUMN_WIDTH);
 			}
 		}
@@ -213,9 +219,14 @@ public class ClassSwitchSectionPanel extends WizardPanel implements CommonConsta
 		@Override
 		public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int col) {
 			if (table.isRowSelected(row)) {
-				return super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
+				// centred like the other rows, so the values do not jump sideways when a row is selected
+				setHorizontalAlignment(SwingConstants.CENTER);
+				Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, col);
+				((JLabel) c).setBorder(headerBorder(table, col));
+				return c;
 			} else {
 				JLabel label = new JLabel((String) value, SwingConstants.CENTER);
+				label.setBorder(headerBorder(table, col));
 				if (warningRows[row]) {
 					label.setForeground(Theme.blue());
 				}
@@ -223,6 +234,12 @@ public class ClassSwitchSectionPanel extends WizardPanel implements CommonConsta
 			}
 		}
 
+	}
+
+	/** @return a border of FlatLaf's header grey, on the right and at the bottom of the cell */
+	private static javax.swing.border.Border headerBorder(JTable table, int col) {
+		Color grey = UIManager.getColor("TableHeader.separatorColor");
+		return BorderFactory.createMatteBorder(0, 0, 1, 1, grey != null ? grey : table.getGridColor());
 	}
 
 	protected class ClassSwitchTableModel extends ExactTableModel {
