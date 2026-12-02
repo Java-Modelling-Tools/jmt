@@ -29,6 +29,7 @@ import javax.swing.ScrollPaneConstants;
 
 import jmt.framework.gui.components.Theme;
 import jsimgraph.controller.ClassHighlight;
+import jsimgraph.controller.ClassPalette;
 import jsimgraph.definitions.JmodelClassDefinition;
 
 /**
@@ -181,7 +182,7 @@ public class ClassLegend extends JPanel {
 
 		Chip(String name, Color color) {
 			super(name);
-			this.color = color == null ? Color.GRAY : color;
+			this.color = ClassPalette.pastel(color);
 			setOpaque(false);
 			setContentAreaFilled(false);
 			setBorderPainted(false);
