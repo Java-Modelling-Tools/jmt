@@ -94,4 +94,15 @@ public class ClassLegendTest {
 		assertEquals(1, swapping.boxes().size());
 		assertEquals("New", swapping.boxes().get(0).getText());
 	}
+
+	@Test
+	public void clearUntickEveryClass() {
+		addClass("A");
+		legend.refresh();
+		legend.boxes().get(0).doClick();
+		assertEquals(1, h.getSelected().size());
+		h.setSelected(Collections.emptyList());
+		legend.refresh();
+		assertFalse(legend.boxes().get(0).isSelected());
+	}
 }
