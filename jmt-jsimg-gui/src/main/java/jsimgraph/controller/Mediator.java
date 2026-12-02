@@ -123,6 +123,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	private AbstractJmodelAction actionZoomReset;
 	private AbstractJmodelAction actionZoomFit;
 	private AbstractJmodelAction actionToggleMinimap;
+	private AbstractJmodelAction actionToggleClassLegend;
 	private AbstractJmodelAction actionToggleDarkTheme;
 	/** Toolbar button showing the canvas scale. */
 	private JButton zoomPercent;
@@ -277,6 +278,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		actionZoomReset = new ActionZoomReset(this);
 		actionZoomFit = new ActionZoomFit(this);
 		actionToggleMinimap = new ActionToggleMinimap(this);
+		actionToggleClassLegend = new ActionToggleClassLegend(this);
 		actionToggleDarkTheme = new ActionToggleDarkTheme(this);
 
 		editUserClasses = new EditUserClasses(this);
@@ -322,8 +324,10 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		toolbar.addButton(actionZoomIn);
 		toolbar.addButton(actionZoomFit);
 		toolbar.addToggleButton(actionToggleMinimap);
+		toolbar.addToggleButton(actionToggleClassLegend);
 		// after the menu item and button exist, so that both pick up the saved choice
 		actionToggleMinimap.setSelected(Defaults.getAsBoolean("JSIMShowMinimap"));
+		actionToggleClassLegend.setSelected(Defaults.getAsBoolean("JSIMShowClassLegend"));
 		actionToggleDarkTheme.setSelected(Theme.isDarkSelected());
 		return toolbar;
 	}
@@ -344,7 +348,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		menu.addMenu(action);
 
 		// View menu
-		action = new MenuAction("View", new AbstractJmodelAction[] { actionZoomIn, actionZoomOut, actionZoomReset, actionZoomFit, null, actionToggleMinimap, null, actionToggleDarkTheme });
+		action = new MenuAction("View", new AbstractJmodelAction[] { actionZoomIn, actionZoomOut, actionZoomReset, actionZoomFit, null, actionToggleMinimap, actionToggleClassLegend, null, actionToggleDarkTheme });
 		menu.addMenu(action);
 
 		// Define menu
@@ -3447,6 +3451,7 @@ JMVALauncherService.Registry.launch(output);
 		actionZoomReset.setEnabled(enabled);
 		actionZoomFit.setEnabled(enabled);
 		actionToggleMinimap.setEnabled(enabled);
+		actionToggleClassLegend.setEnabled(enabled);
 	}
 
 	/** Shows or hides the minimap and remembers the choice. */
@@ -3456,6 +3461,15 @@ JMVALauncherService.Registry.launch(output);
 		Defaults.save();
 		actionToggleMinimap.setSelected(visible);
 		mainWindow.setMinimapVisible(visible);
+	}
+
+	/** Shows or hides the class legend and remembers the choice. */
+	public void toggleClassLegend() {
+		boolean visible = !Defaults.getAsBoolean("JSIMShowClassLegend");
+		Defaults.set("JSIMShowClassLegend", String.valueOf(visible));
+		Defaults.save();
+		actionToggleClassLegend.setSelected(visible);
+		mainWindow.setClassLegendVisible(visible);
 	}
 
 	/** Saves the theme choice; it applies at the next start. */

@@ -144,6 +144,7 @@ public class JSIMGraphMain extends JMTFrame implements BugReportSource {
 		minimap = new Minimap(newGraph, scroll.getViewport());
 		minimap.setVisible(Defaults.getAsBoolean("JSIMShowMinimap"));
 		legend = new ClassLegend(mediator::getClassDefinition, mediator.getClassHighlight(), newGraph::repaint);
+		legend.setWanted(Defaults.getAsBoolean("JSIMShowClassLegend"));
 		newGraph.getModel().addGraphModelListener(e -> {
 			if (!mediator.getClassHighlight().paths().isEmpty()) {
 				mediator.getClassHighlight().recompute();
@@ -161,6 +162,12 @@ public class JSIMGraphMain extends JMTFrame implements BugReportSource {
 		if (legend != null) {
 			legend.refresh();
 			scroll.getViewport().getView().repaint();
+		}
+	}
+
+	public void setClassLegendVisible(boolean visible) {
+		if (legend != null) {
+			legend.setWanted(visible);
 		}
 	}
 
@@ -208,6 +215,7 @@ public class JSIMGraphMain extends JMTFrame implements BugReportSource {
 				int bottom = 10 + scroll.getHorizontalScrollBar().getPreferredSize().height;
 				minimap.setBounds(getWidth() - size.width - right, getHeight() - size.height - bottom,
 						size.width, size.height);
+				legend.fit(new Dimension(getWidth(), getHeight()));
 				Dimension legendSize = legend.getPreferredSize();
 				legend.setBounds(getWidth() - legendSize.width - right, 10, legendSize.width, legendSize.height);
 			}

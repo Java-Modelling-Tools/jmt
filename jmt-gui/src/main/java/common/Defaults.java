@@ -160,6 +160,7 @@ public class Defaults implements CommonConstants {
 		def.setProperty("JSIMWindowWidth", "1024");
 		def.setProperty("JSIMWindowHeight", "768");
 		def.setProperty("JSIMShowMinimap", "true");
+		def.setProperty("JSIMShowClassLegend", "true");
 		def.setProperty("darkTheme", "false");
 		def.setProperty("interfaceScale", "default");
 		def.setProperty("fontSize", "12");

@@ -7,6 +7,7 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
+import java.awt.Insets;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -38,7 +39,11 @@ import jsimgraph.definitions.JmodelClassDefinition;
 public class ClassLegend extends JPanel {
 
 	private static final long serialVersionUID = 1L;
+	/** The height the legend may take until it is told how big the canvas is. */
 	static final int MAX_HEIGHT = 200;
+	private static final int DEFAULT_MAX_WIDTH = 360;
+	private static final int MIN_WIDTH = 170;
+	private static final int GAP = 3;
 	private static final int SHADOW = 5;
 	private static final int ARC = 14;
 
@@ -54,7 +59,13 @@ public class ClassLegend extends JPanel {
 	private final JLabel clear = new JLabel("Clear");
 	private final List<Chip> chips = new ArrayList<Chip>();
 	private final List<Object> keys = new ArrayList<Object>();
+	private final JPanel header = new JPanel(new BorderLayout());
+	private final JScrollPane scroll;
+	private final float fontSize = Math.max(14f, Theme.fontSize() + 2f);
 	private List<Object> shown = new ArrayList<Object>();
+	private int maxWidth = DEFAULT_MAX_WIDTH;
+	private int maxHeight = MAX_HEIGHT;
+	private boolean wanted = true;
 
 	public ClassLegend(Supplier<? extends JmodelClassDefinition> classes, ClassHighlight highlight, Runnable repaint) {
 		super(new BorderLayout(0, 4));
@@ -65,7 +76,7 @@ public class ClassLegend extends JPanel {
 		setBorder(BorderFactory.createEmptyBorder(SHADOW + 8, SHADOW + 10, SHADOW + 10, SHADOW + 10));
 
 		JLabel title = new JLabel("JOB CLASSES");
-		title.setFont(title.getFont().deriveFont(Font.BOLD, title.getFont().getSize2D() - 1f));
+		title.setFont(title.getFont().deriveFont(Font.BOLD, fontSize - 1f));
 		title.setForeground(muted);
 		clear.setFont(title.getFont().deriveFont(Font.PLAIN));
 		clear.setForeground(new Color(dark ? 0x5A9BFF : 0x286EDC));
@@ -79,7 +90,6 @@ public class ClassLegend extends JPanel {
 				refresh();
 			}
 		});
-		JPanel header = new JPanel(new BorderLayout());
 		header.setOpaque(false);
 		header.add(title, BorderLayout.WEST);
 		header.add(clear, BorderLayout.EAST);
@@ -87,7 +97,7 @@ public class ClassLegend extends JPanel {
 
 		rows.setLayout(new BoxLayout(rows, BoxLayout.Y_AXIS));
 		rows.setOpaque(false);
-		JScrollPane scroll = new JScrollPane(rows, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+		scroll = new JScrollPane(rows, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 		scroll.setBorder(BorderFactory.createEmptyBorder());
 		scroll.setOpaque(false);
 		scroll.getViewport().setOpaque(false);
@@ -109,10 +119,41 @@ public class ClassLegend extends JPanel {
 		return new ArrayList<JCheckBox>(chips);
 	}
 
+	/**
+	 * Tells the legend how big the canvas is. It may take up to 45% of the width and 70% of the height, and
+	 * is otherwise as big as its class names and their number need.
+	 */
+	public void fit(Dimension canvas) {
+		maxWidth = Math.max(MIN_WIDTH, (int) (canvas.width * 0.45));
+		maxHeight = Math.max(80, (int) (canvas.height * 0.7));
+		revalidate();
+	}
+
+	/** Shows or hides the legend; it stays hidden anyway when the model has no classes. */
+	public void setWanted(boolean wanted) {
+		this.wanted = wanted;
+		setVisible(wanted && !chips.isEmpty());
+	}
+
+	/** As wide as the longest class name and as tall as the classes are many, within what the canvas allows. */
 	@Override
 	public Dimension getPreferredSize() {
-		Dimension size = super.getPreferredSize();
-		return new Dimension(Math.max(size.width + 14, 150), Math.min(size.height, MAX_HEIGHT));
+		int contentWidth = 0;
+		int contentHeight = 0;
+		for (Chip chip : chips) {
+			Dimension d = chip.getPreferredSize();
+			contentWidth = Math.max(contentWidth, d.width);
+			contentHeight += d.height + GAP;
+		}
+		Insets in = getInsets();
+		Dimension head = header.getPreferredSize();
+		int width = in.left + in.right + Math.max(contentWidth, head.width);
+		int height = in.top + in.bottom + head.height + 4 + contentHeight;
+		if (height > maxHeight) {
+			height = maxHeight;
+			width += scroll.getVerticalScrollBar().getPreferredSize().width;
+		}
+		return new Dimension(Math.min(Math.max(width, MIN_WIDTH), maxWidth), height);
 	}
 
 	/** The card: a soft shadow, a rounded body and a hairline border. */
@@ -151,7 +192,7 @@ public class ClassLegend extends JPanel {
 			chips.get(i).setSelected(highlight.getSelected().contains(keys.get(i)));
 		}
 		clear.setVisible(!highlight.getSelected().isEmpty());
-		setVisible(!now.isEmpty());
+		setVisible(wanted && !now.isEmpty());
 		revalidate();
 		repaint();
 	}
@@ -181,6 +222,18 @@ public class ClassLegend extends JPanel {
 		}
 	}
 
+	/** The text cut with an ellipsis if it does not fit; the tooltip of the chip has the full name. */
+	private static String fitted(FontMetrics fm, String text, int width) {
+		if (fm.stringWidth(text) <= width) {
+			return text;
+		}
+		String cut = text;
+		while (cut.length() > 1 && fm.stringWidth(cut + "\u2026") > width) {
+			cut = cut.substring(0, cut.length() - 1);
+		}
+		return cut + "\u2026";
+	}
+
 	/** One class: its colour as a dot, and when ticked a tinted pill with a ring in that colour. */
 	private final class Chip extends JCheckBox {
 
@@ -196,6 +249,7 @@ public class ClassLegend extends JPanel {
 			setBorderPainted(false);
 			setFocusPainted(false);
 			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			setFont(getFont().deriveFont(fontSize));
 			setToolTipText(name);
 			addMouseListener(new MouseAdapter() {
 				@Override
@@ -215,7 +269,7 @@ public class ClassLegend extends JPanel {
 		@Override
 		public Dimension getPreferredSize() {
 			FontMetrics fm = getFontMetrics(getFont().deriveFont(Font.BOLD));
-			return new Dimension(fm.stringWidth(getText()) + 40, fm.getHeight() + 10);
+			return new Dimension(fm.stringWidth(getText()) + 46, fm.getHeight() + 12);
 		}
 
 		@Override
@@ -243,7 +297,7 @@ public class ClassLegend extends JPanel {
 				g2.fillRoundRect(0, 0, w - 1, h - 1, h, h);
 				g2.setComposite(AlphaComposite.SrcOver);
 			}
-			int dot = 12;
+			int dot = 14;
 			int y = (h - dot) / 2;
 			g2.setColor(color);
 			g2.fillOval(10, y, dot, dot);
@@ -254,7 +308,7 @@ public class ClassLegend extends JPanel {
 			g2.setFont(getFont().deriveFont(isSelected() ? Font.BOLD : Font.PLAIN));
 			g2.setColor(isSelected() ? text : new Color(dark ? 0xC4C8CC : 0x374151));
 			FontMetrics fm = g2.getFontMetrics();
-			g2.drawString(getText(), 10 + dot + 8, (h - fm.getHeight()) / 2 + fm.getAscent());
+			g2.drawString(fitted(fm, getText(), w - (10 + dot + 10) - 8), 10 + dot + 10, (h - fm.getHeight()) / 2 + fm.getAscent());
 			g2.dispose();
 		}
 	}
