@@ -29,6 +29,8 @@ public final class ClassPaths {
 
 	private final boolean empty;
 	private final Map<Object, Map<Object, Double>> weights = new HashMap<Object, Map<Object, Double>>();
+	/** Per ticked class, in selection order, the weight of each edge it can follow. */
+	private final Map<Object, Map<Object, Map<Object, Double>>> perClass = new java.util.LinkedHashMap<Object, Map<Object, Map<Object, Double>>>();
 	private final Set<Object> served = new HashSet<Object>();
 
 	private ClassPaths(boolean empty) {
@@ -39,6 +41,22 @@ public final class ClassPaths {
 	public Double edgeWeight(Object sourceStationKey, Object targetStationKey) {
 		Map<Object, Double> out = weights.get(sourceStationKey);
 		return out == null ? null : out.get(targetStationKey);
+	}
+
+	/**
+	 * The weight of the edge for each ticked class that can follow it, in the order the classes were ticked.
+	 * A job that switched class on the way is still counted for the class that was ticked.
+	 */
+	public Map<Object, Double> edgeWeights(Object sourceStationKey, Object targetStationKey) {
+		Map<Object, Double> result = new java.util.LinkedHashMap<Object, Double>();
+		for (Map.Entry<Object, Map<Object, Map<Object, Double>>> e : perClass.entrySet()) {
+			Map<Object, Double> out = e.getValue().get(sourceStationKey);
+			Double w = out == null ? null : out.get(targetStationKey);
+			if (w != null) {
+				result.put(e.getKey(), w);
+			}
+		}
+		return result;
 	}
 
 	/** True when classes are selected and none of them can be served at the station. */
@@ -52,9 +70,8 @@ public final class ClassPaths {
 
 	public static ClassPaths compute(CommonModel model, Collection<Object> classKeys) {
 		ClassPaths result = new ClassPaths(classKeys.isEmpty());
-		Set<String> visited = new HashSet<String>();
 		for (Object cls : classKeys) {
-			result.walk(model, cls, visited);
+			result.walk(model, cls, new HashSet<String>());
 		}
 		return result;
 	}
@@ -83,7 +100,7 @@ public final class ClassPaths {
 			}
 			served.add(station);
 			for (Object out : outClasses(m, station, current)) {
-				follow(m, station, out, todo);
+				follow(m, station, out, cls, todo);
 			}
 		}
 	}
@@ -102,7 +119,7 @@ public final class ClassPaths {
 		return outs;
 	}
 
-	private void follow(CommonModel m, Object station, Object cls, Deque<Object[]> todo) {
+	private void follow(CommonModel m, Object station, Object cls, Object origin, Deque<Object[]> todo) {
 		List<Object> targets = m.getForwardConnections(station);
 		if (targets == null || targets.isEmpty()) {
 			return;
@@ -131,6 +148,18 @@ public final class ClassPaths {
 			}
 			Double old = out.get(target);
 			out.put(target, old == null ? w : Math.max(old, w));
+			Map<Object, Map<Object, Double>> mine = perClass.get(origin);
+			if (mine == null) {
+				mine = new HashMap<Object, Map<Object, Double>>();
+				perClass.put(origin, mine);
+			}
+			Map<Object, Double> mineOut = mine.get(station);
+			if (mineOut == null) {
+				mineOut = new HashMap<Object, Double>();
+				mine.put(station, mineOut);
+			}
+			Double mineOld = mineOut.get(target);
+			mineOut.put(target, mineOld == null ? w : Math.max(mineOld, w));
 			for (Object next : routing instanceof ClassSwitchRouting ? switchedTo((ClassSwitchRouting) routing, target, cls) : Collections.singletonList(cls)) {
 				todo.add(new Object[] { target, next });
 			}

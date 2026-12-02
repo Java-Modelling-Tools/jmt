@@ -208,4 +208,39 @@ public class ClassPathsTest {
 		m.setRoutingStrategy(s, b, CommonConstants.ROUTING_RANDOM);
 		assertNotNull(paths(a).edgeWeight(s, sink));
 	}
+
+	@Test
+	public void weightsPerClassInSelectionOrder() {
+		Object[] n = fan();
+		m.setRoutingStrategy(n[0], b, CommonConstants.ROUTING_RANDOM);
+		probabilities(n[1], b, new Object[] { n[2], n[3] }, 0.7, 0.3);
+		probabilities(n[1], a, new Object[] { n[2], n[3] }, 0.2, 0.8);
+		java.util.Map<Object, Double> ab = paths(a, b).edgeWeights(n[1], n[2]);
+		assertEquals(Arrays.asList(a, b), new java.util.ArrayList<Object>(ab.keySet()));
+		assertEquals(0.2, ab.get(a), 1e-9);
+		assertEquals(0.7, ab.get(b), 1e-9);
+		assertEquals(Arrays.asList(b, a), new java.util.ArrayList<Object>(paths(b, a).edgeWeights(n[1], n[2]).keySet()));
+	}
+
+	@Test
+	public void switchedClassIsStillAttributedToTheTickedClass() {
+		Object src = station(CommonConstants.STATION_TYPE_SOURCE);
+		Object cs = station(CommonConstants.STATION_TYPE_CLASSSWITCH);
+		Object s = station(CommonConstants.STATION_TYPE_SERVER);
+		Object sink = station(CommonConstants.STATION_TYPE_SINK);
+		connect(src, cs);
+		connect(cs, s);
+		connect(s, sink);
+		m.setRoutingStrategy(src, a, CommonConstants.ROUTING_RANDOM);
+		m.setClassSwitchMatrix(cs, a, b, 1f);
+		m.setRoutingStrategy(s, b, CommonConstants.ROUTING_RANDOM);
+		assertEquals(Collections.singleton(a), paths(a).edgeWeights(s, sink).keySet());
+		assertTrue(paths(a).edgeWeights(s, sink).containsKey(a));
+	}
+
+	@Test
+	public void edgeNobodyUsesHasNoWeights() {
+		Object[] n = fan();
+		assertTrue(paths(a).edgeWeights(n[2], n[0]).isEmpty());
+	}
 }
