@@ -124,8 +124,8 @@ class GuiXMLReaderTest {
 	void unparsableClassColourGetsANewColour() {
 		JSimGraphModel m = threeStations();
 		GuiXMLReader.parseXML(doc("<userClass name=\"A\" color=\"#nothex\"/>"), m);
-		// the class got BLUE from addClass; the fallback is the model's next default colour
-		assertEquals(Color.RED, m.getClassColor(cls(m, "A")));
+		// the class got soft blue from addClass; the fallback is the model's next default colour
+		assertEquals(jsimgraph.controller.ClassPalette.pastel(Color.RED), m.getClassColor(cls(m, "A")));
 	}
 
 	@Test
