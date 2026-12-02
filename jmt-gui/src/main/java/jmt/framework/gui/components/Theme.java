@@ -71,6 +71,12 @@ public final class Theme {
 			UIManager.put("TabbedPane.showTabSeparators", Boolean.TRUE);
 			UIManager.put("TabbedPane.tabSeparatorsFullHeight", Boolean.TRUE);
 			UIManager.put("TabbedPane.contentAreaColor", new Color(dark ? 0x7A7A7A : 0x9A9A9A));
+			// FlatLaf draws no cell grid and very faint field borders: in JMT's tables and forms
+			// it was hard to see where a field starts and ends
+			UIManager.put("Table.showHorizontalLines", Boolean.TRUE);
+			UIManager.put("Table.showVerticalLines", Boolean.TRUE);
+			UIManager.put("Table.gridColor", new Color(dark ? 0x6A6A6A : 0xB0B0B0));
+			UIManager.put("Component.borderColor", new Color(dark ? 0x8A8A8A : 0x8C8C8C));
 		}
 	}
 
