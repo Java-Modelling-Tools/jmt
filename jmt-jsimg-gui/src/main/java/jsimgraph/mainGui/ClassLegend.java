@@ -4,10 +4,12 @@ import java.awt.AlphaComposite;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Insets;
+import java.awt.LayoutManager;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -20,8 +22,6 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -33,7 +33,8 @@ import jsimgraph.controller.ClassHighlight;
 import jsimgraph.definitions.JmodelClassDefinition;
 
 /**
- * The job classes of the model, top-right of the canvas, as a floating card with one chip per class.
+ * The job classes of the model, as a floating strip along the bottom of the canvas with one chip per class.
+ * The chips flow left to right and wrap onto more lines when there are many classes or the canvas is narrow.
  * Ticking classes highlights the paths they can follow and fades the stations where they cannot be served.
  */
 public class ClassLegend extends JPanel {
@@ -41,9 +42,11 @@ public class ClassLegend extends JPanel {
 	private static final long serialVersionUID = 1L;
 	/** The height the legend may take until it is told how big the canvas is. */
 	static final int MAX_HEIGHT = 200;
-	private static final int DEFAULT_MAX_WIDTH = 360;
-	private static final int MIN_WIDTH = 170;
-	private static final int GAP = 3;
+	private static final int DEFAULT_MAX_WIDTH = 700;
+	/** More lines than this scroll. */
+	private static final int MAX_LINES = 3;
+	private static final int GAP = 6;
+	private static final int LINE_GAP = 4;
 	private static final int SHADOW = 5;
 	private static final int ARC = 14;
 
@@ -59,23 +62,23 @@ public class ClassLegend extends JPanel {
 	private final JLabel clear = new JLabel("Clear");
 	private final List<Chip> chips = new ArrayList<Chip>();
 	private final List<Object> keys = new ArrayList<Object>();
-	private final JPanel header = new JPanel(new BorderLayout());
+	private final JLabel title = new JLabel("JOB CLASSES");
 	private final JScrollPane scroll;
 	private final float fontSize = Math.max(14f, Theme.fontSize() + 2f);
 	private List<Object> shown = new ArrayList<Object>();
+	private int wrapWidth = DEFAULT_MAX_WIDTH;
 	private int maxWidth = DEFAULT_MAX_WIDTH;
 	private int maxHeight = MAX_HEIGHT;
 	private boolean wanted = true;
 
 	public ClassLegend(Supplier<? extends JmodelClassDefinition> classes, ClassHighlight highlight, Runnable repaint) {
-		super(new BorderLayout(0, 4));
+		super(new BorderLayout());
 		this.classes = classes;
 		this.highlight = highlight;
 		this.repaint = repaint;
 		setOpaque(false);
-		setBorder(BorderFactory.createEmptyBorder(SHADOW + 8, SHADOW + 10, SHADOW + 10, SHADOW + 10));
+		setBorder(BorderFactory.createEmptyBorder(SHADOW + 6, SHADOW + 10, SHADOW + 6, SHADOW + 10));
 
-		JLabel title = new JLabel("JOB CLASSES");
 		title.setFont(title.getFont().deriveFont(Font.BOLD, fontSize - 1f));
 		title.setForeground(muted);
 		clear.setFont(title.getFont().deriveFont(Font.PLAIN));
@@ -90,12 +93,7 @@ public class ClassLegend extends JPanel {
 				refresh();
 			}
 		});
-		header.setOpaque(false);
-		header.add(title, BorderLayout.WEST);
-		header.add(clear, BorderLayout.EAST);
-		add(header, BorderLayout.NORTH);
-
-		rows.setLayout(new BoxLayout(rows, BoxLayout.Y_AXIS));
+		rows.setLayout(new Wrap());
 		rows.setOpaque(false);
 		scroll = new JScrollPane(rows, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
 		scroll.setBorder(BorderFactory.createEmptyBorder());
@@ -103,6 +101,8 @@ public class ClassLegend extends JPanel {
 		scroll.getViewport().setOpaque(false);
 		scroll.getVerticalScrollBar().setUnitIncrement(16);
 		add(scroll, BorderLayout.CENTER);
+		rows.add(title);
+		rows.add(clear);
 		refresh();
 	}
 
@@ -119,13 +119,10 @@ public class ClassLegend extends JPanel {
 		return new ArrayList<JCheckBox>(chips);
 	}
 
-	/**
-	 * Tells the legend how big the canvas is. It may take up to 45% of the width and 70% of the height, and
-	 * is otherwise as big as its class names and their number need.
-	 */
-	public void fit(Dimension canvas) {
-		maxWidth = Math.max(MIN_WIDTH, (int) (canvas.width * 0.45));
-		maxHeight = Math.max(80, (int) (canvas.height * 0.7));
+	/** Tells the legend how much room it may take; it is otherwise as small as its class names need. */
+	public void fit(Dimension available) {
+		maxWidth = Math.max(120, available.width);
+		maxHeight = Math.max(40, available.height);
 		revalidate();
 	}
 
@@ -135,25 +132,79 @@ public class ClassLegend extends JPanel {
 		setVisible(wanted && !chips.isEmpty());
 	}
 
-	/** As wide as the longest class name and as tall as the classes are many, within what the canvas allows. */
+	/** One line if the class names fit in the room, else wrapped onto up to three lines, then scrolling. */
 	@Override
 	public Dimension getPreferredSize() {
-		int contentWidth = 0;
-		int contentHeight = 0;
-		for (Chip chip : chips) {
-			Dimension d = chip.getPreferredSize();
-			contentWidth = Math.max(contentWidth, d.width);
-			contentHeight += d.height + GAP;
-		}
 		Insets in = getInsets();
-		Dimension head = header.getPreferredSize();
-		int width = in.left + in.right + Math.max(contentWidth, head.width);
-		int height = in.top + in.bottom + head.height + 4 + contentHeight;
-		if (height > maxHeight) {
-			height = maxHeight;
-			width += scroll.getVerticalScrollBar().getPreferredSize().width;
+		int room = maxWidth - in.left - in.right;
+		Wrap wrap = (Wrap) rows.getLayout();
+		int width = Math.min(wrap.measure(rows, Integer.MAX_VALUE).width, room);
+		wrapWidth = width;
+		int height = wrap.measure(rows, width).height;
+		int lineHeight = chips.isEmpty() ? 0 : chips.get(0).getPreferredSize().height;
+		int cap = Math.min(maxHeight - in.top - in.bottom, MAX_LINES * lineHeight + (MAX_LINES - 1) * LINE_GAP);
+		if (height > cap) {
+			height = cap;
+			width = Math.min(width + scroll.getVerticalScrollBar().getPreferredSize().width, room);
 		}
-		return new Dimension(Math.min(Math.max(width, MIN_WIDTH), maxWidth), height);
+		return new Dimension(width + in.left + in.right, height + in.top + in.bottom);
+	}
+
+	/** Lays the chips out left to right, starting a new line when the next one does not fit. */
+	private final class Wrap implements LayoutManager {
+
+		Dimension measure(Container parent, int width) {
+			return arrange(parent, width, false);
+		}
+
+		private Dimension arrange(Container parent, int width, boolean apply) {
+			int x = 0;
+			int y = 0;
+			int lineHeight = 0;
+			int used = 0;
+			for (java.awt.Component c : parent.getComponents()) {
+				if (!c.isVisible()) {
+					continue;
+				}
+				Dimension d = c.getPreferredSize();
+				int w = Math.min(d.width, Math.max(width, 1));
+				if (x > 0 && x + w > width) {
+					x = 0;
+					y += lineHeight + LINE_GAP;
+					lineHeight = 0;
+				}
+				if (apply) {
+					c.setBounds(x, y, w, d.height);
+				}
+				x += w + GAP;
+				lineHeight = Math.max(lineHeight, d.height);
+				used = Math.max(used, x - GAP);
+			}
+			return new Dimension(used, y + lineHeight);
+		}
+
+		@Override
+		public void layoutContainer(Container parent) {
+			arrange(parent, parent.getWidth(), true);
+		}
+
+		@Override
+		public Dimension preferredLayoutSize(Container parent) {
+			return arrange(parent, wrapWidth, false);
+		}
+
+		@Override
+		public Dimension minimumLayoutSize(Container parent) {
+			return new Dimension(0, 0);
+		}
+
+		@Override
+		public void addLayoutComponent(String name, java.awt.Component comp) {
+		}
+
+		@Override
+		public void removeLayoutComponent(java.awt.Component comp) {
+		}
 	}
 
 	/** The card: a soft shadow, a rounded body and a hairline border. */
@@ -199,6 +250,7 @@ public class ClassLegend extends JPanel {
 
 	private void rebuild(JmodelClassDefinition model, List<Object> now) {
 		rows.removeAll();
+		rows.add(title);
 		chips.clear();
 		keys.clear();
 		for (Object key : now) {
@@ -212,14 +264,18 @@ public class ClassLegend extends JPanel {
 				}
 				highlight.setSelected(ticked);
 				clear.setVisible(!ticked.isEmpty());
+				revalidate();
 				repaint.run();
 			});
-			chip.setAlignmentX(LEFT_ALIGNMENT);
 			rows.add(chip);
-			rows.add(Box.createVerticalStrut(3));
 			chips.add(chip);
 			keys.add(key);
 		}
+		rows.add(clear);
+		// as tall as a chip, so that the label and the link sit level with the chips
+		int line = chips.isEmpty() ? 0 : chips.get(0).getPreferredSize().height;
+		title.setPreferredSize(new Dimension(title.getPreferredSize().width, line));
+		clear.setPreferredSize(new Dimension(clear.getPreferredSize().width, line));
 	}
 
 	/** The text cut with an ellipsis if it does not fit; the tooltip of the chip has the full name. */

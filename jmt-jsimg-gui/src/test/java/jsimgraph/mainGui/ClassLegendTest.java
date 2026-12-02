@@ -125,37 +125,48 @@ public class ClassLegendTest {
 	}
 
 	@Test
-	public void heightFollowsTheNumberOfClasses() {
+	public void growsTallerWhenTheClassesNoLongerFitOnOneLine() {
 		addClass("A");
 		addClass("B");
 		legend.refresh();
-		int two = legend.getPreferredSize().height;
-		addClass("C");
-		addClass("D");
-		addClass("E");
+		int oneLine = legend.getPreferredSize().height;
+		for (int i = 0; i < 14; i++) {
+			addClass("Class number " + i);
+		}
 		legend.refresh();
-		assertTrue(legend.getPreferredSize().height > two);
+		assertTrue(legend.getPreferredSize().height > oneLine);
 	}
 
 	@Test
-	public void neverBiggerThanTheShareOfTheCanvasItMayTake() {
+	public void neverBiggerThanTheRoomItIsGiven() {
 		for (int i = 0; i < 40; i++) {
 			addClass("A rather long class name number " + i);
 		}
 		legend.refresh();
-		legend.fit(new java.awt.Dimension(600, 400));
-		assertTrue(legend.getPreferredSize().width <= 270);
-		assertTrue(legend.getPreferredSize().height <= 280);
+		legend.fit(new java.awt.Dimension(500, 300));
+		assertTrue(legend.getPreferredSize().width <= 500);
+		assertTrue(legend.getPreferredSize().height <= 300);
 	}
 
 	@Test
-	public void roomyCanvasLetsAllClassesShow() {
+	public void wrapsOntoMoreLinesWhenTheCanvasIsNarrow() {
 		for (int i = 0; i < 8; i++) {
 			addClass("Class " + i);
 		}
 		legend.refresh();
-		legend.fit(new java.awt.Dimension(1600, 1200));
-		assertTrue(legend.getPreferredSize().height > ClassLegend.MAX_HEIGHT);
+		legend.fit(new java.awt.Dimension(1600, 600));
+		int wide = legend.getPreferredSize().height;
+		legend.fit(new java.awt.Dimension(300, 600));
+		assertTrue(legend.getPreferredSize().height > wide);
+	}
+
+	@Test
+	public void oneClassIsOneShortLine() {
+		addClass("A");
+		legend.refresh();
+		legend.fit(new java.awt.Dimension(1600, 600));
+		assertTrue(legend.getPreferredSize().height < 60);
+		assertTrue(legend.getPreferredSize().width < 400);
 	}
 
 	@Test
