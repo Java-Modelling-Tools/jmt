@@ -97,7 +97,8 @@ public class QueueNetAnimation extends JPanel implements Animation {
 				jobs.get(k).refresh();
 			}
 		}
-		if (getGraphics() != null) {
+		// drawn straight on the screen: skip it when hidden, e.g. behind another tab
+		if (isShowing() && getGraphics() != null) {
 			update(this.getGraphics());
 		}
 	}
