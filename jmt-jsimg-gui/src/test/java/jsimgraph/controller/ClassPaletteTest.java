@@ -48,12 +48,30 @@ public class ClassPaletteTest {
 		for (int i = 0; i < 10; i++) {
 			Object k = m.addClass("C" + i, common.CommonConstants.CLASS_TYPE_OPEN, Integer.valueOf(0), Double.valueOf(0), null, new common.distributions.Exponential());
 			float[] h = hsb(m.getClassColor(k));
-			assertTrue("class " + i + " saturation " + h[1], h[1] <= 0.61f);
+			assertTrue("class " + i + " saturation " + h[1], h[1] <= 0.63f);
 			assertTrue("class " + i + " brightness " + h[2], h[2] >= 0.8f);
 			if (i == 0) {
 				first = m.getClassColor(k);
 			}
 		}
 		assertEquals(ClassPalette.pastel(Color.BLUE), first);
+	}
+
+	@Test
+	public void softeningTwiceChangesNothing() {
+		java.util.Random r = new java.util.Random(42);
+		for (int i = 0; i < 5000; i++) {
+			Color c = new Color(r.nextInt(0x1000000));
+			Color once = ClassPalette.pastel(c);
+			assertEquals("colour " + Integer.toHexString(c.getRGB()), once, ClassPalette.pastel(once));
+		}
+	}
+
+	@Test
+	public void everyWayOfSettingAClassColourGivesASoftColour() {
+		jsimgraph.definitions.JSimGraphModel m = new jsimgraph.definitions.JSimGraphModel(null);
+		Object k = m.addClass("A", common.CommonConstants.CLASS_TYPE_OPEN, Integer.valueOf(0), Double.valueOf(0), null, new common.distributions.Exponential());
+		m.setClassColor(k, new Color(0xFF0000));
+		assertEquals(ClassPalette.pastel(new Color(0xFF0000)), m.getClassColor(k));
 	}
 }

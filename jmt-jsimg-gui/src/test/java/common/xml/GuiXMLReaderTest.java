@@ -110,14 +110,15 @@ class GuiXMLReaderTest {
 	void classColourIsParsedFromHexWithAlpha() {
 		JSimGraphModel m = threeStations();
 		GuiXMLReader.parseXML(doc("<userClass name=\"A\" color=\"#FF123456\"/>"), m);
-		assertEquals(new Color(0x12, 0x34, 0x56), m.getClassColor(cls(m, "A")));
+		// a saved bright colour is softened on load
+		assertEquals(jsimgraph.controller.ClassPalette.pastel(new Color(0x12, 0x34, 0x56)), m.getClassColor(cls(m, "A")));
 	}
 
 	@Test
 	void classColourWithoutHashIsStillParsed() {
 		JSimGraphModel m = threeStations();
 		GuiXMLReader.parseXML(doc("<userClass name=\"A\" color=\"FF0000FF\"/>"), m);
-		assertEquals(new Color(0x00, 0x00, 0xFF), m.getClassColor(cls(m, "A")));
+		assertEquals(jsimgraph.controller.ClassPalette.pastel(new Color(0x00, 0x00, 0xFF)), m.getClassColor(cls(m, "A")));
 	}
 
 	@Test
@@ -193,7 +194,8 @@ class GuiXMLReaderTest {
 			org.w3c.dom.NodeList cls = jm.getElementsByTagName("userClass");
 			for (int i = 0; i < cls.getLength(); i++) {
 				org.w3c.dom.Element c = (org.w3c.dom.Element) cls.item(i);
-				assertEquals((int) Long.parseLong(c.getAttribute("color").substring(1), 16), m.getClassColor(cls(m, c.getAttribute("name"))).getRGB(), f.getName());
+				// the colours of the file, softened on load
+				assertEquals(jsimgraph.controller.ClassPalette.pastel(new Color((int) Long.parseLong(c.getAttribute("color").substring(1), 16), true)).getRGB(), m.getClassColor(cls(m, c.getAttribute("name"))).getRGB(), f.getName());
 			}
 			assertEquals(sts.getLength(), m.getStationKeys().size(), f.getName());
 		}

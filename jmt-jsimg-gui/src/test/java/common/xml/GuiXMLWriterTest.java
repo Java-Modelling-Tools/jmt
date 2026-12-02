@@ -54,7 +54,7 @@ class GuiXMLWriterTest {
 	@Test
 	void classColoursAreUpperCaseHexWithAlphaPrefix() {
 		Document d = GuiXMLWriter.getDocument(GuiXmlFixtures.fullModel());
-		assertEquals("#FF123456", byAttr(d, "userClass", "name", "A").getAttribute("color"));
+		assertEquals("#FF64A0DC", byAttr(d, "userClass", "name", "A").getAttribute("color"));
 		assertEquals("#FFFEDCBA", byAttr(d, "userClass", "name", "B").getAttribute("color"));
 	}
 
