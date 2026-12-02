@@ -43,6 +43,7 @@ import common.routingStrategies.RoutingStrategy;
 import common.semaphoreStrategies.SemaphoreStrategy;
 import common.serviceStrategies.ServiceStrategy;
 import jsimgraph.JSimGraphConstants;
+import jsimgraph.controller.ClassPalette;
 import jsimgraph.JGraphMod.JmtCell;
 import jsimgraph.JGraphMod.JmtEdge;
 import jsimgraph.JGraphMod.TransitionCell;
@@ -72,7 +73,8 @@ public class JSimGraphModel extends CommonModel implements JmodelClassDefinition
 	protected HashMap<Object, JMTPoint> stationPositions = new HashMap<Object, JMTPoint>(); // Used to store station positions
 	protected HashMap<Object, HashMap<Object,JMTPath>> connectionShapes = new HashMap<Object, HashMap<Object,JMTPath>>(); // Used to store connection shapes
 	protected HashMap<Object, HashMap<Object, ArrayList<Point2D>>> absoluteControlPoints = new HashMap<Object, HashMap<Object,ArrayList<Point2D>>>(); // Used to store absolute values of displayed bezier shapes
-	protected Color[] defaultColor = new Color[] { Color.BLUE, Color.RED, Color.GREEN, Color.MAGENTA, Color.ORANGE, Color.CYAN, Color.YELLOW }; // Defaults color prompted when inserting new class (next ones are generated random)
+	protected Color[] defaultColor = new Color[] { ClassPalette.pastel(Color.BLUE), ClassPalette.pastel(Color.RED), ClassPalette.pastel(Color.GREEN), ClassPalette.pastel(Color.MAGENTA),
+			ClassPalette.pastel(Color.ORANGE), ClassPalette.pastel(Color.CYAN), ClassPalette.pastel(Color.YELLOW) }; // Defaults color prompted when inserting new class (next ones are generated random, in the same soft palette)
 
 	protected boolean animationEnabled = Defaults.getAsBoolean("isWithAnimation").booleanValue();
 
@@ -157,11 +159,12 @@ public class JSimGraphModel extends CommonModel implements JmodelClassDefinition
 	}
 
 	/**
-	 * Sets color of the class, given the search key.
+	 * Sets color of the class, given the search key. Every colour is made soft, whether it comes from a
+	 * file, the colour chooser or the defaults.
 	 */
 	@Override
 	public void setClassColor(Object key, Color color) {
-		classColor.put(key, color);
+		classColor.put(key, ClassPalette.pastel(color));
 	}
 
 	/**
@@ -176,9 +179,9 @@ public class JSimGraphModel extends CommonModel implements JmodelClassDefinition
 		if (num <= defaultColor.length) {
 			return defaultColor[num - 1];
 		} else {
-			return new Color((int) Math.floor(Math.random() * 256),
+			return ClassPalette.pastel(new Color((int) Math.floor(Math.random() * 256),
 					(int) Math.floor(Math.random() * 256),
-					(int) Math.floor(Math.random() * 256));
+					(int) Math.floor(Math.random() * 256)));
 		}
 	}
 

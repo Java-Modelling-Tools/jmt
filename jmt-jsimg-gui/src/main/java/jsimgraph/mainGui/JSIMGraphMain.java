@@ -83,6 +83,7 @@ public class JSIMGraphMain extends JMTFrame implements BugReportSource {
 	/** What fills the centre: the scroll pane, or the scroll pane with the minimap over it. */
 	private JComponent canvas;
 	private Minimap minimap;//panel that contains the JGraph component
+	private ClassLegend legend;
 
 	protected JPanel mainPane;//panel that contains the "scroll"
 
@@ -142,10 +143,34 @@ public class JSIMGraphMain extends JMTFrame implements BugReportSource {
 		scroll = new JScrollPane(newGraph);
 		minimap = new Minimap(newGraph, scroll.getViewport());
 		minimap.setVisible(Defaults.getAsBoolean("JSIMShowMinimap"));
-		canvas = overlay(scroll, minimap);
+		legend = new ClassLegend(mediator::getClassDefinition, mediator.getClassHighlight(), newGraph::repaint);
+		legend.setWanted(Defaults.getAsBoolean("JSIMShowClassLegend"));
+		newGraph.getModel().addGraphModelListener(e -> {
+			if (!mediator.getClassHighlight().paths().isEmpty()) {
+				mediator.getClassHighlight().recompute();
+				newGraph.repaint();
+			}
+		});
+		canvas = overlay(scroll, minimap, legend);
 		mainPane.add(canvas, BorderLayout.CENTER);
 		updateScrollPadding();
 		getContentPane().validate();
+	}
+
+	/** Reads the classes again, after they or the routing were edited. */
+	public void refreshClassLegend() {
+		if (legend != null) {
+			legend.refresh();
+			updateScrollPadding();
+			scroll.getViewport().getView().repaint();
+		}
+	}
+
+	public void setClassLegendVisible(boolean visible) {
+		if (legend != null) {
+			legend.setWanted(visible);
+			updateScrollPadding();
+		}
 	}
 
 	public void setMinimapVisible(boolean visible) {
@@ -155,13 +180,17 @@ public class JSIMGraphMain extends JMTFrame implements BugReportSource {
 		}
 	}
 
-	/** The corner of the canvas the minimap takes, with its inset; empty when it is hidden. */
+	/** The corner of the canvas the minimap takes, with its inset, and the band the class legend takes beside it; empty when both are hidden. */
 	public Dimension getMinimapSpace() {
-		if (minimap == null || !minimap.isVisible()) {
-			return new Dimension();
+		Dimension space = new Dimension();
+		if (minimap != null && minimap.isVisible()) {
+			Dimension size = minimap.getPreferredSize();
+			space.setSize(size.width + 10, size.height + 10);
 		}
-		Dimension size = minimap.getPreferredSize();
-		return new Dimension(size.width + 10, size.height + 10);
+		if (legend != null && legend.isVisible()) {
+			space.height = Math.max(space.height, legend.getPreferredSize().height + 10);
+		}
+		return space;
 	}
 
 	private void updateScrollPadding() {
@@ -179,8 +208,8 @@ public class JSIMGraphMain extends JMTFrame implements BugReportSource {
 		}
 	}
 
-	/** The scroll pane with the minimap over its bottom-right corner, clear of the scrollbars. */
-	private static JLayeredPane overlay(final JScrollPane scroll, final Minimap minimap) {
+	/** The scroll pane with the minimap over its bottom-right corner and the class legend beside it along the bottom edge, clear of the scrollbars. */
+	private static JLayeredPane overlay(final JScrollPane scroll, final Minimap minimap, final ClassLegend legend) {
 		JLayeredPane pane = new JLayeredPane() {
 			private static final long serialVersionUID = 1L;
 
@@ -192,6 +221,11 @@ public class JSIMGraphMain extends JMTFrame implements BugReportSource {
 				int bottom = 10 + scroll.getHorizontalScrollBar().getPreferredSize().height;
 				minimap.setBounds(getWidth() - size.width - right, getHeight() - size.height - bottom,
 						size.width, size.height);
+				// the legend runs along the bottom edge, to the left of the minimap
+				int legendRight = minimap.isVisible() ? minimap.getX() - 10 : getWidth() - right;
+				legend.fit(new Dimension(legendRight - 10, Math.min(getHeight() / 2, 220)));
+				Dimension legendSize = legend.getPreferredSize();
+				legend.setBounds(legendRight - legendSize.width, getHeight() - legendSize.height - bottom, legendSize.width, legendSize.height);
 			}
 
 			@Override
@@ -201,6 +235,7 @@ public class JSIMGraphMain extends JMTFrame implements BugReportSource {
 		};
 		pane.add(scroll, JLayeredPane.DEFAULT_LAYER);
 		pane.add(minimap, JLayeredPane.PALETTE_LAYER);
+		pane.add(legend, JLayeredPane.PALETTE_LAYER);
 		return pane;
 	}
 

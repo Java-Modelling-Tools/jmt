@@ -29,7 +29,10 @@ import java.util.Map;
 import java.util.Vector;
 
 import jsimgraph.UtilPoint;
+import jmt.framework.gui.components.Theme;
+import jsimgraph.controller.ClassHighlight;
 import jsimgraph.controller.Mediator;
+import jsimgraph.controller.ParallelStrips;
 import jsimgraph.definitions.JMTArc;
 import jsimgraph.definitions.JMTPath;
 import org.jgraph.graph.*;
@@ -44,6 +47,10 @@ public class JmtEdgeRenderer extends EdgeRenderer implements CellViewRenderer {
 
 	private static final long serialVersionUID = 1L;
 	private Mediator mediator;
+	/** True while the class legend is on and the edge is not on a path of a ticked class. */
+	private boolean dimmed;
+	/** Where several ticked classes share this link: the weight of each, in the order they were ticked. */
+	private Map<Object, Double> strips;
 
 	public JmtEdgeRenderer(EdgeView view, Mediator factory) {
 		this.view = view;
@@ -56,6 +63,92 @@ public class JmtEdgeRenderer extends EdgeRenderer implements CellViewRenderer {
 		int end = GraphConstants.getLineEnd(map);
 		GraphConstants.setLineEnd(view.getAllAttributes(), end);
 		super.installAttributes(view);
+		applyClassHighlight((JmtEdge) view.getCell());
+	}
+
+	/**
+	 * On the paths of the ticked classes: thicker and in the class colour, or, where several classes share the
+	 * link, one strip per class side by side like lines on a metro map. Faded elsewhere.
+	 */
+	private void applyClassHighlight(JmtEdge edge) {
+		dimmed = false;
+		strips = null;
+		ClassHighlight highlight = mediator.getClassHighlight();
+		if (highlight == null || highlight.paths().isEmpty()) {
+			return;
+		}
+		Map<Object, Double> weights = highlight.paths().edgeWeights(edge.getSourceKey(), edge.getTargetKey());
+		if (weights.isEmpty()) {
+			dimmed = true;
+		} else if (weights.size() == 1) {
+			Map.Entry<Object, Double> only = weights.entrySet().iterator().next();
+			lineWidth = highlight.edgeWidth(only.getValue());
+			setForeground(mediator.getClassDefinition().getClassColor(only.getKey()));
+		} else {
+			strips = weights;
+			// the strips replace the line, but the renderer still draws a hairline and the arrow head in the
+			// foreground: the colour of the middle strip hides the hairline and keeps the arrow readable
+			Object middle = new ArrayList<Object>(weights.keySet()).get(weights.size() / 2);
+			lineWidth = 0.01f;
+			setForeground(mediator.getClassDefinition().getClassColor(middle));
+		}
+	}
+
+	private void paintStrips(Graphics2D canvas) {
+		Shape shape = view.getShape();
+		if (strips == null || shape == null) {
+			return;
+		}
+		// the canvas is moved to the corner of the edge's bounds; the shape is in graph coordinates
+		Graphics2D g2 = (Graphics2D) canvas.create();
+		Rectangle2D bounds = view.getBounds();
+		g2.translate(-(int) bounds.getX(), -(int) bounds.getY());
+		double[] weights = new double[strips.size()];
+		Color[] colors = new Color[strips.size()];
+		int i = 0;
+		for (Map.Entry<Object, Double> e : strips.entrySet()) {
+			weights[i] = e.getValue();
+			colors[i++] = mediator.getClassDefinition().getClassColor(e.getKey());
+		}
+		double[] widths = ParallelStrips.widths(weights);
+		double[] centres = ParallelStrips.centres(widths);
+		List<List<Point2D>> parts = flatten(shape);
+		g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		for (int k = 0; k < widths.length; k++) {
+			g2.setStroke(new BasicStroke((float) widths[k], BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
+			g2.setColor(colors[k]);
+			for (List<Point2D> part : parts) {
+				List<Point2D> moved = ParallelStrips.offset(part, centres[k]);
+				GeneralPath path = new GeneralPath();
+				for (int p = 0; p < moved.size(); p++) {
+					if (p == 0) {
+						path.moveTo(moved.get(p).getX(), moved.get(p).getY());
+					} else {
+						path.lineTo(moved.get(p).getX(), moved.get(p).getY());
+					}
+				}
+				g2.draw(path);
+			}
+		}
+		g2.dispose();
+	}
+
+	/** The shape of the edge as polylines, one per sub-path. */
+	private static List<List<Point2D>> flatten(Shape shape) {
+		List<List<Point2D>> parts = new ArrayList<List<Point2D>>();
+		List<Point2D> current = null;
+		double[] c = new double[6];
+		for (java.awt.geom.PathIterator it = new java.awt.geom.FlatteningPathIterator(shape.getPathIterator(null), 0.5); !it.isDone(); it.next()) {
+			int type = it.currentSegment(c);
+			if (type == java.awt.geom.PathIterator.SEG_MOVETO) {
+				current = new ArrayList<Point2D>();
+				parts.add(current);
+			}
+			if (current != null && type != java.awt.geom.PathIterator.SEG_CLOSE) {
+				current.add(new Point2D.Double(c[0], c[1]));
+			}
+		}
+		return parts;
 	}
 
 	@Override
@@ -529,7 +622,12 @@ public class JmtEdgeRenderer extends EdgeRenderer implements CellViewRenderer {
 	 */
 	@Override
 	public void paint(Graphics var1) {
+		Composite normal = ((Graphics2D) var1).getComposite();
+		if (dimmed) {
+			((Graphics2D) var1).setComposite(AlphaComposite.SrcOver.derive(0.25f));
+		}
 		try {
+			paintStrips((Graphics2D) var1);
 			super.paint(var1);
 			if (view.isLeaf() && view.getShape() != null && lineWidth > 0) {
 				Graphics2D var3 = (Graphics2D) var1;
@@ -554,6 +652,8 @@ public class JmtEdgeRenderer extends EdgeRenderer implements CellViewRenderer {
 			}
 		} catch (Exception e) {
 			System.out.println("Warning: exception in jsimgraph.JGraphMod.JmtEdgeRenderer.paint");
+		} finally {
+			((Graphics2D) var1).setComposite(normal);
 		}
 	}
 

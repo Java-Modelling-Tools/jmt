@@ -385,7 +385,7 @@ class XMLArchiverTest {
 		assertEquals(stationNames(src), stationNames(back));
 		assertEquals(classNames(src), classNames(back));
 		assertEquals(GuiXmlFixtures.snapshot(src), GuiXmlFixtures.snapshot(back));
-		assertEquals(new Color(0x12, 0x34, 0x56), back.getClassColor(back.getClassKeys().get(0)));
+		assertEquals(new Color(0x64, 0xA0, 0xDC), back.getClassColor(back.getClassKeys().get(0)));
 	}
 
 	@Test
@@ -399,8 +399,8 @@ class XMLArchiverTest {
 			assertNull(back.getStationPosition(k));
 		}
 		assertFalse(back.hasConnectionShape());
-		// colours fall back to the defaults handed out by addClass (BLUE, then RED)
-		assertEquals(Color.BLUE, back.getClassColor(back.getClassKeys().get(0)));
+		// colours fall back to the defaults handed out by addClass (soft blue, then soft red)
+		assertEquals(jsimgraph.controller.ClassPalette.pastel(Color.BLUE), back.getClassColor(back.getClassKeys().get(0)));
 	}
 
 	@Test
