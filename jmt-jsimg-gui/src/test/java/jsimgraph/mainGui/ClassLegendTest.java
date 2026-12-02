@@ -113,4 +113,58 @@ public class ClassLegendTest {
 		legend.refresh();
 		assertEquals(new java.awt.Color(0x64A0DC), legend.colors().get(0));
 	}
+
+	@Test
+	public void widthFollowsTheLongestName() {
+		addClass("A");
+		legend.refresh();
+		int narrow = legend.getPreferredSize().width;
+		addClass("A very long job class name for a production workload");
+		legend.refresh();
+		assertTrue(legend.getPreferredSize().width > narrow);
+	}
+
+	@Test
+	public void heightFollowsTheNumberOfClasses() {
+		addClass("A");
+		addClass("B");
+		legend.refresh();
+		int two = legend.getPreferredSize().height;
+		addClass("C");
+		addClass("D");
+		addClass("E");
+		legend.refresh();
+		assertTrue(legend.getPreferredSize().height > two);
+	}
+
+	@Test
+	public void neverBiggerThanTheShareOfTheCanvasItMayTake() {
+		for (int i = 0; i < 40; i++) {
+			addClass("A rather long class name number " + i);
+		}
+		legend.refresh();
+		legend.fit(new java.awt.Dimension(600, 400));
+		assertTrue(legend.getPreferredSize().width <= 270);
+		assertTrue(legend.getPreferredSize().height <= 280);
+	}
+
+	@Test
+	public void roomyCanvasLetsAllClassesShow() {
+		for (int i = 0; i < 8; i++) {
+			addClass("Class " + i);
+		}
+		legend.refresh();
+		legend.fit(new java.awt.Dimension(1600, 1200));
+		assertTrue(legend.getPreferredSize().height > ClassLegend.MAX_HEIGHT);
+	}
+
+	@Test
+	public void canBeSwitchedOffWhileClassesExist() {
+		addClass("A");
+		legend.refresh();
+		legend.setWanted(false);
+		assertFalse(legend.isVisible());
+		legend.setWanted(true);
+		assertTrue(legend.isVisible());
+	}
 }
