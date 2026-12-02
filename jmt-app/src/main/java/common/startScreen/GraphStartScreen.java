@@ -42,7 +42,13 @@ import javax.swing.AbstractAction;
 import javax.swing.Action;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
+import javax.swing.Icon;
 import javax.swing.JButton;
+import javax.swing.JRootPane;
+import javax.swing.JTabbedPane;
+import javax.swing.JToolBar;
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
@@ -65,6 +71,7 @@ import common.panels.AboutDialogFactory;
 import common.panels.AboutDialogFactory.Company;
 import common.panels.UpdatePanel;
 import common.startScreen.sampleAnimation.SampleQNAnimation;
+import jaba.JabaModel;
 import jaba.JabaWizard;
 import jsimgraph.mainGui.JSIMGraphMain;
 import jsimwiz.JSIMWizMain;
@@ -100,6 +107,11 @@ public class GraphStartScreen extends JMTFrame {
 	private static final int BUTTONSIZE = 25;
 	private static final int FONT_SIZE = 4;
 	private static String[] args;
+	// The old start page, now the first tab; own root pane so its glass-pane overlay does not cover the tools
+	private final JRootPane welcome = new JRootPane();
+	private final JTabbedPane tabs = new JTabbedPane();
+	{ tabs.setName("tools"); }
+	private final List<JMTFrame> tools = new ArrayList<JMTFrame>();
 	private JButton onlineDoc;
 	private JButton introEng;
 	private JButton about;
@@ -170,7 +182,7 @@ public class GraphStartScreen extends JMTFrame {
 		}
 
 		public void actionPerformed(ActionEvent e) {
-			new JMVAWizard();
+			openTool("JMVA", () -> new JMVAWizard());
 		}
 
 	};
@@ -187,8 +199,7 @@ public class GraphStartScreen extends JMTFrame {
 		}
 
 		public void actionPerformed(ActionEvent e) {
-			// MMQueues.main(args); // Old JMCH
-			MainWizard.main(args);
+			openTool("JMCH", () -> new MainWizard());
 		}
 
 	};
@@ -205,7 +216,7 @@ public class GraphStartScreen extends JMTFrame {
 		}
 
 		public void actionPerformed(ActionEvent e) {
-			MainJwatWizard.main(args);
+			openTool("JWAT", () -> new MainJwatWizard());
 		}
 
 	};
@@ -222,7 +233,7 @@ public class GraphStartScreen extends JMTFrame {
 		}
 
 		public void actionPerformed(ActionEvent e) {
-			JSIMWizMain.main(args);
+			openTool("JSIMwiz", () -> new JSIMWizMain());
 		}
 
 	};
@@ -239,7 +250,7 @@ public class GraphStartScreen extends JMTFrame {
 		}
 
 		public void actionPerformed(ActionEvent e) {
-			JSIMGraphMain.main(args);
+			openTool("JSIMgraph", () -> new JSIMGraphMain());
 		}
 
 	};
@@ -256,7 +267,7 @@ public class GraphStartScreen extends JMTFrame {
 		}
 
 		public void actionPerformed(ActionEvent e) {
-			JabaWizard.main(args);
+			openTool("JABA", () -> new JabaWizard(new JabaModel()));
 		}
 
 	};
@@ -284,18 +295,26 @@ public class GraphStartScreen extends JMTFrame {
 		// Sets default title, close operation and dimensions
 		this.setTitle("JMT - Java Modelling Tools v." + GlobalSettings.getSetting(GlobalSettings.VERSION));
 		this.setIconImage(JMTImageLoader.loadImage(IMG_SUITEICON).getImage());
-		this.setResizable(false);
-		this.centerWindow(CommonConstants.MAX_GUI_WIDTH_STARTSCREEN, CommonConstants.MAX_GUI_HEIGHT_STARTSCREEN);
+		this.centerWindow(Math.max(1280, Defaults.getAsInteger("JSIMWindowWidth")),
+				Math.max(CommonConstants.MAX_GUI_HEIGHT_STARTSCREEN + 40, Defaults.getAsInteger("JSIMWindowHeight")));
+
+		// Welcome tab keeps the original fixed-size layout, centred in the tab
+		welcome.setPreferredSize(new Dimension(CommonConstants.MAX_GUI_WIDTH_STARTSCREEN, CommonConstants.MAX_GUI_HEIGHT_STARTSCREEN));
+		JPanel welcomeTab = new JPanel(new GridBagLayout());
+		welcomeTab.add(welcome);
+		tabs.addTab("Welcome", welcomeTab);
+		this.getContentPane().add(createToolBar(), BorderLayout.WEST);
+		this.getContentPane().add(tabs, BorderLayout.CENTER);
 
 		JPanel mainPanel = new JPanel(new BorderLayout());
-		this.getContentPane().setLayout(new BorderLayout());
-		this.getContentPane().add(mainPanel, BorderLayout.CENTER);
+		welcome.getContentPane().setLayout(new BorderLayout());
+		welcome.getContentPane().add(mainPanel, BorderLayout.CENTER);
 		JLabel title = new JLabel(HTML_CONTENT_TITLE);
 		title.setBorder(BorderFactory.createEmptyBorder(8, 8, 0, 0));
-		this.getContentPane().add(title, BorderLayout.NORTH);
+		welcome.getContentPane().add(title, BorderLayout.NORTH);
 		// at the bottom edge: a row among the intro buttons would hide more of the diagram behind them
 		JPanel preferences = createPreferencesRow();
-		this.getContentPane().add(preferences, BorderLayout.SOUTH);
+		welcome.getContentPane().add(preferences, BorderLayout.SOUTH);
 		mainPanel.setBorder(BorderFactory.createEmptyBorder(BORDERSIZE, BORDERSIZE, BORDERSIZE, BORDERSIZE));
 
 		// Adds the custom diagram drawing panel
@@ -331,7 +350,7 @@ public class GraphStartScreen extends JMTFrame {
 		topPanel.setOpaque(false);
 		JPanel leftPanel = new JPanel(new BorderLayout());
 		leftPanel.setOpaque(false);
-		this.setGlassPane(topPanel);
+		welcome.setGlassPane(topPanel);
 		topPanel.add(leftPanel, BorderLayout.WEST);
 		// Adds logo and title to leftPanel
 		{
@@ -342,7 +361,7 @@ public class GraphStartScreen extends JMTFrame {
 			logoPanel.add(Company.UNIVAQ.getLogo());
 			leftPanel.add(logoPanel, BorderLayout.NORTH);
 		}
-		this.getGlassPane().setVisible(true);
+		welcome.getGlassPane().setVisible(true);
 		// Now Adds Sample Animation in the bottom
 		sampleQNAni = new SampleQNAnimation();
 		JPanel pivotPanel = new JPanel(new GridBagLayout());
@@ -386,6 +405,67 @@ public class GraphStartScreen extends JMTFrame {
 		pivotPanel.setOpaque(false);
 		pivotPanel.add(new JPanel());
 		leftPanel.add(pivotPanel, BorderLayout.CENTER);
+	}
+
+	/** @return vertical strip with one icon per tool, always visible */
+	private JToolBar createToolBar() {
+		JToolBar bar = new JToolBar(SwingConstants.VERTICAL);
+		bar.setFloatable(false);
+		for (final AbstractAction a : buttonActions) {
+			// plain button (no action) so the Welcome tab keeps the only action-bound button per tool
+			JButton b = new JButton((Icon) a.getValue(Action.LARGE_ICON_KEY));
+			b.setToolTipText((String) a.getValue(Action.SHORT_DESCRIPTION));
+			b.addActionListener(e -> a.actionPerformed(e));
+			bar.add(b);
+		}
+		return bar;
+	}
+
+	/**
+	 * Builds a tool without showing its window and adopts its root pane (menu bar, toolbar, content) as a new tab.
+	 * Closing the tool, from its own File menu or the tab's close button, removes the tab.
+	 */
+	private <T extends JMTFrame> void openTool(String name, java.util.function.Supplier<T> factory) {
+		final JComponent[] pane = new JComponent[1];
+		final JMTFrame[] self = new JMTFrame[1];
+		T tool = JMTFrame.embed(factory, () -> {
+			tools.remove(self[0]);
+			if (pane[0] != null) {
+				tabs.remove(pane[0]);
+			}
+		});
+		self[0] = tool;
+		tools.add(tool);
+		pane[0] = tool.getRootPane();
+		tabs.addTab(name, pane[0]);
+		int i = tabs.indexOfComponent(pane[0]);
+		tabs.setTabComponentAt(i, closableTitle(name, tool));
+		tabs.setSelectedIndex(i);
+	}
+
+	private JComponent closableTitle(String name, final JMTFrame tool) {
+		JPanel title = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+		title.setOpaque(false);
+		title.add(new JLabel(name));
+		JButton close = new JButton("\u00d7");
+		close.setToolTipText("Close " + name);
+		close.setBorderPainted(false);
+		close.setContentAreaFilled(false);
+		close.setFocusable(false);
+		close.addActionListener(e -> tool.close());
+		title.add(close);
+		return title;
+	}
+
+	/** Asks every open tool (e.g. to save unsaved models) before the window is closed. */
+	@Override
+	public boolean canBeClosed() {
+		for (JMTFrame tool : new ArrayList<JMTFrame>(tools)) {
+			if (!tool.canBeClosed()) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	// assigns each component its own listener

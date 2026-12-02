@@ -40,8 +40,8 @@ public class JwatGuiTest {
 	@Test
 	public void mainJWATWindowDisplaysCorrectly() {
 		window.button(new ShortDescriptionButtonMatcher(GraphStartScreen.JWAT_SHORT_DESCRIPTION)).click();
-		FrameFixture jwat = WindowFinder.findFrame(MainJwatWizard.class).using(window.robot);
-		jwat.show();
+		// tools open as a tab of the main window, not as a separate frame
+		window.tabbedPane("tools").requireTabTitles("Welcome", "JWAT");
 	}
 	
 	@After

@@ -40,8 +40,8 @@ public class JabaGuiTest {
 	@Test
 	public void mainJABAWindowDisplaysCorrectly() {
 		window.button(new ShortDescriptionButtonMatcher(GraphStartScreen.JABA_SHORT_DESCRIPTION)).click();
-		FrameFixture jaba = WindowFinder.findFrame(JabaWizard.class).using(window.robot);
-		jaba.show();
+		// tools open as a tab of the main window, not as a separate frame
+		window.tabbedPane("tools").requireTabTitles("Welcome", "JABA");
 	}
 
 	@After
