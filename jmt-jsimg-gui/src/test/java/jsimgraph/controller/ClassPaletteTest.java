@@ -40,4 +40,20 @@ public class ClassPaletteTest {
 	public void classesThatDifferStillDiffer() {
 		assertTrue(!ClassPalette.pastel(new Color(0xFF0000)).equals(ClassPalette.pastel(new Color(0x00FF00))));
 	}
+
+	@Test
+	public void newClassesGetPastelColours() {
+		jsimgraph.definitions.JSimGraphModel m = new jsimgraph.definitions.JSimGraphModel(null);
+		Color first = null;
+		for (int i = 0; i < 10; i++) {
+			Object k = m.addClass("C" + i, common.CommonConstants.CLASS_TYPE_OPEN, Integer.valueOf(0), Double.valueOf(0), null, new common.distributions.Exponential());
+			float[] h = hsb(m.getClassColor(k));
+			assertTrue("class " + i + " saturation " + h[1], h[1] <= 0.61f);
+			assertTrue("class " + i + " brightness " + h[2], h[2] >= 0.8f);
+			if (i == 0) {
+				first = m.getClassColor(k);
+			}
+		}
+		assertEquals(ClassPalette.pastel(Color.BLUE), first);
+	}
 }

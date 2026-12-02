@@ -29,7 +29,6 @@ import javax.swing.ScrollPaneConstants;
 
 import jmt.framework.gui.components.Theme;
 import jsimgraph.controller.ClassHighlight;
-import jsimgraph.controller.ClassPalette;
 import jsimgraph.definitions.JmodelClassDefinition;
 
 /**
@@ -95,6 +94,15 @@ public class ClassLegend extends JPanel {
 		scroll.getVerticalScrollBar().setUnitIncrement(16);
 		add(scroll, BorderLayout.CENTER);
 		refresh();
+	}
+
+	/** The colour each class is shown in: the one of the class definition. */
+	List<Color> colors() {
+		List<Color> out = new ArrayList<Color>();
+		for (Chip chip : chips) {
+			out.add(chip.color);
+		}
+		return out;
 	}
 
 	List<JCheckBox> boxes() {
@@ -182,7 +190,7 @@ public class ClassLegend extends JPanel {
 
 		Chip(String name, Color color) {
 			super(name);
-			this.color = ClassPalette.pastel(color);
+			this.color = color == null ? Color.GRAY : color;
 			setOpaque(false);
 			setContentAreaFilled(false);
 			setBorderPainted(false);

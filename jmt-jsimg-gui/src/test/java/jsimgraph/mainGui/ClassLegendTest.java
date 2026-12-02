@@ -105,4 +105,12 @@ public class ClassLegendTest {
 		legend.refresh();
 		assertFalse(legend.boxes().get(0).isSelected());
 	}
+
+	@Test
+	public void showsTheColourOfTheClassDefinitionAsItIs() {
+		Object a = addClass("A");
+		m.setClassColor(a, new java.awt.Color(0x123456));
+		legend.refresh();
+		assertEquals(new java.awt.Color(0x123456), legend.colors().get(0));
+	}
 }

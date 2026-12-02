@@ -399,8 +399,8 @@ class XMLArchiverTest {
 			assertNull(back.getStationPosition(k));
 		}
 		assertFalse(back.hasConnectionShape());
-		// colours fall back to the defaults handed out by addClass (BLUE, then RED)
-		assertEquals(Color.BLUE, back.getClassColor(back.getClassKeys().get(0)));
+		// colours fall back to the defaults handed out by addClass (soft blue, then soft red)
+		assertEquals(jsimgraph.controller.ClassPalette.pastel(Color.BLUE), back.getClassColor(back.getClassKeys().get(0)));
 	}
 
 	@Test

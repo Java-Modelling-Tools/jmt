@@ -31,7 +31,6 @@ import java.util.Vector;
 import jsimgraph.UtilPoint;
 import jmt.framework.gui.components.Theme;
 import jsimgraph.controller.ClassHighlight;
-import jsimgraph.controller.ClassPalette;
 import jsimgraph.controller.Mediator;
 import jsimgraph.controller.ParallelStrips;
 import jsimgraph.definitions.JMTArc;
@@ -84,14 +83,14 @@ public class JmtEdgeRenderer extends EdgeRenderer implements CellViewRenderer {
 		} else if (weights.size() == 1) {
 			Map.Entry<Object, Double> only = weights.entrySet().iterator().next();
 			lineWidth = highlight.edgeWidth(only.getValue());
-			setForeground(ClassPalette.pastel(mediator.getClassDefinition().getClassColor(only.getKey())));
+			setForeground(mediator.getClassDefinition().getClassColor(only.getKey()));
 		} else {
 			strips = weights;
 			// the strips replace the line, but the renderer still draws a hairline and the arrow head in the
 			// foreground: the colour of the middle strip hides the hairline and keeps the arrow readable
 			Object middle = new ArrayList<Object>(weights.keySet()).get(weights.size() / 2);
 			lineWidth = 0.01f;
-			setForeground(ClassPalette.pastel(mediator.getClassDefinition().getClassColor(middle)));
+			setForeground(mediator.getClassDefinition().getClassColor(middle));
 		}
 	}
 
@@ -109,7 +108,7 @@ public class JmtEdgeRenderer extends EdgeRenderer implements CellViewRenderer {
 		int i = 0;
 		for (Map.Entry<Object, Double> e : strips.entrySet()) {
 			weights[i] = e.getValue();
-			colors[i++] = ClassPalette.pastel(mediator.getClassDefinition().getClassColor(e.getKey()));
+			colors[i++] = mediator.getClassDefinition().getClassColor(e.getKey());
 		}
 		double[] widths = ParallelStrips.widths(weights);
 		double[] centres = ParallelStrips.centres(widths);
