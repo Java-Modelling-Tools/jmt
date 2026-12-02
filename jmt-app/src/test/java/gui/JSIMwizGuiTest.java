@@ -40,8 +40,8 @@ public class JSIMwizGuiTest {
 	@Test
 	public void mainJSIMwizWindowDisplaysCorrectly() {
 		window.button(new ShortDescriptionButtonMatcher(GraphStartScreen.JSIM_SHORT_DESCRIPTION)).click();
-		FrameFixture jsimWiz = WindowFinder.findFrame(JSIMWizMain.class).using(window.robot);
-		jsimWiz.show();
+		// tools open as a tab of the main window, not as a separate frame
+		window.tabbedPane("tools").requireTabTitles("Welcome", "JSIMwiz");
 	}
 	
 	@After

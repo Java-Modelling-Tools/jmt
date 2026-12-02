@@ -58,6 +58,44 @@ public class JMTFrame extends JFrame {
 	// Window adapter used for automatic window management
 	private WindowAdapter adapter;
 
+	// True while a host is building a tool through embed(): such a frame is never shown, the host adopts its root pane
+	private static boolean embedding;
+	private final boolean embedded = embedding;
+	private Runnable onEmbeddedClose;
+
+	/**
+	 * Builds a frame that is never shown: the caller takes its root pane and puts it in its own window.
+	 * @param factory creates the frame (and all its content)
+	 * @param onClose run when the frame is closed or disposed, e.g. to remove the tab hosting it
+	 */
+	public static <T extends JMTFrame> T embed(java.util.function.Supplier<T> factory, Runnable onClose) {
+		embedding = true;
+		try {
+			T frame = factory.get();
+			((JMTFrame) frame).onEmbeddedClose = onClose;
+			return frame;
+		} finally {
+			embedding = false;
+		}
+	}
+
+	@Override
+	public void setVisible(boolean visible) {
+		if (!embedded) {
+			super.setVisible(visible);
+		}
+	}
+
+	@Override
+	public void dispose() {
+		super.dispose();
+		Runnable r = onEmbeddedClose;
+		onEmbeddedClose = null;
+		if (r != null) {
+			r.run();
+		}
+	}
+
 	// Sets the default look and feel and locale
 	static {
 		// Must run first: captures the platform locale, then switches to English

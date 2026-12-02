@@ -38,8 +38,8 @@ public class JSIMgraphGuiTest {
 	@Test
 	public void mainJSIMgraphWindowDisplaysCorrectly() {
 		window.button(new ShortDescriptionButtonMatcher(GraphStartScreen.JMODEL_SHORT_DESCRIPTION)).click();
-		FrameFixture jsimGraph = WindowFinder.findFrame(JSIMGraphMain.class).using(window.robot);
-		jsimGraph.show();
+		// tools open as a tab of the main window, not as a separate frame
+		window.tabbedPane("tools").requireTabTitles("Welcome", "JSIMgraph");
 	}
 	
 	@After
