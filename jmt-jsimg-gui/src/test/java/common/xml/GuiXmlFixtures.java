@@ -44,7 +44,7 @@ final class GuiXmlFixtures {
 		JSimGraphModel m = empty();
 		Object c1 = m.addClass("A", CommonConstants.CLASS_TYPE_OPEN, Integer.valueOf(0), Double.valueOf(0), null, new Exponential());
 		Object c2 = m.addClass("B", CommonConstants.CLASS_TYPE_OPEN, Integer.valueOf(0), Double.valueOf(0), null, new Exponential());
-		m.setClassColor(c1, new Color(0x12, 0x34, 0x56));
+		m.setClassColor(c1, new Color(0x64, 0xA0, 0xDC));
 		m.setClassColor(c2, new Color(0xFE, 0xDC, 0xBA));
 		Object prev = null;
 		int i = 0;

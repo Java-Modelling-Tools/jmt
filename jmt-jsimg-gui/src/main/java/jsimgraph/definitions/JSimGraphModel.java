@@ -159,11 +159,12 @@ public class JSimGraphModel extends CommonModel implements JmodelClassDefinition
 	}
 
 	/**
-	 * Sets color of the class, given the search key.
+	 * Sets color of the class, given the search key. Every colour is made soft, whether it comes from a
+	 * file, the colour chooser or the defaults.
 	 */
 	@Override
 	public void setClassColor(Object key, Color color) {
-		classColor.put(key, color);
+		classColor.put(key, ClassPalette.pastel(color));
 	}
 
 	/**
