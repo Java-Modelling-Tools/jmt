@@ -35,6 +35,11 @@ import NetStrategies.ServiceStrategy;
 public class ExhaustivePollingServer extends PollingServer {
 
     public ExhaustivePollingServer(Integer numberOfServers, Integer[] numberOfVisits, ServiceStrategy[] serviceStrategies,
+                                java.util.Map<String, Object> advancedFeatures) {
+        super(numberOfServers, numberOfVisits, serviceStrategies, advancedFeatures);
+    }
+
+    public ExhaustivePollingServer(Integer numberOfServers, Integer[] numberOfVisits, ServiceStrategy[] serviceStrategies,
                                    ServiceStrategy[] switchoverStrategies) {
         super(numberOfServers, numberOfVisits, serviceStrategies, switchoverStrategies);
     }

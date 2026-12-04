@@ -22,7 +22,7 @@ class SimLoaderTest {
 	Path dir;
 
 	private static final String[] MODELS = { "closed_1class_2stat", "closed_2class_2stat_switch", "open_1class_3stat_fork",
-			"open_1class_1stat_mm1k_fcr", "open_3class_3stat_loadbalNEW", "region", "terminal", "polling", "preemptive",
+			"open_1class_1stat_mm1k_fcr", "open_3class_3stat_loadbalNEW", "region", "terminal", "polling", "polling-gui", "preemptive",
 			"ps-priority", "cpn", "simple_gspn", "producer_consumer", "readers_writers", "philosophers", "logger",
 			"open_1class_3stat_advfork", "2FJ_2tasks_nestedOK", "burst-mmpp-01", "gamma-01", "pareto-01", "case3_bas_sd",
 			"classswitch", "delay-closed", "indices-01", "open_2class_3stat_fcrNEW", "ispass03",
