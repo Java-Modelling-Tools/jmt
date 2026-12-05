@@ -1,6 +1,10 @@
 package NodeSections;
 
+import java.util.Arrays;
+import java.util.Map;
+
 import jmt.common.exception.NetException;
+import QueueNet.EngineNodeConstants;
 import NetStrategies.ServiceStrategy;
 import QueueNet.Job;
 import QueueNet.JobClass;
@@ -32,6 +36,20 @@ public class PollingServer extends ServiceSection {
 	public PollingServer(Integer numberOfServers, Integer[] numberOfVisitsPerClass, ServiceStrategy[] serviceStrategies, ServiceStrategy[] switchOverStrategies){
 		this(numberOfServers,numberOfVisitsPerClass,serviceStrategies,switchOverStrategies,
 				null,null,null,null,null);
+	}
+
+	/**
+	 * Creates a polling server from the GUI-written form, where the switchover strategies
+	 * are carried in the advancedFeatures map under {@code SwitchoverStrategy}.
+	 */
+	public PollingServer(Integer numberOfServers, Integer[] numberOfVisits, ServiceStrategy[] serviceStrategies,
+										 Map<String, Object> advancedFeatures) {
+		this(numberOfServers, numberOfVisits, serviceStrategies, switchoverFrom(advancedFeatures));
+	}
+
+	private static ServiceStrategy[] switchoverFrom(Map<String, Object> advancedFeatures) {
+		Object[] sw = (Object[]) advancedFeatures.get(EngineNodeConstants.SERVER_FEATURE_SWITCHOVER_STRATEGIES);
+		return sw == null ? null : Arrays.copyOf(sw, sw.length, ServiceStrategy[].class);
 	}
 
 	/**
