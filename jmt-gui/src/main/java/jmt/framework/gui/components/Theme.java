@@ -57,31 +57,79 @@ public final class Theme {
 		if (install(dark ? DARK : LIGHT)) {
 			UIManager.put("TabbedPane.showTabSeparators", Boolean.TRUE);
 			UIManager.put("TabbedPane.tabSeparatorsFullHeight", Boolean.TRUE);
-			UIManager.put("TabbedPane.contentAreaColor", new Color(dark ? 0x4C566A : 0x9A9A9A));
+			UIManager.put("TabbedPane.contentAreaColor", dark ? faintBorder() : new Color(0x9A9A9A));
 		}
 	}
 
-	/** The Nord palette (nordtheme.com): blue-grey surfaces with Frost blue accents. */
-	private static void useNordPalette(boolean on) {
+	/** The dark themes the user can choose: id, label. The first is the default of a dark start. */
+	public static final String[][] DARK_THEMES = { { "nord", "Nord" }, { "midnight", "Midnight" }, { "dracula", "Dracula" }, { "dark", "Dark (neutral)" } };
+	public static final String NAME_PREFERENCE = "darkThemeName";
+
+	/** @return the colours of a dark theme as FlatLaf properties; empty for the plain FlatLaf dark look */
+	static Map<String, String> palette(String id) {
+		String[] c;
+		switch (id) {
+		case "midnight":
+			c = new String[] { "#1F2944", "#DCE4F5", "#162038", "#1A2440", "#4C9BFF", "#2F6FD0", "#FFFFFF", "#6B7794", "#2D3A5E", "#3B4A72", "#2A365A" };
+			break;
+		case "dracula":
+			c = new String[] { "#282A36", "#F8F8F2", "#21222C", "#282A36", "#BD93F9", "#6B4FA8", "#FFFFFF", "#6272A4", "#343746", "#44475A", "#3A3C4E" };
+			break;
+		case "dark":
+			return new HashMap<>();
+		default: // nord, nordtheme.com
+			c = new String[] { "#2E3440", "#D8DEE9", "#272C36", "#2E3440", "#88C0D0", "#5E81AC", "#ECEFF4", "#6B7385", "#3B4252", "#4C566A", "#434C5E" };
+		}
+		String[] keys = { "@background", "@foreground", "@componentBackground", "@menuBackground", "@accentColor", "@selectionBackground", "@selectionForeground",
+				"@disabledForeground", "@buttonBackground", "@borderColor", "@selectionInactiveBackground" };
 		Map<String, String> palette = new HashMap<>();
-		palette.put("@background", "#2E3440");           // nord0
-		palette.put("@foreground", "#D8DEE9");           // nord4
-		palette.put("@componentBackground", "#272C36");  // below nord0, for fields, tables and lists
-		palette.put("@menuBackground", "#2E3440");
-		palette.put("@accentColor", "#88C0D0");          // nord8
-		palette.put("@selectionBackground", "#5E81AC");  // nord10
-		palette.put("@selectionInactiveBackground", "#434C5E");  // nord2
-		palette.put("@selectionForeground", "#ECEFF4");  // nord6
-		palette.put("@disabledForeground", "#6B7385");
-		palette.put("@buttonBackground", "#3B4252");     // nord1
-		palette.put("@borderColor", "#4C566A");          // nord3
+		for (int i = 0; i < keys.length; i++) {
+			palette.put(keys[i], c[i]);
+		}
+		return palette;
+	}
+
+	/** The palette is global in FlatLaf, so the light look must clear it. */
+	private static void usePalette(boolean dark) {
 		try {
-			// by name, like the look and feel, so that JMT still starts without the library
-			// the palette is global, so the light look must clear it
-			Class.forName("com.formdev.flatlaf.FlatLaf").getMethod("setGlobalExtraDefaults", Map.class).invoke(null, on ? palette : null);
+			Class.forName("com.formdev.flatlaf.FlatLaf").getMethod("setGlobalExtraDefaults", Map.class).invoke(null, dark ? palette(getDarkName()) : null);
 		} catch (Exception | LinkageError e) {
+			// by name, like the look and feel, so that JMT still starts without the library
 			e.printStackTrace();
 		}
+	}
+
+	/** @return the id of the chosen dark theme */
+	public static String getDarkName() {
+		String name = Defaults.get(NAME_PREFERENCE);
+		for (String[] theme : DARK_THEMES) {
+			if (theme[0].equals(name)) {
+				return name;
+			}
+		}
+		return DARK_THEMES[0][0];
+	}
+
+	public static void setDarkName(String id) {
+		Defaults.set(NAME_PREFERENCE, id);
+		Defaults.save();
+	}
+
+	/** @return a colour a given part of the way from one to another */
+	public static Color mix(Color from, Color to, double part) {
+		return new Color((int) Math.round(from.getRed() + (to.getRed() - from.getRed()) * part),
+				(int) Math.round(from.getGreen() + (to.getGreen() - from.getGreen()) * part),
+				(int) Math.round(from.getBlue() + (to.getBlue() - from.getBlue()) * part));
+	}
+
+	/** @return the colour of grid dots and quiet lines on the canvas of the running theme, stronger for a bigger part */
+	public static Color faint(double part) {
+		return mix(UIManager.getColor("Table.background"), UIManager.getColor("Label.foreground"), part);
+	}
+
+	private static Color faintBorder() {
+		String border = palette(getDarkName()).get("@borderColor");
+		return border != null ? Color.decode(border) : UIManager.getColor("Component.borderColor");
 	}
 
 	/** @return true iff the installed look and feel is the dark one */
@@ -142,7 +190,7 @@ public final class Theme {
 
 	/** @return false after falling back to the system look and feel */
 	static boolean install(String lookAndFeelClass) {
-		useNordPalette(DARK.equals(lookAndFeelClass));
+		usePalette(DARK.equals(lookAndFeelClass));
 		try {
 			UIManager.setLookAndFeel(lookAndFeelClass);
 			return true;

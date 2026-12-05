@@ -28,10 +28,10 @@ public class DarkThemeMenuTest {
 			SwingUtilities.invokeAndWait(new Runnable() {
 				public void run() {
 					JSIMGraphMain window = new JSIMGraphMain();
-					JMenuItem item = find(window.getJMenuBar(), "View", "Dark theme");
-					assertNotNull("View > Dark theme", item);
+					JMenuItem item = find(window.getJMenuBar(), "View", "Theme...");
+					assertNotNull("View > Theme...", item);
 					assertTrue("enabled with no model", item.isEnabled());
-					assertTrue("selected", item.isSelected());
+					
 					window.dispose();
 				}
 			});

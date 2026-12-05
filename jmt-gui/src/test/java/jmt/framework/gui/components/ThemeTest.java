@@ -183,4 +183,27 @@ public class ThemeTest {
 		}
 		return sum;
 	}
+
+	@Test
+	public void everyDarkThemeHasAPaletteAndUnknownNamesFallBackToTheFirst() {
+		String saved = Defaults.get(Theme.NAME_PREFERENCE);
+		try {
+			for (String[] theme : Theme.DARK_THEMES) {
+				// the plain look and feel needs no colours of its own
+				assertEquals(theme[0], !theme[0].equals("dark"), !Theme.palette(theme[0]).isEmpty());
+				Theme.setDarkName(theme[0]);
+				assertEquals(theme[0], Theme.getDarkName());
+			}
+			Defaults.set(Theme.NAME_PREFERENCE, "no-such-theme");
+			assertEquals("nord", Theme.getDarkName());
+		} finally {
+			Defaults.set(Theme.NAME_PREFERENCE, saved == null ? "nord" : saved);
+			Defaults.save();
+		}
+	}
+
+	@Test
+	public void mixIsHalfwayBetweenTwoColours() {
+		assertEquals(new Color(100, 100, 100), Theme.mix(new Color(0, 0, 0), new Color(200, 200, 200), 0.5));
+	}
 }

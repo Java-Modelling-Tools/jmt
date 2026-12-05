@@ -122,7 +122,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	private AbstractJmodelAction actionZoomReset;
 	private AbstractJmodelAction actionZoomFit;
 	private AbstractJmodelAction actionToggleMinimap;
-	private AbstractJmodelAction actionToggleDarkTheme;
+	private AbstractJmodelAction actionChooseTheme;
 	/** Toolbar button showing the canvas scale. */
 	private JButton zoomPercent;
 	private AbstractJmodelAction actionCut;
@@ -276,7 +276,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		actionZoomReset = new ActionZoomReset(this);
 		actionZoomFit = new ActionZoomFit(this);
 		actionToggleMinimap = new ActionToggleMinimap(this);
-		actionToggleDarkTheme = new ActionToggleDarkTheme(this);
+		actionChooseTheme = new ActionChooseTheme(this);
 
 		editUserClasses = new EditUserClasses(this);
 		editMeasures = new EditMeasures(this);
@@ -323,7 +323,6 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		toolbar.addToggleButton(actionToggleMinimap);
 		// after the menu item and button exist, so that both pick up the saved choice
 		actionToggleMinimap.setSelected(Defaults.getAsBoolean("JSIMShowMinimap"));
-		actionToggleDarkTheme.setSelected(Theme.isDarkSelected());
 		return toolbar;
 	}
 
@@ -343,7 +342,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		menu.addMenu(action);
 
 		// View menu
-		action = new MenuAction("View", new AbstractJmodelAction[] { actionZoomIn, actionZoomOut, actionZoomReset, actionZoomFit, null, actionToggleMinimap, null, actionToggleDarkTheme });
+		action = new MenuAction("View", new AbstractJmodelAction[] { actionZoomIn, actionZoomOut, actionZoomReset, actionZoomFit, null, actionToggleMinimap, null, actionChooseTheme });
 		menu.addMenu(action);
 
 		// Define menu
@@ -677,7 +676,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		resetMouseState();
 		graph = new JmtJGraph(this);
 		// not the look and feel's own grid colour, which is a saturated blue
-		graph.setGridColor(Theme.isDark() ? new Color(0x5C677D) : new Color(195, 212, 232));
+		graph.setGridColor(Theme.isDark() ? Theme.faint(0.3) : new Color(195, 212, 232));
 		graph.setModel(new DefaultGraphModel());
 
 		graph.getGraphLayoutCache().setFactory(new JmtDefaultCellViewFactory(this) {
@@ -3442,11 +3441,35 @@ JMVALauncherService.Registry.launch(output);
 		mainWindow.setMinimapVisible(visible);
 	}
 
-	/** Saves the theme choice; it applies at the next start. */
-	public void toggleDarkTheme() {
-		boolean dark = !Theme.isDarkSelected();
-		Theme.setDarkSelected(dark);
-		actionToggleDarkTheme.setSelected(dark);
+	/** Asks for a theme and saves it; it applies at the next start. */
+	public void chooseTheme() {
+		String[] labels = new String[Theme.DARK_THEMES.length + 1];
+		labels[0] = "Light";
+		for (int i = 0; i < Theme.DARK_THEMES.length; i++) {
+			labels[i + 1] = Theme.DARK_THEMES[i][1];
+		}
+		String current = labels[0];
+		if (Theme.isDarkSelected()) {
+			for (String[] theme : Theme.DARK_THEMES) {
+				if (theme[0].equals(Theme.getDarkName())) {
+					current = theme[1];
+				}
+			}
+		}
+		Object choice = JOptionPane.showInputDialog(mainWindow, "Theme, applied the next time JMT starts:", "Theme", JOptionPane.QUESTION_MESSAGE, null, labels, current);
+		if (choice == null || choice.equals(current)) {
+			return;
+		}
+		if (choice.equals(labels[0])) {
+			Theme.setDarkSelected(false);
+		} else {
+			for (String[] theme : Theme.DARK_THEMES) {
+				if (theme[1].equals(choice)) {
+					Theme.setDarkName(theme[0]);
+				}
+			}
+			Theme.setDarkSelected(true);
+		}
 		JOptionPane.showMessageDialog(mainWindow, Theme.RESTART_MESSAGE);
 	}
 
@@ -3610,11 +3633,11 @@ JMVALauncherService.Registry.launch(output);
 		if (this.getGraph().isGridEnabled()) {
 			this.getGraph().setGridEnabled(false); // disables the grid
 			this.getGraph().setGridMode(0); // displays dots in the background
-			this.getGraph().setGridColor(Theme.isDark() ? new Color(0x7B88A1) : Color.BLACK);
+			this.getGraph().setGridColor(Theme.isDark() ? Theme.faint(0.55) : Color.BLACK);
 		} else {
 			this.getGraph().setGridEnabled(true); // enables the grid
 			this.getGraph().setGridMode(2); // displays a grid in the background
-			this.getGraph().setGridColor(Theme.isDark() ? new Color(0x5C677D) : Color.LIGHT_GRAY);
+			this.getGraph().setGridColor(Theme.isDark() ? Theme.faint(0.3) : Color.LIGHT_GRAY);
 		}
 	}
 
