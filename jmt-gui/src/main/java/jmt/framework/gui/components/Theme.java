@@ -54,9 +54,6 @@ public final class Theme {
 		UIManager.put("defaultFont", new FontUIResource(Font.DIALOG, Font.PLAIN, 12));
 		// narrower than FlatLaf's, so that the fixed-width buttons of JMT's dialogs still show their text
 		UIManager.put("Button.margin", new InsetsUIResource(2, 6, 2, 6));
-		if (dark) {
-			useNordPalette();
-		}
 		if (install(dark ? DARK : LIGHT)) {
 			UIManager.put("TabbedPane.showTabSeparators", Boolean.TRUE);
 			UIManager.put("TabbedPane.tabSeparatorsFullHeight", Boolean.TRUE);
@@ -65,7 +62,7 @@ public final class Theme {
 	}
 
 	/** The Nord palette (nordtheme.com): blue-grey surfaces with Frost blue accents. */
-	private static void useNordPalette() {
+	private static void useNordPalette(boolean on) {
 		Map<String, String> palette = new HashMap<>();
 		palette.put("@background", "#2E3440");           // nord0
 		palette.put("@foreground", "#D8DEE9");           // nord4
@@ -80,7 +77,8 @@ public final class Theme {
 		palette.put("@borderColor", "#4C566A");          // nord3
 		try {
 			// by name, like the look and feel, so that JMT still starts without the library
-			Class.forName("com.formdev.flatlaf.FlatLaf").getMethod("setGlobalExtraDefaults", Map.class).invoke(null, palette);
+			// the palette is global, so the light look must clear it
+			Class.forName("com.formdev.flatlaf.FlatLaf").getMethod("setGlobalExtraDefaults", Map.class).invoke(null, on ? palette : null);
 		} catch (Exception | LinkageError e) {
 			e.printStackTrace();
 		}
@@ -144,6 +142,7 @@ public final class Theme {
 
 	/** @return false after falling back to the system look and feel */
 	static boolean install(String lookAndFeelClass) {
+		useNordPalette(DARK.equals(lookAndFeelClass));
 		try {
 			UIManager.setLookAndFeel(lookAndFeelClass);
 			return true;
