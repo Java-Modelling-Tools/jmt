@@ -18,6 +18,8 @@
 package jmt.framework.gui.components;
 
 import java.awt.Color;
+import java.util.HashMap;
+import java.util.Map;
 import java.awt.Component;
 import java.awt.Font;
 
@@ -52,10 +54,35 @@ public final class Theme {
 		UIManager.put("defaultFont", new FontUIResource(Font.DIALOG, Font.PLAIN, 12));
 		// narrower than FlatLaf's, so that the fixed-width buttons of JMT's dialogs still show their text
 		UIManager.put("Button.margin", new InsetsUIResource(2, 6, 2, 6));
+		if (dark) {
+			useNordPalette();
+		}
 		if (install(dark ? DARK : LIGHT)) {
 			UIManager.put("TabbedPane.showTabSeparators", Boolean.TRUE);
 			UIManager.put("TabbedPane.tabSeparatorsFullHeight", Boolean.TRUE);
-			UIManager.put("TabbedPane.contentAreaColor", new Color(dark ? 0x7A7A7A : 0x9A9A9A));
+			UIManager.put("TabbedPane.contentAreaColor", new Color(dark ? 0x4C566A : 0x9A9A9A));
+		}
+	}
+
+	/** The Nord palette (nordtheme.com): blue-grey surfaces with Frost blue accents. */
+	private static void useNordPalette() {
+		Map<String, String> palette = new HashMap<>();
+		palette.put("@background", "#2E3440");           // nord0
+		palette.put("@foreground", "#D8DEE9");           // nord4
+		palette.put("@componentBackground", "#272C36");  // below nord0, for fields, tables and lists
+		palette.put("@menuBackground", "#2E3440");
+		palette.put("@accentColor", "#88C0D0");          // nord8
+		palette.put("@selectionBackground", "#5E81AC");  // nord10
+		palette.put("@selectionInactiveBackground", "#434C5E");  // nord2
+		palette.put("@selectionForeground", "#ECEFF4");  // nord6
+		palette.put("@disabledForeground", "#6B7385");
+		palette.put("@buttonBackground", "#3B4252");     // nord1
+		palette.put("@borderColor", "#4C566A");          // nord3
+		try {
+			// by name, like the look and feel, so that JMT still starts without the library
+			Class.forName("com.formdev.flatlaf.FlatLaf").getMethod("setGlobalExtraDefaults", Map.class).invoke(null, palette);
+		} catch (Exception | LinkageError e) {
+			e.printStackTrace();
 		}
 	}
 
@@ -87,12 +114,12 @@ public final class Theme {
 
 	/** @return blue for notices and guide lines, light enough to read on a dark background */
 	public static Color blue() {
-		return isDark() ? new Color(0x6CB0FF) : Color.BLUE;
+		return isDark() ? new Color(0x88C0D0) : Color.BLUE;
 	}
 
 	/** @return red for warnings, light enough to read on a dark background */
 	public static Color red() {
-		return isDark() ? new Color(0xFF8A80) : Color.RED;
+		return isDark() ? new Color(0xE58A92) : Color.RED;
 	}
 
 	/** @return the colour written as #RRGGBB, for HTML text */

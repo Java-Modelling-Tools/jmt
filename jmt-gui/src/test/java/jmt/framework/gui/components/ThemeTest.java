@@ -99,7 +99,7 @@ public class ThemeTest {
 			Theme.apply();
 			assertTrue(UIManager.getBoolean("TabbedPane.showTabSeparators"));
 			assertTrue(UIManager.getBoolean("TabbedPane.tabSeparatorsFullHeight"));
-			assertEquals(new Color(value.equals("true") ? 0x7A7A7A : 0x9A9A9A),
+			assertEquals(new Color(value.equals("true") ? 0x4C566A : 0x9A9A9A),
 					UIManager.getColor("TabbedPane.contentAreaColor"));
 		}
 	}

@@ -677,7 +677,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		resetMouseState();
 		graph = new JmtJGraph(this);
 		// not the look and feel's own grid colour, which is a saturated blue
-		graph.setGridColor(Theme.isDark() ? new Color(0x6A6E70) : new Color(195, 212, 232));
+		graph.setGridColor(Theme.isDark() ? new Color(0x5C677D) : new Color(195, 212, 232));
 		graph.setModel(new DefaultGraphModel());
 
 		graph.getGraphLayoutCache().setFactory(new JmtDefaultCellViewFactory(this) {
@@ -3610,11 +3610,11 @@ JMVALauncherService.Registry.launch(output);
 		if (this.getGraph().isGridEnabled()) {
 			this.getGraph().setGridEnabled(false); // disables the grid
 			this.getGraph().setGridMode(0); // displays dots in the background
-			this.getGraph().setGridColor(Theme.isDark() ? new Color(0x8A8A8A) : Color.BLACK);
+			this.getGraph().setGridColor(Theme.isDark() ? new Color(0x7B88A1) : Color.BLACK);
 		} else {
 			this.getGraph().setGridEnabled(true); // enables the grid
 			this.getGraph().setGridMode(2); // displays a grid in the background
-			this.getGraph().setGridColor(Theme.isDark() ? new Color(0x6A6E70) : Color.LIGHT_GRAY);
+			this.getGraph().setGridColor(Theme.isDark() ? new Color(0x5C677D) : Color.LIGHT_GRAY);
 		}
 	}
 

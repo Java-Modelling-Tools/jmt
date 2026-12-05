@@ -562,7 +562,7 @@ public class BlockingRegionGroupPanel extends WizardPanel implements CommonConst
 				if (classAvailableToGroup[row]) {
 					setBackground(Theme.isDark() ? table.getBackground() : Color.WHITE);
 				} else {
-					setBackground(Theme.isDark() ? new Color(0x5A5D60) : Color.LIGHT_GRAY);
+					setBackground(Theme.isDark() ? new Color(0x434C5E) : Color.LIGHT_GRAY);
 				}
 				return this;
 			}

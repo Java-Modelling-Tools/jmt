@@ -42,12 +42,12 @@ public class Minimap extends JComponent {
 
 	// colours kept together; chosen once, as the theme cannot change while JMT runs
 	private final boolean dark = Theme.isDark();
-	private final Color BACKGROUND = new Color(dark ? 0x2B2D30 : 0xF5F5F5);
-	private final Color BORDER = new Color(dark ? 0x6E6E6E : 0x969696);
-	private final Color STATION = new Color(dark ? 0x8FA8E0 : 0x4A5C8C);
-	private final Color CONNECTION = new Color(dark ? 0x8A8A8A : 0x828282);
+	private final Color BACKGROUND = new Color(dark ? 0x272C36 : 0xF5F5F5);
+	private final Color BORDER = new Color(dark ? 0x4C566A : 0x969696);
+	private final Color STATION = new Color(dark ? 0x81A1C1 : 0x4A5C8C);
+	private final Color CONNECTION = new Color(dark ? 0x7B88A1 : 0x828282);
 	private final Color REGION = new Color(0xC87828);
-	private final Color VIEW = new Color(dark ? 0x5A9BFF : 0x286EDC);
+	private final Color VIEW = new Color(dark ? 0x88C0D0 : 0x286EDC);
 	private final Color VIEW_FILL = new Color(VIEW.getRed(), VIEW.getGreen(), VIEW.getBlue(), 35);
 
 	private final JGraph graph;
