@@ -18,6 +18,7 @@
 
 package jmva;
 
+import jmt.framework.gui.components.Theme;
 import analytical.ExactModel;
 import jmt.common.exception.InputDataException;
 import jmt.common.exception.SolverException;
@@ -341,6 +342,7 @@ public class JMVAWizard extends Wizard implements JMVAController {
 						ACTION_NEXT, ACTION_PREV }), new MenuAction("Help", new AbstractJMTAction[] { HELP, null, ABOUT }), };
 
 		jmb.populateMenu(menuItems);
+		Theme.addMenu(jmb);
 		return jmb;
 	}
 

@@ -122,7 +122,6 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	private AbstractJmodelAction actionZoomReset;
 	private AbstractJmodelAction actionZoomFit;
 	private AbstractJmodelAction actionToggleMinimap;
-	private AbstractJmodelAction actionChooseTheme;
 	/** Toolbar button showing the canvas scale. */
 	private JButton zoomPercent;
 	private AbstractJmodelAction actionCut;
@@ -276,7 +275,6 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		actionZoomReset = new ActionZoomReset(this);
 		actionZoomFit = new ActionZoomFit(this);
 		actionToggleMinimap = new ActionToggleMinimap(this);
-		actionChooseTheme = new ActionChooseTheme(this);
 
 		editUserClasses = new EditUserClasses(this);
 		editMeasures = new EditMeasures(this);
@@ -342,7 +340,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		menu.addMenu(action);
 
 		// View menu
-		action = new MenuAction("View", new AbstractJmodelAction[] { actionZoomIn, actionZoomOut, actionZoomReset, actionZoomFit, null, actionToggleMinimap, null, actionChooseTheme });
+		action = new MenuAction("View", new AbstractJmodelAction[] { actionZoomIn, actionZoomOut, actionZoomReset, actionZoomFit, null, actionToggleMinimap });
 		menu.addMenu(action);
 
 		// Define menu
@@ -358,6 +356,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		action = new MenuAction("Help", new AbstractJmodelAction[] { openHelp, null, about });
 		menu.addMenu(action);
 
+		Theme.addMenu(menu);
 		return menu;
 	}
 
@@ -3439,38 +3438,6 @@ JMVALauncherService.Registry.launch(output);
 		Defaults.save();
 		actionToggleMinimap.setSelected(visible);
 		mainWindow.setMinimapVisible(visible);
-	}
-
-	/** Asks for a theme and saves it; it applies at the next start. */
-	public void chooseTheme() {
-		String[] labels = new String[Theme.DARK_THEMES.length + 1];
-		labels[0] = "Light";
-		for (int i = 0; i < Theme.DARK_THEMES.length; i++) {
-			labels[i + 1] = Theme.DARK_THEMES[i][1];
-		}
-		String current = labels[0];
-		if (Theme.isDarkSelected()) {
-			for (String[] theme : Theme.DARK_THEMES) {
-				if (theme[0].equals(Theme.getDarkName())) {
-					current = theme[1];
-				}
-			}
-		}
-		Object choice = JOptionPane.showInputDialog(mainWindow, "Theme, applied the next time JMT starts:", "Theme", JOptionPane.QUESTION_MESSAGE, null, labels, current);
-		if (choice == null || choice.equals(current)) {
-			return;
-		}
-		if (choice.equals(labels[0])) {
-			Theme.setDarkSelected(false);
-		} else {
-			for (String[] theme : Theme.DARK_THEMES) {
-				if (theme[1].equals(choice)) {
-					Theme.setDarkName(theme[0]);
-				}
-			}
-			Theme.setDarkSelected(true);
-		}
-		JOptionPane.showMessageDialog(mainWindow, Theme.RESTART_MESSAGE);
 	}
 
 	private void showScale() {

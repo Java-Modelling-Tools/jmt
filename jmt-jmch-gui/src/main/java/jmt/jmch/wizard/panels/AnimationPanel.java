@@ -17,6 +17,7 @@
  */
 package jmt.jmch.wizard.panels;
 
+import jmt.framework.gui.components.Theme;
 import javax.swing.UIManager;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -613,6 +614,7 @@ public class AnimationPanel extends JMCHWizardPanel implements GuiInterface{
         action = new MenuAction("Help", new AbstractMCHAction[] {openHelp, null, about});
 		menu.addMenu(action);
 
+		Theme.addMenu(menu);
 		parent.setMenuBar(menu);
 	}
 

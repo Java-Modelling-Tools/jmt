@@ -18,6 +18,7 @@
 
 package jmt.jmarkov;
 
+import jmt.framework.gui.components.Theme;
 import javax.swing.UIManager;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -787,6 +788,7 @@ public class MMQueues extends JMTFrame {
 			helpMenu.add(about);
 
 			menuB.add(helpMenu);
+			Theme.addMenu(menuB);
 		} catch (Exception e) {
 			e.printStackTrace();
 		}

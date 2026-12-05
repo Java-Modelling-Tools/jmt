@@ -206,4 +206,14 @@ public class ThemeTest {
 	public void mixIsHalfwayBetweenTwoColours() {
 		assertEquals(new Color(100, 100, 100), Theme.mix(new Color(0, 0, 0), new Color(200, 200, 200), 0.5));
 	}
+
+	@Test
+	public void themeMenuIsAddedOnceAndSelectorListsEveryChoice() {
+		javax.swing.JMenuBar bar = new javax.swing.JMenuBar();
+		javax.swing.JMenu menu = Theme.addMenu(bar);
+		assertEquals(menu, Theme.addMenu(bar));
+		assertEquals(1, bar.getMenuCount());
+		assertEquals(Theme.DARK_THEMES.length + 1, menu.getItemCount());
+		assertEquals(Theme.DARK_THEMES.length + 1, Theme.createSelector().getItemCount());
+	}
 }

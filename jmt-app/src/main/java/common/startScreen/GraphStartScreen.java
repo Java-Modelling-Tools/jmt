@@ -286,7 +286,7 @@ public class GraphStartScreen extends JMTFrame {
 		title.setBorder(BorderFactory.createEmptyBorder(8, 8, 0, 0));
 		this.getContentPane().add(title, BorderLayout.NORTH);
 		// at the bottom edge: a row among the intro buttons would hide more of the diagram behind them
-		this.getContentPane().add(createDarkThemeBox(), BorderLayout.SOUTH);
+		this.getContentPane().add(createThemeBox(), BorderLayout.SOUTH);
 		mainPanel.setBorder(BorderFactory.createEmptyBorder(BORDERSIZE, BORDERSIZE, BORDERSIZE, BORDERSIZE));
 
 		// Adds the custom diagram drawing panel
@@ -413,17 +413,12 @@ public class GraphStartScreen extends JMTFrame {
 		});
 	}
 
-	private JCheckBox createDarkThemeBox() {
-		final JCheckBox box = new JCheckBox("Dark theme", Theme.isDarkSelected());
-		box.setName(Theme.PREFERENCE);
-		box.setOpaque(false);
-		box.addActionListener(new ActionListener() {
-			public void actionPerformed(ActionEvent e) {
-				Theme.setDarkSelected(box.isSelected());
-				JOptionPane.showMessageDialog(GraphStartScreen.this, Theme.RESTART_MESSAGE);
-			}
-		});
-		return box;
+	private JPanel createThemeBox() {
+		JPanel row = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
+		row.setOpaque(false);
+		row.add(new javax.swing.JLabel("Theme:"));
+		row.add(Theme.createSelector());
+		return row;
 	}
 
 	/**

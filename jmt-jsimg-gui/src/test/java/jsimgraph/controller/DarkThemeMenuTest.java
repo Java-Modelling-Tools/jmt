@@ -20,23 +20,26 @@ import jsimgraph.mainGui.JSIMGraphMain;
 public class DarkThemeMenuTest {
 
 	@Test
-	public void menuShowsTheSavedChoice() throws Exception {
+	public void themeMenuShowsTheSavedChoice() throws Exception {
 		Assume.assumeFalse(GraphicsEnvironment.isHeadless());
 		final String saved = Defaults.get(Theme.PREFERENCE);
+		final String name = Defaults.get(Theme.NAME_PREFERENCE);
 		try {
 			Defaults.set(Theme.PREFERENCE, "true");
+			Defaults.set(Theme.NAME_PREFERENCE, "dracula");
 			SwingUtilities.invokeAndWait(new Runnable() {
 				public void run() {
 					JSIMGraphMain window = new JSIMGraphMain();
-					JMenuItem item = find(window.getJMenuBar(), "View", "Theme...");
-					assertNotNull("View > Theme...", item);
-					assertTrue("enabled with no model", item.isEnabled());
-					
+					JMenuItem item = find(window.getJMenuBar(), "Theme", "Dracula");
+					assertNotNull("Theme > Dracula", item);
+					assertTrue("selected", item.isSelected());
+					assertTrue("light is another choice", !find(window.getJMenuBar(), "Theme", "Light").isSelected());
 					window.dispose();
 				}
 			});
 		} finally {
 			Defaults.set(Theme.PREFERENCE, saved == null ? "false" : saved);
+			Defaults.set(Theme.NAME_PREFERENCE, name == null ? "nord" : name);
 			Defaults.save();
 		}
 	}

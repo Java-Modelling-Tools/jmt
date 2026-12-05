@@ -36,6 +36,7 @@ import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
+import jmt.framework.gui.components.Theme;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
@@ -170,6 +171,10 @@ public class JWatStartScreen extends JFrame {
 		imageLabel.setVerticalAlignment(SwingConstants.NORTH);
 		this.getContentPane().add(imageLabel, BorderLayout.CENTER);
 		this.getContentPane().add(eastPanel, BorderLayout.EAST);
+		JPanel themeRow = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
+		themeRow.add(new javax.swing.JLabel("Theme:"));
+		themeRow.add(Theme.createSelector());
+		this.getContentPane().add(themeRow, BorderLayout.SOUTH);
 	}
 
 	/*

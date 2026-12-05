@@ -18,6 +18,7 @@
 
 package jwat;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.BorderLayout;
 import java.awt.EventQueue;
 import java.awt.event.ActionEvent;
@@ -550,6 +551,7 @@ public class MainJwatWizard extends JWatWizard {
 				//Help menu
 				new MenuAction("Help", new AbstractJMTAction[] { WL_HELP_SHOWHELP, null, WL_HELP_CREDITS }) };
 		menuBar.populateMenu(menus);
+		Theme.addMenu(menuBar);
 		setMenuBar(menuBar);
 	}
 
@@ -585,6 +587,7 @@ public class MainJwatWizard extends JWatWizard {
 				//Help menu
 				new MenuAction("Help", new AbstractJMTAction[] { FI_HELP_SHOWHELP, null, FI_HELP_CREDITS }) };
 		menuBar.populateMenu(menus);
+		Theme.addMenu(menuBar);
 		setMenuBar(menuBar);
 	}
 
@@ -610,6 +613,7 @@ public class MainJwatWizard extends JWatWizard {
 				//File menu
 				new MenuAction("Help", new AbstractJMTAction[] { TR_HELP_SHOWHELP, null, TR_HELP_CREDITS }) };
 		menuBar.populateMenu(menus);
+		Theme.addMenu(menuBar);
 		setMenuBar(menuBar);
 	}
 

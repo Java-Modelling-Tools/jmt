@@ -18,6 +18,7 @@
 
 package jaba;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.BorderLayout;
 import java.awt.EventQueue;
 import java.awt.Rectangle;
@@ -348,6 +349,7 @@ public class JabaWizard extends Wizard implements JabaController {
 				new MenuAction("Help", new AbstractJMTAction[] { HELP, null,
 						ABOUT }), };
 		jmb.populateMenu(menuItems);
+		Theme.addMenu(jmb);
 		return jmb;
 	}
 

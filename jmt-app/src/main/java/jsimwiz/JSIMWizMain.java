@@ -18,6 +18,7 @@
 
 package jsimwiz;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -719,6 +720,7 @@ public class JSIMWizMain extends Wizard implements GuiInterface {
 				//Help Menu
 				new MenuAction("Help", new AbstractJMTAction[] { HELP_SHOWHELP, null, HELP_CREDITS }) };
 		menuBar.populateMenu(menus);
+		Theme.addMenu(menuBar);
 		return menuBar;
 	}
 

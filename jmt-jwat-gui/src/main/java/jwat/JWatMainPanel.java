@@ -1,5 +1,6 @@
 package jwat;
 
+import jmt.framework.gui.components.Theme;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -285,6 +286,7 @@ public class JWatMainPanel extends WizardPanel {
 				//Help menu
 				new MenuAction("Help", new AbstractJMTAction[] { HELP, null, HELP_CREDITS }) };
 		menuBar.populateMenu(menus);
+		Theme.addMenu(menuBar);
 		parent.setMenuBar(menuBar);
 	}
 

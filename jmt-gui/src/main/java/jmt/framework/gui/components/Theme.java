@@ -18,6 +18,8 @@
 package jmt.framework.gui.components;
 
 import java.awt.Color;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.util.HashMap;
 import java.util.Map;
 import java.awt.Component;
@@ -25,6 +27,14 @@ import java.awt.Font;
 
 import javax.swing.LookAndFeel;
 import javax.swing.SwingUtilities;
+import javax.swing.AbstractAction;
+import javax.swing.Action;
+import javax.swing.ButtonGroup;
+import javax.swing.JComboBox;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JOptionPane;
+import javax.swing.JRadioButtonMenuItem;
 import javax.swing.UIManager;
 import javax.swing.UnsupportedLookAndFeelException;
 import javax.swing.plaf.FontUIResource;
@@ -97,6 +107,87 @@ public final class Theme {
 			// by name, like the look and feel, so that JMT still starts without the library
 			e.printStackTrace();
 		}
+	}
+
+	public static final String LIGHT_ID = "light";
+
+	/** @return the id of the saved choice: "light" or the id of a dark theme */
+	public static String getSelectedId() {
+		return isDarkSelected() ? getDarkName() : LIGHT_ID;
+	}
+
+	/** Saves a choice, "light" or the id of a dark theme; it applies at the next start. */
+	public static void select(String id) {
+		if (LIGHT_ID.equals(id)) {
+			setDarkSelected(false);
+		} else {
+			setDarkName(id);
+			setDarkSelected(true);
+		}
+	}
+
+	/**
+	 * Adds a Theme menu with the choices to a menu bar, unless it has one already.
+	 * @return the menu
+	 */
+	public static JMenu addMenu(final JMenuBar bar) {
+		for (int i = 0; i < bar.getMenuCount(); i++) {
+			JMenu existing = bar.getMenu(i);
+			if (existing != null && "Theme".equals(existing.getText())) {
+				return existing;
+			}
+		}
+		JMenu menu = new JMenu("Theme");
+		ButtonGroup group = new ButtonGroup();
+		String selected = getSelectedId();
+		String[][] choices = new String[DARK_THEMES.length + 1][];
+		choices[0] = new String[] { LIGHT_ID, "Light" };
+		System.arraycopy(DARK_THEMES, 0, choices, 1, DARK_THEMES.length);
+		for (final String[] choice : choices) {
+			// an Action with a description, as the other JMT menu items have: some windows read both
+			Action action = new AbstractAction(choice[1]) {
+				private static final long serialVersionUID = 1L;
+
+				public void actionPerformed(ActionEvent e) {
+					if (!choice[0].equals(getSelectedId())) {
+						select(choice[0]);
+						JOptionPane.showMessageDialog(bar.getTopLevelAncestor(), RESTART_MESSAGE);
+					}
+				}
+			};
+			action.putValue(Action.SHORT_DESCRIPTION, "Use the " + choice[1] + " theme from the next start");
+			JRadioButtonMenuItem item = new JRadioButtonMenuItem(action);
+			item.setSelected(choice[0].equals(selected));
+			group.add(item);
+			menu.add(item);
+		}
+		bar.add(menu);
+		return menu;
+	}
+
+	/** @return a drop-down list with the choices, which saves the pick; it applies at the next start */
+	public static JComboBox<String> createSelector() {
+		final String[][] choices = new String[DARK_THEMES.length + 1][];
+		choices[0] = new String[] { LIGHT_ID, "Light" };
+		System.arraycopy(DARK_THEMES, 0, choices, 1, DARK_THEMES.length);
+		final JComboBox<String> box = new JComboBox<>();
+		for (String[] choice : choices) {
+			box.addItem(choice[1]);
+			if (choice[0].equals(getSelectedId())) {
+				box.setSelectedIndex(box.getItemCount() - 1);
+			}
+		}
+		box.setName(PREFERENCE);
+		box.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent e) {
+				String id = choices[box.getSelectedIndex()][0];
+				if (!id.equals(getSelectedId())) {
+					select(id);
+					JOptionPane.showMessageDialog(box.getTopLevelAncestor(), RESTART_MESSAGE);
+				}
+			}
+		});
+		return box;
 	}
 
 	/** @return the id of the chosen dark theme */
