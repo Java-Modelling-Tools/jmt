@@ -24,7 +24,7 @@ import java.awt.event.KeyEvent;
 
 import jmt.jmch.wizard.panels.JMCHWizardPanel;
 import jmt.manual.ChapterIdentifier;
-import jmt.manual.PDFViewer;
+import jmt.manual.HelpOpener;
 
 
 
@@ -55,7 +55,7 @@ public class Help extends AbstractMCHAction {
         Runnable r = new Runnable() {
 			public void run() {
 				try {
-					new PDFViewer("JMCH Manual", ChapterIdentifier.JMCH);
+					HelpOpener.open(ChapterIdentifier.JMCH);
 				} catch (Exception e) {
 					e.printStackTrace();
 				}

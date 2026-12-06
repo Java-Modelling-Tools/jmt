@@ -33,7 +33,7 @@ import jmt.framework.gui.wizard.WizardPanel;
 import common.JMTImageLoader;
 import common.panels.AboutDialogFactory;
 import jmt.manual.ChapterIdentifier;
-import jmt.manual.PDFViewer;
+import jmt.manual.HelpOpener;
 
 public class JWatMainPanel extends WizardPanel {
 	/**
@@ -241,7 +241,7 @@ public class JWatMainPanel extends WizardPanel {
 			Runnable r = new Runnable() {
 				public void run() {
 					try {
-						new PDFViewer("JWAT Manual", ChapterIdentifier.JWAT);
+						HelpOpener.open(ChapterIdentifier.JWAT);
 					} catch (Exception e) {
 						e.printStackTrace();
 					}
