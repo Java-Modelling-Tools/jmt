@@ -67,6 +67,11 @@ public class RandomSource extends InputSection {
 
 	//`nodeLinked(ownerNode)` is invoked by `NodeSection.setOwnerNode(ownerNode);` ===>  NetNode.inputSection.setOwnerNode(this);
 	// just like the `initialize()` for this section.
+	/** Interarrival strategies, one per job class. */
+	public ServiceStrategy[] getStrategies() {
+		return strategies;
+	}
+
 	@Override
 	protected void nodeLinked(NetNode node) throws NetException {
 		// Sets netnode dependent properties

@@ -130,6 +130,11 @@ public class ClassSwitchRoutingStrategy extends RoutingStrategy {
 		return node.getNetSystem().getNode(pathStation.getDestNode());
 	}
 
+	/** Destinations (node, class, probability). */
+	public ClassSwitchRoutingParameter[] getStations() {
+		return stations;
+	}
+
 	public void setRandomEngine(RandomEngine randomEngine) {
 		distribution.setRandomEngine(randomEngine);
 		// Propagate random engine to the CSRP nodes contained

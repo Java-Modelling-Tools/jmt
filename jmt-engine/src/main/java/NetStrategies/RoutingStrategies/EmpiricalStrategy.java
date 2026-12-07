@@ -136,6 +136,16 @@ public class EmpiricalStrategy extends RoutingStrategy {
 		return null;
 	}
 
+	/** Names of the output nodes. */
+	public String[] getNodeNames() {
+		return nodeNames;
+	}
+
+	/** Routing probability of each output node, in the order of {@link #getNodeNames()}. */
+	public double[] getProbabilities() {
+		return param.getPDF();
+	}
+
 	public void setRandomEngine(RandomEngine randomEngine) {
 		distribution.setRandomEngine(randomEngine); 
 	}
