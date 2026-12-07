@@ -42,6 +42,12 @@ public final class LoadCheck {
 	private LoadCheck() {
 	}
 
+	/** One-line warning for the most loaded station of a non-empty {@link #overloaded} result. */
+	public static String describe(Overload worst) {
+		return String.format("Station '%s' has load rho = %.2f (>= 1): the model is probably unstable and the simulation may not converge "
+				+ "or may exhaust memory.", worst.station, worst.rho);
+	}
+
 	/** Stations with rho &gt;= 1, highest load first; empty when rho is not computable. */
 	public static List<Overload> overloaded(QueueNetwork net) {
 		List<Overload> result = new ArrayList<Overload>();

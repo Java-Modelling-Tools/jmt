@@ -1619,6 +1619,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 			case ModelLoader.SUCCESS:
 				model.resetSaveState();
 				mainWindow.updateTitle(openedArchive.getName());
+				warnIfUnstable(openedArchive);
 				if (resultsWindow instanceof ResultsWindow) {
 					((ResultsWindow) resultsWindow).updateTitle(openedArchive.getName());
 				}
@@ -1645,6 +1646,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 				model.resetSaveState();
 				openedArchive = modelLoader.getSelectedFile();
 				mainWindow.updateTitle(openedArchive.getName());
+				warnIfUnstable(openedArchive);
 				if (resultsWindow instanceof ResultsWindow) {
 					((ResultsWindow) resultsWindow).updateTitle(openedArchive.getName());
 				}
@@ -1656,6 +1658,21 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 				showErrorMessage(modelLoader.getFailureMotivation());
 				break;
 		}
+	}
+
+	/** After a save, checks in the background whether a station has load >= 1 and warns the user if so (#89). */
+	private void warnIfUnstable(final File archive) {
+		if (!archive.getName().toLowerCase().endsWith(".jsimg")) {
+			return;
+		}
+		Thread t = new Thread(() -> {
+			final String message = SaveLoadWarning.check(archive);
+			if (message != null) {
+				SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(mainWindow, message, "JMT - Warning", JOptionPane.WARNING_MESSAGE));
+			}
+		}, "JSIMgraph load check");
+		t.setDaemon(true);
+		t.start();
 	}
 
 	/**

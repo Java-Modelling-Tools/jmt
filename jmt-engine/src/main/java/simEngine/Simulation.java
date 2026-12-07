@@ -627,9 +627,7 @@ public class Simulation {
 		java.util.List<QueueNet.LoadCheck.Overload> over = QueueNet.LoadCheck.overloaded(netSystem.getNetworkList().getFirst());
 		if (!over.isEmpty()) {
 			QueueNet.LoadCheck.Overload worst = over.get(0);
-			jmt.common.AsyncWarning.warn("JSIMengine - Warning", String.format(
-					"Station '%s' has load rho = %.2f (>= 1): the model is probably unstable and the simulation may not converge "
-							+ "or may exhaust memory.", worst.station, worst.rho));
+			jmt.common.AsyncWarning.warn("JSIMengine - Warning", QueueNet.LoadCheck.describe(worst));
 		}
 	}
 
