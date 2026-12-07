@@ -107,4 +107,82 @@ class LoadCheckTest {
 	void finiteCapacityIsSilent() throws Exception {
 		assertTrue(check("0.5", "0.25", "5").isEmpty()); // rho = 2 but the buffer bounds the queue
 	}
+
+	// ---- two classes with a class switch node: Src -> Q1 -> CS(C1 -> C2) -> Q2 -> Snk
+
+	private static String multi(String tag, String[] cls, String[] inner) {
+		StringBuilder b = new StringBuilder();
+		for (int i = 0; i < cls.length; i++) {
+			b.append("<refClass>").append(cls[i]).append("</refClass>").append(inner[i]);
+		}
+		return b.toString();
+	}
+
+	private static String strategies(String rate1, String rate2) {
+		String disabled = "<subParameter classPath=\"jmt.engine.NetStrategies.ServiceStrategies.DisabledServiceTimeStrategy\" name=\"DisabledServiceTimeStrategy\"/>";
+		return "<parameter array=\"true\" classPath=\"jmt.engine.NetStrategies.ServiceStrategy\" name=\"ServiceStrategy\">"
+				+ multi("s", new String[] { "C1", "C2" }, new String[] { rate1 == null ? disabled : exp(rate1), rate2 == null ? disabled : exp(rate2) })
+				+ "</parameter>";
+	}
+
+	private static String twoClassRouter() {
+		String r = "<subParameter classPath=\"jmt.engine.NetStrategies.RoutingStrategies.RandomStrategy\" name=\"Random\"/>";
+		return "<section className=\"Router\"><parameter array=\"true\" classPath=\"jmt.engine.NetStrategies.RoutingStrategy\" name=\"RoutingStrategy\">"
+				+ multi("r", new String[] { "C1", "C2" }, new String[] { r, r }) + "</parameter></section>";
+	}
+
+	private static String twoClassQueue() {
+		String drop = "<subParameter classPath=\"java.lang.String\" name=\"dropStrategy\"><value>drop</value></subParameter>";
+		String tail = "<subParameter classPath=\"jmt.engine.NetStrategies.QueuePutStrategies.TailStrategy\" name=\"TailStrategy\"/>";
+		return "<section className=\"Queue\"><parameter classPath=\"java.lang.Integer\" name=\"size\"><value>-1</value></parameter>"
+				+ "<parameter array=\"true\" classPath=\"java.lang.String\" name=\"dropStrategies\">" + multi("d", new String[] { "C1", "C2" }, new String[] { drop, drop }) + "</parameter>"
+				+ "<parameter classPath=\"jmt.engine.NetStrategies.QueueGetStrategies.FCFSstrategy\" name=\"FCFSstrategy\"/>"
+				+ "<parameter array=\"true\" classPath=\"jmt.engine.NetStrategies.QueuePutStrategy\" name=\"QueuePutStrategy\">" + multi("q", new String[] { "C1", "C2" }, new String[] { tail, tail }) + "</parameter></section>";
+	}
+
+	private static String twoClassServer(String rate1, String rate2) {
+		String one = "<subParameter classPath=\"java.lang.Integer\" name=\"numberOfVisits\"><value>1</value></subParameter>";
+		return "<section className=\"Server\"><parameter classPath=\"java.lang.Integer\" name=\"maxJobs\"><value>1</value></parameter>"
+				+ "<parameter array=\"true\" classPath=\"java.lang.Integer\" name=\"numberOfVisits\">" + multi("v", new String[] { "C1", "C2" }, new String[] { one, one }) + "</parameter>"
+				+ strategies(rate1, rate2) + "</section>";
+	}
+
+	private static String cell(String v) {
+		return "<subParameter classPath=\"java.lang.Float\" name=\"cell\"><value>" + v + "</value></subParameter>";
+	}
+
+	private static String switchSection() {
+		String row1 = "<subParameter array=\"true\" classPath=\"java.lang.Float\" name=\"row\">" + multi("c", new String[] { "C1", "C2" }, new String[] { cell("0.0"), cell("1.0") }) + "</subParameter>";
+		String row2 = "<subParameter array=\"true\" classPath=\"java.lang.Float\" name=\"row\">" + multi("c", new String[] { "C1", "C2" }, new String[] { cell("0.0"), cell("1.0") }) + "</subParameter>";
+		return "<section className=\"ClassSwitch\"><parameter array=\"true\" classPath=\"java.lang.Object\" name=\"matrix\">"
+				+ multi("m", new String[] { "C1", "C2" }, new String[] { row1, row2 }) + "</parameter></section>";
+	}
+
+	private List<LoadCheck.Overload> classSwitchModel(String q2RateForC2) throws Exception {
+		String xml = "<?xml version=\"1.0\" encoding=\"ISO-8859-1\" standalone=\"no\"?><sim xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" " + ATTRS
+				+ " xsi:noNamespaceSchemaLocation=\"SIMmodeldefinition.xsd\">"
+				+ "<userClass name=\"C1\" priority=\"0\" referenceSource=\"Src\" type=\"open\"/><userClass name=\"C2\" priority=\"0\" referenceSource=\"Src\" type=\"open\"/>"
+				+ "<node name=\"Src\"><section className=\"RandomSource\">" + strategies("0.5", null) + "</section><section className=\"ServiceTunnel\"/>" + twoClassRouter() + "</node>"
+				+ "<node name=\"Q1\">" + twoClassQueue() + twoClassServer("4.0", "4.0") + twoClassRouter() + "</node>"
+				+ "<node name=\"CS\">" + twoClassQueue().replace("Queue", "Queue") + switchSection() + twoClassRouter() + "</node>"
+				+ "<node name=\"Q2\">" + twoClassQueue() + twoClassServer("4.0", q2RateForC2) + twoClassRouter() + "</node>"
+				+ "<node name=\"Snk\"><section className=\"JobSink\"/></node>"
+				+ measure("System Response Time", "", "", "")
+				+ "<connection source=\"Src\" target=\"Q1\"/><connection source=\"Q1\" target=\"CS\"/><connection source=\"CS\" target=\"Q2\"/><connection source=\"Q2\" target=\"Snk\"/></sim>";
+		return LoadCheck.overloaded(load(xml).getNetwork());
+	}
+
+	@Test
+	void loadIsComputedAcrossAClassSwitch() throws Exception {
+		// C1 (0.5/s) is switched to C2 before Q2, which serves C2 at rate 0.25 -> rho(Q2) = 2; Q1 has rho = 0.125
+		List<LoadCheck.Overload> o = classSwitchModel("0.25");
+		assertEquals(1, o.size());
+		assertEquals("Q2", o.get(0).station);
+		assertEquals(2.0, o.get(0).rho, 1e-9);
+	}
+
+	@Test
+	void classSwitchModelWithFastEnoughServerIsSilent() throws Exception {
+		assertTrue(classSwitchModel("4.0").isEmpty());
+	}
 }
