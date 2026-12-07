@@ -34,6 +34,7 @@ import NodeSections.RandomSource;
 import NodeSections.Router;
 import NodeSections.Server;
 import NodeSections.ServiceTunnel;
+import jmt.common.AsyncWarning;
 import jmt.common.ErrorReporters;
 import jmt.common.exception.NetException;
 
@@ -117,5 +118,57 @@ class NetSystemTest {
 		m.startSystem();
 		assertTrue(out.ids.size() >= 4 && out.ids.size() <= 8, "stopped soon after t=5, got " + out.ids.size());
 		assertTrue(m.network.getMeasures().get(0).hasFinished() || m.network.getMeasures().get(0).hasBeenAborted());
+	}
+
+	private void unboundedSource() throws Exception {
+		m = new NetFixtures.Mini(0);
+		NetNode src = m.station("src", new RandomSource(new ServiceStrategy[] { new StrategyFixtures.ScriptedService(1.0) }), new ServiceTunnel(),
+				new Router(new RoutingStrategy[] { new RandomStrategy() }));
+		out = new RecordingSink();
+		NetNode sink = m.station("sink", out, null, null);
+		m.connect(src, sink);
+		m.system.setMaxSimulatedTime(100000.0);
+	}
+
+	@Test
+	void fullHeapOnTwoConsecutiveChecksStopsTheRunAndWarns() throws Exception {
+		unboundedSource();
+		java.util.List<String> messages = new java.util.concurrent.CopyOnWriteArrayList<>();
+		java.util.concurrent.CountDownLatch warned = new java.util.concurrent.CountDownLatch(1);
+		ErrorReporters.set(new jmt.common.ErrorReporter() {
+			public void warning(String t, String msg) { messages.add(msg); warned.countDown(); }
+			public void error(String t, String msg) { messages.add(msg); warned.countDown(); }
+		});
+		long delay = AsyncWarning.delayMillis;
+		AsyncWarning.delayMillis = 0;
+		try {
+			m.system.setMemoryUsage(() -> 0.95);
+			m.startSystem();
+			assertTrue(warned.await(5, java.util.concurrent.TimeUnit.SECONDS));
+		} finally {
+			AsyncWarning.delayMillis = delay;
+		}
+		assertTrue(m.network.getMeasures().get(0).hasBeenAborted() || m.network.getMeasures().get(0).hasFinished());
+		assertTrue(out.ids.size() < 100000, "stopped long before max simulated time, got " + out.ids.size());
+		assertTrue(messages.get(0).contains("heap") && messages.get(0).contains("unstable"));
+	}
+
+	@Test
+	void aSingleHighHeapReadingDoesNotStopTheRun() throws Exception {
+		unboundedSource();
+		m.system.setMaxSimulatedTime(3000.0);
+		int[] calls = { 0 };
+		m.system.setMemoryUsage(() -> calls[0]++ == 0 ? 0.95 : 0.5);
+		m.startSystem();
+		assertTrue(out.ids.size() >= 2900, "ran to max simulated time, got " + out.ids.size());
+	}
+
+	@Test
+	void lowHeapRunsToTheEnd() throws Exception {
+		unboundedSource();
+		m.system.setMaxSimulatedTime(3000.0);
+		m.system.setMemoryUsage(() -> 0.5);
+		m.startSystem();
+		assertTrue(out.ids.size() >= 2900, "ran to max simulated time, got " + out.ids.size());
 	}
 }

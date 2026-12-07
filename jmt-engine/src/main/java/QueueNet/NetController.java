@@ -19,7 +19,9 @@
 package QueueNet;
 
 import java.util.ListIterator;
+import java.util.function.DoubleSupplier;
 
+import jmt.common.AsyncWarning;
 import jmt.common.exception.NetException;
 import simEngine.SimSystem;
 
@@ -57,6 +59,14 @@ class NetController {
 	//the maximum processed events a simulation is allowed to reach before it is stopped, negative value means infinite
 	private int maxProcessedEvents = -1;
 
+	//fraction of the maximum heap in use above which the run is stopped
+	private static final double HEAP_LIMIT = 0.9;
+	private DoubleSupplier memoryUsage = () -> {
+		Runtime r = Runtime.getRuntime();
+		return (double) (r.totalMemory() - r.freeMemory()) / r.maxMemory();
+	};
+	private int heapHighChecks = 0;
+
 	private NetSystem netSystem;
 	NetController() {
 		running = false;
@@ -89,17 +99,11 @@ class NetController {
 					}
 					//refresh measures
 					netSystem.checkMeasures();
+					checkHeap();
 				}
 				//check if a positive max simulated time is set and has been reached for the first time
 				if (maxSimulatedTime > 0 && simSystem.getClock() > maxSimulatedTime && !aborting) {
-					ListIterator<QueueNetwork> nets = netSystem.getNetworkList().listIterator();
-					QueueNetwork network;
-					while (nets.hasNext()) {
-						network = nets.next();
-						network.abortAllMeasures();
-						aborting = true;
-					}
-					netSystem.checkMeasures(); //refresh measures, this triggers a simulation stop because all measures have been aborted
+					abortSimulation();
 				}
 			}
 		}
@@ -107,6 +111,38 @@ class NetController {
 		stopTime = netSystem.getElapsedTime();
 		simSystem.runStop();
 		running = false;
+	}
+
+	/** Stops the run, keeping partial results, once the heap stays above {@link #HEAP_LIMIT} on two consecutive checks. */
+	private void checkHeap() {
+		if (aborting) {
+			return;
+		}
+		if (memoryUsage.getAsDouble() > HEAP_LIMIT) {
+			if (++heapHighChecks >= 2) {
+				abortSimulation();
+				AsyncWarning.warn("JSIMengine - Warning",
+						"The simulation was stopped because the Java heap is nearly full. The model is probably unstable "
+								+ "(arrival rate above service capacity). Partial results are kept.");
+			}
+		} else {
+			heapHighChecks = 0;
+		}
+	}
+
+	/** Aborts all measures so that the run ends and partial results are kept. */
+	private void abortSimulation() {
+		ListIterator<QueueNetwork> nets = netSystem.getNetworkList().listIterator();
+		while (nets.hasNext()) {
+			nets.next().abortAllMeasures();
+		}
+		aborting = true;
+		netSystem.checkMeasures(); //refresh measures, this triggers a simulation stop because all measures have been aborted
+	}
+
+	/** For tests: replaces the used-heap fraction reading. */
+	void setMemoryUsage(DoubleSupplier memoryUsage) {
+		this.memoryUsage = memoryUsage;
 	}
 
 	public void start() {
