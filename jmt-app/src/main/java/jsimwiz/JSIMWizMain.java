@@ -78,7 +78,7 @@ import jsimwiz.panels.StationsPanel;
 import analytical.ExactModel;
 import jmva.JMVAWizard;
 import jmt.manual.ChapterIdentifier;
-import jmt.manual.PDFViewer;
+import jmt.manual.HelpOpener;
 
 /**
  * Created by IntelliJ IDEA.
@@ -304,7 +304,7 @@ public class JSIMWizMain extends Wizard implements GuiInterface {
 			Runnable r = new Runnable() {
 				public void run() {
 					try {
-						new PDFViewer("JSIMwiz Manual", ChapterIdentifier.JSIMwiz);
+						HelpOpener.open(ChapterIdentifier.JSIMwiz);
 					} catch (Exception e) {
 						e.printStackTrace();
 					}

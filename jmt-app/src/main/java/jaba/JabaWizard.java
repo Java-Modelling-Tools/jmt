@@ -66,7 +66,7 @@ import jaba.panels.StationsPanel;
 import jaba.panels.VisitsPanel;
 import jmva.panels.ForceUpdatablePanel;
 import jmt.manual.ChapterIdentifier;
-import jmt.manual.PDFViewer;
+import jmt.manual.HelpOpener;
 
 /**
  * This is the object you use to define your system structure and parameters
@@ -263,7 +263,7 @@ public class JabaWizard extends Wizard implements JabaController {
 			Runnable r = new Runnable() {
 				public void run() {
 					try {
-						new PDFViewer("JABA Manual", ChapterIdentifier.JABA);
+						HelpOpener.open(ChapterIdentifier.JABA);
 					} catch (Exception e) {
 						e.printStackTrace();
 					}

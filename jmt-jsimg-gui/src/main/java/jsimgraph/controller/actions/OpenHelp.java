@@ -24,7 +24,7 @@ import java.awt.event.KeyEvent;
 
 import jsimgraph.controller.Mediator;
 import jmt.manual.ChapterIdentifier;
-import jmt.manual.PDFViewer;
+import jmt.manual.HelpOpener;
 
 /**
 
@@ -54,7 +54,7 @@ public class OpenHelp extends AbstractJmodelAction {
 		Runnable r = new Runnable() {
 			public void run() {
 				try {
-					new PDFViewer("JSIMgraph Manual", ChapterIdentifier.JSIMgraph);
+					HelpOpener.open(ChapterIdentifier.JSIMgraph);
 				} catch (Exception e) {
 					e.printStackTrace();
 				}

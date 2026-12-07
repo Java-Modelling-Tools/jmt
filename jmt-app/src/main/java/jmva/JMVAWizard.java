@@ -42,7 +42,7 @@ import jsimwiz.definitions.JSIMModel;
 import solvers.SolverAlgorithm;
 import jmva.link.SolverClient;
 import jmt.manual.ChapterIdentifier;
-import jmt.manual.PDFViewer;
+import jmt.manual.HelpOpener;
 
 import javax.swing.*;
 import java.awt.*;
@@ -210,7 +210,7 @@ public class JMVAWizard extends Wizard implements JMVAController {
 			Runnable r = new Runnable() {
 				public void run() {
 					try {
-						new PDFViewer("JMVA Manual", ChapterIdentifier.JMVA);
+						HelpOpener.open(ChapterIdentifier.JMVA);
 					} catch (Exception e) {
 						e.printStackTrace();
 					}
