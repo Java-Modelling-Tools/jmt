@@ -19,6 +19,7 @@
 package simDispatcher;
 
 import java.io.File;
+import java.io.InputStream;
 import java.util.LinkedList;
 import java.util.Vector;
 import java.util.concurrent.ExecutorService;
@@ -47,6 +48,8 @@ public class DispatcherJSIMschema {
 
 	//xml files containing model definition, simmodel definition and sim results
 	File simModelDefinition;
+	//model already in memory (no file on disk); read once by solveModel
+	private InputStream simModelStream;
 	File simResults;
 
 	//path of the xml files
@@ -109,6 +112,20 @@ public class DispatcherJSIMschema {
 	}
 
 	/**
+	 * Creates a dispatcher for a model held in memory, so that no temporary
+	 * model file is needed. The stream is consumed by {@link #solveModel()}.
+	 *
+	 * @param model the xml model definition (SIMmodeldefinition.xsd)
+	 * @param resultsHint a path used only to choose the folder and name of the
+	 * results file; it is never opened and need not exist
+	 */
+	public DispatcherJSIMschema(InputStream model, File resultsHint) {
+		simModelStream = model;
+		simModelDefinition = resultsHint;
+		simModelDefinitionPath = resultsHint.getAbsolutePath();
+	}
+
+	/**
 	 * By invoking this method, simulation will generate a random simulation seed
 	 */
 	public void automaticSimulationSeed() {
@@ -135,7 +152,7 @@ public class DispatcherJSIMschema {
 	public boolean solveModel() throws Exception {
 		/*********************SIM DEFINITION MODEL*********************/
 		//does model file exist??
-		if (!simModelDefinition.exists()) {
+		if (simModelStream == null && !simModelDefinition.exists()) {
 			//the passed file does not exist
 			logger.error("The sim model file " + simModelDefinitionPath + " does not exist...");
 			return false;
@@ -145,7 +162,9 @@ public class DispatcherJSIMschema {
 
 		/*********************SIMULATION LOADING AND RUNNING*********************/
 		//now prepare simulation
-		SimLoader simLoader = new SimLoader(simModelDefinitionPath);
+		SimLoader simLoader = simModelStream != null
+				? new SimLoader(simModelStream, simModelDefinitionPath)
+				: new SimLoader(simModelDefinitionPath);
 		sim = simLoader.getSim();
 		sim.setTerminalSimulation(isTerminalSimulation);
 		sim.setParametricStep(parametricStep);
