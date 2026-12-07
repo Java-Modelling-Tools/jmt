@@ -133,7 +133,7 @@ class MultiClassClosedTest {
 		assertEquals(1.0 / 3, r.x[0][0], SCALED_EPS);
 	}
 
-	/** Without delay stations Tree MVA is exact; with them it is wrong, see {@link #treeMvaIgnoresThinkTime}. */
+	/** Tree MVA is exact. */
 	@Test
 	void treeMvaMatchesMvaWithoutDelayStations() throws Exception {
 		double[][] d = { { 1, 2 }, { 3, 1 }, { 0.5, 0.7 } };
@@ -143,14 +143,9 @@ class MultiClassClosedTest {
 		assertSame(a, b, EXACT_EPS * 1e3);
 	}
 
-	/**
-	 * bug: SolverMultiClosedTreeMVA is reached by the dispatcher for TREE_MVA and DELAY stations become the think time Z of the QNModel,
-	 * but nothing under queueingnet/treeAlgorithms reads Z, so the think time never delays the customers
-	 * (grep -w Z finds no use); with a delay the queueing is dropped (N=(1,1), D=1,2, Z=1,3 gives X=(0.5,0.25), exact 5/12, 1/6).
-	 */
-	@Disabled("bug: Tree MVA ignores the think time of delay stations (TreeMVA core never reads QNModel.Z)")
+	/** Delay stations delay the customers: same hand values as MVA. */
 	@Test
-	void treeMvaIgnoresThinkTime() throws Exception {
+	void treeMvaHandlesThinkTime() throws Exception {
 		assertQueueAndDelayHandValues(queueAndDelay(SolverAlgorithm.TREE_MVA), EXACT_EPS);
 	}
 
@@ -269,6 +264,24 @@ class MultiClassClosedTest {
 		for (SolverAlgorithm a : new SolverAlgorithm[] { SolverAlgorithm.RECAL, SolverAlgorithm.COMOM, SolverAlgorithm.TREE_MVA }) {
 			double eps = a == SolverAlgorithm.TREE_MVA ? 1e-9 : SCALED_EPS;
 			assertSame(mva, solve(closed(t, pops, DEMAND_3x3), a), eps);
+		}
+	}
+
+	/** Enough stations for a multi-level tree, delays first and in the middle, a class skipping stations, non-unit demands. */
+	@Test
+	void treeMvaAgreesWithMvaWithSeveralDelayStations() throws Exception {
+		java.util.Random rnd = new java.util.Random(1);
+		for (int n = 0; n < 50; n++) {
+			int[] t = { DELAY, LI, LI, DELAY, LI, LI, LI };
+			double[][] d = new double[t.length][3];
+			for (int s = 0; s < t.length; s++) {
+				for (int c = 0; c < 3; c++) {
+					// station 1 is visited by every class, so no class has zero total demand
+					d[s][c] = s != 1 && rnd.nextInt(3) == 0 ? 0 : 0.1 + rnd.nextDouble();
+				}
+			}
+			double[] pops = { 1 + rnd.nextInt(3), 1 + rnd.nextInt(3), 1 + rnd.nextInt(3) };
+			assertSame(solve(closed(t, pops, d), SolverAlgorithm.EXACT), solve(closed(t, pops, d), SolverAlgorithm.TREE_MVA), 1e-9);
 		}
 	}
 

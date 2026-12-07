@@ -861,15 +861,18 @@ public class SolverMultiMixed extends SolverMulti {
 			}
 		}
 
-		if (cCounter > 1) {
-			//more than 1 closed class
+		if (cCounter != 1) {
+			//more than 1 closed class, or none (all-open model, e.g. from the SCA shadow model)
 
 			//solves the model consisting of only closed classes (with inflated D*)
 			//X, Q and R obtained are valid also for the mixed model
 			//U can be computed by applying the utilization law with the original set of D
-			SolverMultiClosedMVA clSolver = new SolverMultiClosedMVA(cCounter, stations);
-			clSolver.input(name, type, closedServTime, closedVisits, closedClasses);
-			clSolver.solve();
+			SolverMultiClosedMVA clSolver = null;
+			if (cCounter > 0) {
+				clSolver = new SolverMultiClosedMVA(cCounter, stations);
+				clSolver.input(name, type, closedServTime, closedVisits, closedClasses);
+				clSolver.solve();
+			}
 
 			oCounter = 0;
 			cCounter = 0;
@@ -877,7 +880,7 @@ public class SolverMultiMixed extends SolverMulti {
 			for (int i = 0; i < stations; i++) {
 				//this value of the closed model is used to compute open classes parameters
 				//see Lazowska
-				scQueueLen[i] = clSolver.getAggrQueueLen(i);
+				scQueueLen[i] = clSolver == null ? 0 : clSolver.getAggrQueueLen(i);
 
 				cCounter = 0;
 				for (int j = 0; j < classes; j++) {
