@@ -377,9 +377,7 @@ public class MainJwatWizard extends JWatWizard {
 		public void actionPerformed(ActionEvent e) {
 			if (fileSaveF.showOpenDialog(MainJwatWizard.this) == JFileChooser.APPROVE_OPTION) {
 				File fFile = fileSaveF.getSelectedFile();
-				String fileName = fFile.getAbsolutePath();
-				MainJwatWizard.this.session.saveSession(fileName.substring(0, fileName.lastIndexOf("\\")) + "\\", fileName.substring(fileName
-						.lastIndexOf("\\") + 1), JwatSession.WORKLOAD_SAVE);
+				MainJwatWizard.this.session.saveSession(fFile.getParent() + File.separator, fFile.getName(), JwatSession.WORKLOAD_SAVE);
 			}
 		}
 

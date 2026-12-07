@@ -45,11 +45,11 @@ import jwat.fitting.utils.ModelFitting;
 import jwat.input.EventFinishAbort;
 import jwat.input.EventFinishLoad;
 import jwat.input.EventStatus;
+import jwat.input.DemoFiles;
 import jwat.input.Loader;
 import jwat.input.ProgressMonitorShow;
 import jmt.framework.gui.wizard.WizardPanel;
 import common.CommonConstants;
-import common.Defaults;
 import jwat.JWATConstants;
 import jwat.JWatWizard;
 import jwat.MainJwatWizard;
@@ -80,7 +80,6 @@ public class LoadDemoFittingPanel extends WizardPanel implements CommonConstants
 			+ "</HTML>";
 
 	private static final String TEMP_DEMO_NAME_FITTING = "Demo_FittingPareto";
-	private static final String DEMO_FILE = EXAMPLE_PATH + TEMP_DEMO_NAME_FITTING + "Data.jwat";
 	private JButton loadDemo;
 	private boolean canGoOn;
 	private ModelFitting model;
@@ -144,12 +143,9 @@ public class LoadDemoFittingPanel extends WizardPanel implements CommonConstants
 		loadDemo.setBackground(Color.RED);
 		loadDemo.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent e) {
-				File demoFile = new File(Defaults.getWorkingPath(), DEMO_FILE);
-				if (!demoFile.isFile()) {
-					demoFile = new File(".", DEMO_FILE);
-				}
 				//Calls loader
 				try {
+					File demoFile = DemoFiles.data(TEMP_DEMO_NAME_FITTING, DemoFiles.folder(TEMP_DEMO_NAME_FITTING));
 					Loader.readData(demoFile.getAbsolutePath(), Loader.loadParameter(demoFile.getParentFile(), TEMP_DEMO_NAME_FITTING),
 							new ProgressMonitorShow(LoadDemoFittingPanel.this, "Loading Data...", 1000), new InputStatusListener());
 				} catch (FileNotFoundException ee) {
