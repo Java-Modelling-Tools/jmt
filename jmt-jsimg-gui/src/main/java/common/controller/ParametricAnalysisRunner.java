@@ -18,6 +18,8 @@
 
 package common.controller;
 
+import java.io.ByteArrayOutputStream;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.util.Map;
@@ -123,16 +125,12 @@ public class ParametricAnalysisRunner implements AbortMeasure {
 
 		for (int currentStep = 0; currentStep < steps; currentStep++) {
 			pad.changeModel(currentStep);
-			File simulationFile = null;
-			try {
-				simulationFile = File.createTempFile("~JModelSimulation-" + currentStep, ".xml");
-				simulationFile.deleteOnExit();
-			} catch (IOException e) {
-				e.printStackTrace();
-			}
-			XMLWriter.writeXML(simulationFile, (CommonModel) simd);
+			ByteArrayOutputStream xml = new ByteArrayOutputStream();
+			XMLWriter.writeXML(xml, (CommonModel) simd);
 
-			DispatcherJSIMschema simulator = new DispatcherJSIMschema(simulationFile);
+			// the hint only places the results file (system temp folder, as before); it is never created
+			DispatcherJSIMschema simulator = new DispatcherJSIMschema(new ByteArrayInputStream(xml.toByteArray()),
+					new File(System.getProperty("java.io.tmpdir"), "~JModelSimulation-" + currentStep + ".xml"));
 			simulator.setParametricStep(currentStep);
 			// Propagate the fixed seed to each PA step so the run is reproducible.
 			// Every step uses the same seed: a per-step offset (seed + currentStep) gave some steps
