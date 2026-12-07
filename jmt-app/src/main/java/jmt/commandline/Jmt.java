@@ -20,6 +20,8 @@ package jmt.commandline;
 
 import log.SimEventTracer;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -33,7 +35,6 @@ import java.util.Map;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.transform.OutputKeys;
-import javax.xml.transform.Result;
 import javax.xml.transform.Source;
 import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerException;
@@ -172,9 +173,6 @@ public class Jmt {
 		DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
 		DocumentBuilder db = dbf.newDocumentBuilder();
 
-		File temp = File.createTempFile("tempfileSim", ".jsim");
-		temp.deleteOnExit();
-
 		Document doc = db.parse(model);
 		Element sim = XMLArchiver.getSimFromArchiveDocument(doc);
 
@@ -184,16 +182,16 @@ public class Jmt {
 		attributes.removeNamedItem("xsi:noNamespaceSchemaLocation");
 		doc2.appendChild(dup);
 
-		/*
-		 * save to a temp file
-		 */
+		// serialize in memory; the engine reads it without a temporary model file
 		TransformerFactory tranFactory = TransformerFactory.newInstance();
 		Transformer aTransformer = tranFactory.newTransformer();
 		Source src = new DOMSource(doc2);
-		Result dest = new StreamResult(temp);
-		aTransformer.transform(src, dest);
+		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		aTransformer.transform(src, new StreamResult(bytes));
 
-		DispatcherJSIMschema dispatcher = new DispatcherJSIMschema(temp);
+		// the second argument only chooses where the engine writes its results (the system temp folder, as before)
+		DispatcherJSIMschema dispatcher = new DispatcherJSIMschema(new ByteArrayInputStream(bytes.toByteArray()),
+				new File(System.getProperty("java.io.tmpdir"), "tempfileSim.jsim"));
 		dispatcher.setTerminalSimulation(true);
 		// Sets simulation seed if required
 		if (options.containsKey(OPTION_SEED)) {
