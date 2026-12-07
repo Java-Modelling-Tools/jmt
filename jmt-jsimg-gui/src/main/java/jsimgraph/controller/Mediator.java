@@ -1609,9 +1609,17 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	 * Author: Bertoli Marco
 	 */
 	public void saveModel() {
+		saveModel(true);
+	}
+
+	/**
+	 * Saves the model into the opened archive, or asks for a file if there is none.
+	 * @param warn whether to warn about overloaded stations after the save (not needed before a run, which warns itself)
+	 * @return true if the model was saved
+	 */
+	private boolean saveModel(boolean warn) {
 		if (openedArchive == null) {
-			saveModelAs();
-			return;
+			return saveModelAs(warn);
 		}
 		// Updates station positions into data structure
 		updateStationPositions();
@@ -1620,18 +1628,18 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 			case ModelLoader.SUCCESS:
 				model.resetSaveState();
 				mainWindow.updateTitle(openedArchive.getName());
-				warnIfUnstable(openedArchive);
+				warnIfUnstable(openedArchive, warn);
 				if (resultsWindow instanceof ResultsWindow) {
 					((ResultsWindow) resultsWindow).updateTitle(openedArchive.getName());
 				}
 				if (resultsWindow instanceof PAResultsWindow) {
 					((PAResultsWindow) resultsWindow).updateTitle(openedArchive.getName());
 				}
-				break;
+				return true;
 			case ModelLoader.FAILURE:
 				showErrorMessage(modelLoader.getFailureMotivation());
 				break;
-		}
+		}		return false;
 	}
 
 	/**
@@ -1639,6 +1647,11 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	 * Author: Bertoli Marco
 	 */
 	public void saveModelAs() {
+		saveModelAs(true);
+	}
+
+	/** @return true if the model was saved (false if the user cancelled or the save failed) */
+	private boolean saveModelAs(boolean warn) {
 		// Updates station positions into data structure
 		updateStationPositions();
 		int status = modelLoader.saveModel(model, mainWindow, null);
@@ -1647,25 +1660,25 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 				model.resetSaveState();
 				openedArchive = modelLoader.getSelectedFile();
 				mainWindow.updateTitle(openedArchive.getName());
-				warnIfUnstable(openedArchive);
+				warnIfUnstable(openedArchive, warn);
 				if (resultsWindow instanceof ResultsWindow) {
 					((ResultsWindow) resultsWindow).updateTitle(openedArchive.getName());
 				}
 				if (resultsWindow instanceof PAResultsWindow) {
 					((PAResultsWindow) resultsWindow).updateTitle(openedArchive.getName());
 				}
-				break;
+				return true;
 			case ModelLoader.FAILURE:
 				showErrorMessage(modelLoader.getFailureMotivation());
 				break;
-		}
+		}		return false;
 	}
 
 	/** Cells currently outlined as probable bottlenecks (#89). */
 	private final List<JmtCell> bottleneckCells = new ArrayList<JmtCell>();
 
 	/** After a save, checks in the background whether a station has load >= 1; outlines those stations and warns the user. */
-	private void warnIfUnstable(final File archive) {
+	private void warnIfUnstable(final File archive, final boolean showDialog) {
 		if (!archive.getName().toLowerCase().endsWith(".jsimg")) {
 			return;
 		}
@@ -1673,7 +1686,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 			final List<LoadCheck.Overload> over = SaveLoadWarning.check(archive);
 			SwingUtilities.invokeLater(() -> {
 				highlightBottlenecks(over);
-				if (!over.isEmpty()) {
+				if (showDialog && !over.isEmpty()) {
 					String others = over.size() > 1 ? "\n" + (over.size() - 1) + " other station(s) also have load >= 1 (outlined in orange)." : "";
 					JOptionPane.showMessageDialog(mainWindow, LoadCheck.describe(over.get(0)) + "\nThe bottleneck is outlined in red in the model." + others,
 							"JMT - Warning", JOptionPane.WARNING_MESSAGE);
@@ -2329,6 +2342,10 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 				pw.show();
 			}
 			if (mc.isEverythingOkNormal() || ((!mc.isEverythingOkNormal()) && (pw.continued()))) {
+				// The model is saved before every run; if that is cancelled or fails the run does not start
+				if (!saveModel(false)) {
+					return;
+				}
 				// Removes previous ResultsWindow
 				if (resultsWindow != null) {
 					resultsWindow.dispose();
