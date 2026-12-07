@@ -1,6 +1,7 @@
 package jsimgraph.controller;
 
 import java.io.File;
+import java.util.Collections;
 import java.util.List;
 
 import javax.xml.parsers.DocumentBuilder;
@@ -28,8 +29,8 @@ final class SaveLoadWarning {
 	private SaveLoadWarning() {
 	}
 
-	/** Warning text for the saved archive, or null when there is nothing to report or the check cannot run. */
-	static String check(File archive) {
+	/** Overloaded stations of the saved archive, most loaded first; empty when there are none or the check cannot run. */
+	static List<LoadCheck.Overload> check(File archive) {
 		File temp = null;
 		try {
 			DocumentBuilder db = DocumentBuilderFactory.newInstance().newDocumentBuilder();
@@ -48,10 +49,9 @@ final class SaveLoadWarning {
 			Simulation simulation = new SimLoader(temp.getPath()).getSim();
 			simulation.setXmlSimModelDefPath(temp.getPath());
 			simulation.initialize();
-			List<LoadCheck.Overload> over = LoadCheck.overloaded(simulation.getNetwork());
-			return over.isEmpty() ? null : LoadCheck.describe(over.get(0));
+			return LoadCheck.overloaded(simulation.getNetwork());
 		} catch (Exception e) {
-			return null; // shortcut: an advisory check never blocks or reports errors on save
+			return Collections.emptyList(); // shortcut: an advisory check never blocks or reports errors on save
 		} finally {
 			if (temp != null) {
 				temp.delete();

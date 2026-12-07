@@ -17,15 +17,16 @@ class SaveLoadWarningTest {
 	@Test
 	void savedModelWithOverloadedStationIsReported() throws Exception {
 		File model = new File(getClass().getResource("/jsimgraph/overloaded.jsimg").toURI());
-		String message = SaveLoadWarning.check(model);
-		assertNotNull(message);
-		assertTrue(message.contains("rho"), message);
+		java.util.List<QueueNet.LoadCheck.Overload> over = SaveLoadWarning.check(model);
+		assertFalse(over.isEmpty());
+		assertEquals("Queue 2", over.get(0).station);
+		assertTrue(over.get(0).rho >= 1);
 	}
 
 	@Test
 	void unreadableFileIsSilent() throws Exception {
 		Path junk = dir.resolve("junk.jsimg");
 		Files.writeString(junk, "not xml");
-		assertNull(SaveLoadWarning.check(junk.toFile()));
+		assertTrue(SaveLoadWarning.check(junk.toFile()).isEmpty());
 	}
 }
