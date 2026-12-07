@@ -20,6 +20,7 @@ package common.controller;
 
 import java.awt.Cursor;
 import java.io.File;
+import java.io.InputStream;
 
 import simDispatcher.DispatcherJSIMschema;
 import simEngine.SimulationThread;
@@ -110,7 +111,20 @@ public class DispatcherThread extends Thread implements AbortMeasure, Simulation
 	 * @param simulationFile file where simulation model is stored
 	 */
 	public void startSimulation(File simulationFile) {
-		simulator = new DispatcherJSIMschema(simulationFile);
+		start(new DispatcherJSIMschema(simulationFile));
+	}
+
+	/**
+	 * Starts the simulation of a model held in memory, with no model file on disk
+	 * @param model the simulation XML
+	 * @param resultsHint only decides where the results file is written; never opened
+	 */
+	public void startSimulation(InputStream model, File resultsHint) {
+		start(new DispatcherJSIMschema(model, resultsHint));
+	}
+
+	private void start(DispatcherJSIMschema dispatcher) {
+		simulator = dispatcher;
 		// ----------- Francesco D'Aquino ---------------
 		// If animation is enabled creates a simStateChecker
 		if (sd.isAnimationEnabled()) {
