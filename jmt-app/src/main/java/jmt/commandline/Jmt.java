@@ -146,6 +146,12 @@ public class Jmt {
 		} else if (args[0].equals("sim")) {
 			File result = new File(args[1] + "-result.jsim");
 			Map<String, String> options = parseParameters(args, 2);
+			try {
+				validateSimOptions(options);
+			} catch (IllegalArgumentException ex) {
+				System.err.println(ex.getMessage());
+				System.exit(1);
+			}
 			sim(model, result, options);
 		} else if (args[0].equals("jsimw")) {
 			JSIMWizMain.main(new String[] { args[1] });
@@ -170,6 +176,7 @@ public class Jmt {
 	}
 
 	public static boolean sim(File model, File result, Map<String, String> options) throws Exception {
+		validateSimOptions(options);
 		DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
 		DocumentBuilder db = dbf.newDocumentBuilder();
 
@@ -193,29 +200,15 @@ public class Jmt {
 		DispatcherJSIMschema dispatcher = new DispatcherJSIMschema(new ByteArrayInputStream(bytes.toByteArray()),
 				new File(System.getProperty("java.io.tmpdir"), "tempfileSim.jsim"));
 		dispatcher.setTerminalSimulation(true);
-		// Sets simulation seed if required
 		if (options.containsKey(OPTION_SEED)) {
-			try {
-				dispatcher.setSimulationSeed(Long.parseLong(options.get(OPTION_SEED)));
-			} catch (NumberFormatException ex) {
-				System.err.println("Invalid simulation seed. Should be a number.");
-				System.exit(1);
-			}
+			dispatcher.setSimulationSeed(Long.parseLong(options.get(OPTION_SEED)));
 		}
-
 		if (options.containsKey(OPTION_MAXTIME)) {
-			try {
-				dispatcher.setSimulationMaxDuration(Long.parseLong(options.get(OPTION_MAXTIME)) * 1000);
-			} catch (NumberFormatException ex) {
-				System.err.println("Invalid maximum simulation time. Should be a number.");
-				System.exit(1);
-			}
+			dispatcher.setSimulationMaxDuration(Long.parseLong(options.get(OPTION_MAXTIME)) * 1000);
 		}
 
-		if (isTraceOptionRequested(options)) {
-			if (!handleTraceOption(options)) {
-				System.exit(1);
-			}
+		if (isTraceOptionRequested(options) && !handleTraceOption(options)) {
+			throw new IllegalArgumentException("Cannot activate the visual debug tracer.");
 		}
 
 		// Starts the simulation
@@ -235,6 +228,26 @@ public class Jmt {
 		copyFile(output, result);
 		output.delete();
 		return success;
+	}
+
+	/**
+	 * Checks the options of the sim command: only known options, numeric values for -seed and -maxtime.
+	 * @throws IllegalArgumentException with a message ready to show to the user
+	 */
+	public static void validateSimOptions(Map<String, String> options) {
+		for (Map.Entry<String, String> e : options.entrySet()) {
+			String name = e.getKey();
+			if (name.equals(OPTION_SEED) || name.equals(OPTION_MAXTIME)) {
+				String what = name.equals(OPTION_SEED) ? "simulation seed" : "maximum simulation time";
+				try {
+					Long.parseLong(e.getValue());
+				} catch (NumberFormatException ex) {
+					throw new IllegalArgumentException("Invalid " + what + ". Should be a number.");
+				}
+			} else if (!name.equals(OPTION_TRACE) && !name.equals(OPTION_VISUAL_TRACE) && !name.equals(OPTION_VISUAL_DEBUG_TRACER)) {
+				throw new IllegalArgumentException("Unknown option: " + (name.isEmpty() ? e.getValue() : name));
+			}
+		}
 	}
 
 	public static boolean isTraceOptionRequested(Map<String, String> options) {
