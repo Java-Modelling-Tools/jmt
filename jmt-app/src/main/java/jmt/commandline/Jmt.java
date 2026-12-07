@@ -165,39 +165,7 @@ public class Jmt {
 	}
 
 	public static boolean sim(File model, File result) throws Exception {
-		DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
-		DocumentBuilder db = dbf.newDocumentBuilder();
-
-		File temp = File.createTempFile("tempfileSim", ".jsim");
-		temp.deleteOnExit();
-
-		Document doc = db.parse(model);									// Convert the XML doc into structured elements.
-		Element sim = XMLArchiver.getSimFromArchiveDocument(doc);		// Extract the element and its sub-elements enclosed with tag <sim></sim>
-
-		Document doc2 = db.newDocument();
-		Node dup = doc2.importNode(sim, true);
-		NamedNodeMap attributes = dup.getAttributes();
-		attributes.removeNamedItem("xsi:noNamespaceSchemaLocation");
-		doc2.appendChild(dup);
-
-		/*
-		 * save to a temp file
-		 */
-		TransformerFactory tranFactory = TransformerFactory.newInstance();
-		Transformer aTransformer = tranFactory.newTransformer();
-		Source src = new DOMSource(doc2);
-		Result dest = new StreamResult(temp);
-		aTransformer.transform(src, dest);
-
-		DispatcherJSIMschema dispatcher = new DispatcherJSIMschema(temp);
-		dispatcher.setTerminalSimulation(true);
-
-		// Starts the simulation
-		boolean success = dispatcher.solveModel();
-		File output = dispatcher.getOutputFile();
-		copyFile(output, result);
-		output.delete();
-		return success;
+		return sim(model, result, new HashMap<String, String>());
 	}
 
 	public static boolean sim(File model, File result, Map<String, String> options) throws Exception {
