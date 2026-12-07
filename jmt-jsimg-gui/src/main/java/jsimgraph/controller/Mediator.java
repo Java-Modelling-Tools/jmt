@@ -1674,7 +1674,8 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 			SwingUtilities.invokeLater(() -> {
 				highlightBottlenecks(over);
 				if (!over.isEmpty()) {
-					JOptionPane.showMessageDialog(mainWindow, LoadCheck.describe(over.get(0)) + "\nThe station is outlined in red in the model.",
+					String others = over.size() > 1 ? "\n" + (over.size() - 1) + " other station(s) also have load >= 1 (outlined in orange)." : "";
+					JOptionPane.showMessageDialog(mainWindow, LoadCheck.describe(over.get(0)) + "\nThe bottleneck is outlined in red in the model." + others,
 							"JMT - Warning", JOptionPane.WARNING_MESSAGE);
 				}
 			});
@@ -1700,7 +1701,8 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 				for (LoadCheck.Overload ov : over) {
 					if (ov.station.equals(name)) {
 						Map attr = new Hashtable();
-						GraphConstants.setBorder(attr, BorderFactory.createLineBorder(Color.RED, 3));
+						// over is sorted by load: the first one is the bottleneck
+						GraphConstants.setBorder(attr, BorderFactory.createLineBorder(ov == over.get(0) ? Color.RED : Color.ORANGE, 3));
 						edits.put(cell, attr);
 						bottleneckCells.add(cell);
 					}
