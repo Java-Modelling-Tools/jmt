@@ -108,6 +108,22 @@ public class SimLoader {
 		load(is);
 	}
 
+	/**
+	 * Creates a Simulation object from a model that is already in memory.
+	 *
+	 * @param is the xml model definition; it is read once and closed
+	 * @param locationHint path used only to place the results file next to it and
+	 *        to name the model; it is never opened and need not exist
+	 */
+	public SimLoader(InputStream is, String locationHint) throws LoadException {
+		simModelPath = locationHint;
+		try (InputStream in = is) {
+			load(in);
+		} catch (IOException e) {
+			throw new LoadException("Problems while reading the model", e);
+		}
+	}
+
 	private void load(InputStream is) throws LoadException {
 		if (is == null) {
 			throw new LoadException("File not Found");
