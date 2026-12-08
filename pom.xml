@@ -108,6 +108,8 @@
                 <exclude>**/JSIMwizGuiTest.class</exclude>
                 <exclude>**/JwatGuiTest.class</exclude>
                 <exclude>**/MainGuiTest.class</exclude>
+                <!-- FEST tests with stubbed solvers and engines: need a display, run them with -Pgui-tests -->
+                <exclude>**/gui/fest/**</exclude>
                 <exclude>**/TestWizardPanel.class</exclude>
                 <exclude>**/AMVATest.class</exclude>
                 <exclude>**/AnalyticalTest.class</exclude>
