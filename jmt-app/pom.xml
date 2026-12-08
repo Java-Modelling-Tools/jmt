@@ -13,7 +13,7 @@
 
     <!-- Application composition root: entry-point classes (GraphStartScreen, JSIMWizMain,
          JMVAWizard, JabaWizard, Jmt command-line), the maven-shade fat-JAR, and
-         GUI smoke tests (JabaGuiTest, MainGuiTest, …).
+         the FEST GUI tests (src/test/java/gui/fest, run with -Pgui-tests).
          Entry points live in this module so that the GUI modules they depend on
          are not forced to declare each other as compile-scope dependencies (which
          would create circular self-references in the parent POM's <dependencies>). -->
