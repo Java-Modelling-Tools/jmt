@@ -259,6 +259,10 @@
                 <include>**/gui/fest/**/*Test.java</include>
               </includes>
               <excludes combine.self="override"/>
+              <systemPropertyVariables>
+                <!-- the tools save their defaults: never in the user's JMT folder -->
+                <jmt.work.dir>${project.build.directory}/jmt-work</jmt.work.dir>
+              </systemPropertyVariables>
             </configuration>
           </plugin>
         </plugins>
