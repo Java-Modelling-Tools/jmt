@@ -64,6 +64,9 @@ public class JsimgraphLoadWarningGuiTest {
 
 	private static final File MODEL = new File("../jmt-jsimg-gui/src/test/resources/jsimgraph/overloaded.jsimg");
 
+	/** JMT's work folder for the whole test JVM, never the user's. */
+	private static final File WORK_DIR = createWorkDir();
+
 	@Rule
 	public org.junit.rules.Timeout timeout = org.junit.rules.Timeout.seconds(120);
 	@Rule
@@ -93,7 +96,7 @@ public class JsimgraphLoadWarningGuiTest {
 			}
 		});
 		// JSIMgraph saves its defaults on start: keep them out of the user's JMT folder, and skip the templates prompt
-		System.setProperty("jmt.work.dir", folder.newFolder("jmt-work").getAbsolutePath());
+		System.setProperty("jmt.work.dir", WORK_DIR.getAbsolutePath());
 		Defaults.reload();
 		Defaults.set("showDefaultTemplates", "false");
 		robot = BasicRobot.robotWithNewAwtHierarchy();
@@ -110,8 +113,7 @@ public class JsimgraphLoadWarningGuiTest {
 		if (robot != null) {
 			robot.cleanUp();
 		}
-		System.clearProperty("jmt.work.dir");
-		Defaults.reload();
+		// jmt.work.dir is left set: a JSIMgraph stuck after a timeout may still save its defaults later
 	}
 
 	@Test
@@ -176,6 +178,16 @@ public class JsimgraphLoadWarningGuiTest {
 	}
 
 	// ---- helpers ----
+
+	private static File createWorkDir() {
+		try {
+			File dir = Files.createTempDirectory("jmt-fest-work").toFile();
+			dir.deleteOnExit();
+			return dir;
+		} catch (java.io.IOException e) {
+			throw new IllegalStateException(e);
+		}
+	}
 
 	private void open(final File file) {
 		JSIMGraphMain main = GuiActionRunner.execute(new GuiQuery<JSIMGraphMain>() {
