@@ -38,9 +38,12 @@ public final class UpdateFlow {
 	private static void check(final Frame owner, final boolean onRequest) {
 		String setting = GlobalSettings.getSetting(GlobalSettings.VERSION);
 		final String running = setting == null ? "" : setting.trim();
-		final UpdateChecker checker = new UpdateChecker(Preferences.userNodeForPackage(UpdateChecker.class));
-		final UpdateDownloader downloader = new UpdateDownloader(running);
+		check(owner, onRequest, running, new UpdateChecker(Preferences.userNodeForPackage(UpdateChecker.class)), new UpdateDownloader(running));
+	}
 
+	/** The check with its collaborators given, so that tests can replace the network and the stored preferences. */
+	public static void check(final Frame owner, final boolean onRequest, final String running, final UpdateChecker checker,
+			final UpdateDownloader downloader) {
 		new SwingWorker<String[], Void>() {
 			/** @return {latest, notes as HTML}, {latest} when there is nothing to show */
 			@Override
