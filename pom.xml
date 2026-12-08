@@ -105,13 +105,6 @@
             <configuration>
               <failIfNoSpecifiedTests>false</failIfNoSpecifiedTests>
               <excludes>
-                <exclude>**/JabaGuiTest.class</exclude>
-                <exclude>**/JmchGuiTest.class</exclude>
-                <exclude>**/JmvaGuiTest.class</exclude>
-                <exclude>**/JSIMgraphGuiTest.class</exclude>
-                <exclude>**/JSIMwizGuiTest.class</exclude>
-                <exclude>**/JwatGuiTest.class</exclude>
-                <exclude>**/MainGuiTest.class</exclude>
                 <!-- FEST tests with stubbed solvers and engines: need a display, run them with -Pgui-tests -->
                 <exclude>**/gui/fest/**</exclude>
                 <exclude>**/TestWizardPanel.class</exclude>

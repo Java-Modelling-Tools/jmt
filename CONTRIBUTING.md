@@ -29,7 +29,7 @@ For anything non-trivial (new modeling capabilities, schema changes, or anything
     *   `mvn package` - compile and build `JMT-singlejar-<version>.jar` under `target/`.
     *   `mvn install` / `mvn deploy` - also builds the IzPack installer (`JMT-installer-<version>.jar`).
 4.  **Run the test suite:** 
-    *   `mvn test` - run the JUnit suite. **GUI tests are excluded by default** (see `<excludes>` in the `full` profile of `pom.xml`): `JabaGuiTest`, `JmchGuiTest`, `JmvaGuiTest`, `JSIMgraphGuiTest`, `JSIMwizGuiTest`, `JwatGuiTest`, `MainGuiTest`, and several JMVA batch/data-collection helper classes. These are long-running/FEST-Swing UI tests or data-generation scripts, not part of the regular test loop.
+    *   `mvn test` - run the JUnit suite. **GUI tests are excluded by default** (see `<excludes>` in the `full` profile of `pom.xml`): the FEST GUI tests in `jmt-app/src/test/java/gui/fest` (run them with `-Pgui-tests`, below) and several JMVA batch/data-collection helper classes (data-generation scripts, not part of the regular test loop).
     *   `mvn test -Dtest=ClassName` - run a single test class (standard Surefire).
     *   `mvn test -Dtest=ClassName#methodName` - run a single test method.
     *   `mvn test -Dtest=IntegrationTest -pl jmt-integration-tests -am` (or `mvn test -pl jmt-integration-tests -am`) - run all headless integration tests across JSIM, JMVA, JSIMwiz, and JABA; add `-Djmt.it.coverage=true` to attach JaCoCo. See [Integration Tests Guide](docs/integration_tests.md).
@@ -56,7 +56,7 @@ For anything non-trivial (new modeling capabilities, schema changes, or anything
     *   For simulation/analytical solver correctness fixes, add new models directly to the integration test suite (`jmt-integration-tests/src/test/resources/jmt/integration/input/`). See [Adding New Test Models & Oracles](docs/integration_tests.md#9-adding-new-test-models--oracles) for the end-to-end workflow on creating baseline oracles and running stability checks. 
     *   If your change affects the model XML format, keep `src/main/resources/jmt/common/xml` schemas and any XSLT converters in sync.
     *   Check whether the `jmt.integration` suite needs new sample models.
-5.  Run `mvn test` locally before opening a PR. GUI tests (`*GuiTest`) are excluded from the default run - if your change affects GUI behavior, note in the PR description how you tested it (running the excluded GUI tests locally, or manual testing steps).
+5.  Run `mvn test` locally before opening a PR. GUI tests are excluded from the default run - if your change affects GUI behavior, add or update a FEST test in `jmt-app/src/test/java/gui/fest` (with stubs in place of the solvers and engines) and run them with `-Pgui-tests`.
 6.  Update documentation as needed - this includes user-facing docs (`manuals/`, in-app help) as well as updating this contributing guide if you change the architecture or build/test workflow it describes.
 
 ---

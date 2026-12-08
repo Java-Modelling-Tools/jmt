@@ -16,7 +16,7 @@
         Contains: integration test framework (IntegrationTest, IntegrationTestUtil, …).
         These run headless — HeadlessSolver drives the engine and the analytical
         solvers directly, so no Swing component is ever constructed.
-        GUI tests (JabaGuiTest, MainGuiTest, …) live in jmt-app/src/test/java
+        FEST GUI tests live in jmt-app/src/test/java/gui/fest
         so they can reach the full app classpath.
         Run all integration tests with: mvn test -pl jmt-integration-tests -am
     -->
