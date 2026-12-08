@@ -47,6 +47,11 @@ public class ModelSolverCompatibilityChecker {
 
 
     public static void checkModelAlgorithmCompatability(ExactModel model, SolverAlgorithm algorithmType) throws UnsupportedModelException {
+        // no algorithm solves these, so do not suggest choosing another one
+        if (model.isMixed() && model.isLd()) {
+            throw new UnsupportedModelException("Load-dependent stations are not supported in mixed models (open and closed classes together). "
+                    + "Change the load-dependent stations to another type, or use only open or only closed classes.");
+        }
         if (!algorithmType.supportsLoadDependent()) {
             checkLDModel(model);
         }

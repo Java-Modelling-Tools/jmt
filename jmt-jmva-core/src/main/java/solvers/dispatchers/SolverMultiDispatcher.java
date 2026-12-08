@@ -38,13 +38,8 @@ public class SolverMultiDispatcher {
                 if (model.isClosed()) {
                     solver = selector.selectClosedSolver(algorithmType);
                 } else {
-		    if (model.isLd()) {
-			   throw new InputDataException("Load-dependent mixed models are presently not supported.");
-	                   // solver = selector.selectMixedSolver(algorithmType);
-		    } else {
-        	            // model is multiclass mixed
-	                    solver = selector.selectMixedSolver(algorithmType);
-		    }
+                    // model is multiclass mixed; load-dependent mixed models are refused by checkCompatibility
+                    solver = selector.selectMixedSolver(algorithmType);
                 }
             }
         } catch (Exception e) {
