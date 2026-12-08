@@ -102,7 +102,11 @@
 				<include name="JMT.jar" />
 			</fileset>
 		</pack>
-		<pack name="jmt-samples" required="yes" hidden="true">
+		<!-- Samples go to the shared work folder ($USER_HOME/JMT) that every JMT version reads
+		     (Defaults.getWorkingPath). uninstall="false": removing one version must not delete the
+		     samples used by the others or edited by the user. The default override="update" keeps
+		     files the user changed after they were installed. -->
+		<pack name="jmt-samples" required="yes" hidden="true" uninstall="false">
 			<description>The Java Modelling Tools sample files</description>
 			<onSelect name="" />
 			<onDeselect name="" />
