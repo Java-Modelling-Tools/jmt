@@ -1689,8 +1689,8 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		Map<Object, Map> edits = new Hashtable<Object, Map>();
 		for (JmtCell cell : bottleneckCells) {
 			Map attr = new Hashtable();
-			GraphConstants.setBorder(attr, null);
-			GraphConstants.setBorderColor(attr, null);
+			// a Hashtable cannot hold null: JGraph removes attributes by key
+			GraphConstants.setRemoveAttributes(attr, new Object[] { GraphConstants.BORDER, GraphConstants.BORDERCOLOR });
 			edits.put(cell, attr);
 		}
 		bottleneckCells.clear();
