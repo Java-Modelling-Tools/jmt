@@ -1664,13 +1664,16 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	/** Cells currently outlined as probable bottlenecks (#89). */
 	private final List<JmtCell> bottleneckCells = new ArrayList<JmtCell>();
 
+	/** The load check run after a save; GUI tests replace it so that no simulation engine is loaded. */
+	static java.util.function.Function<File, List<LoadCheck.Overload>> loadCheck = SaveLoadWarning::check;
+
 	/** After a save, checks in the background whether a station has load >= 1; outlines those stations and warns the user. */
 	private void warnIfUnstable(final File archive) {
 		if (!archive.getName().toLowerCase().endsWith(".jsimg")) {
 			return;
 		}
 		Thread t = new Thread(() -> {
-			final List<LoadCheck.Overload> over = SaveLoadWarning.check(archive);
+			final List<LoadCheck.Overload> over = loadCheck.apply(archive);
 			SwingUtilities.invokeLater(() -> {
 				highlightBottlenecks(over);
 				if (!over.isEmpty()) {
