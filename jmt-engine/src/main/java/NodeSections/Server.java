@@ -880,11 +880,15 @@ public class Server extends ServiceSection {
                 serverUnit.jobClassID = jobClassID;
                 NetSystem netSystem = getOwnerNode().getNetSystem();
                 double serviceTime = job.getServiceTime();
+                if (serviceTime < 0.0) {
+                    // not sampled yet: the job waited for the switchover first (#90)
+                    serviceTime = sampleServiceTime(job);
+                    job.setServiceTime(serviceTime);
+                }
                 RemoveToken jobServingMessage = sendMe(NetEvent.EVENT_JOB, job, serviceTime);
                 job.setServiceStartTime(netSystem.getTime());
                 job.setServingMessage(jobServingMessage);
                 jobsList.startJob(jobInfo);
-                enterJob(job);
                 break;
             }
 
@@ -1129,16 +1133,12 @@ public class Server extends ServiceSection {
             if (serverUnit == null) {
                 serverUnit = new ServerUnit(busyCounter, jobClassID);
             }
+            // reserve the server now, also for the switchover, so no other job takes it meanwhile (#90)
+            enterJob(job);
             if (serverUnit.jobClassID == jobClassID) {
-                enterJob(job);
                 double serviceTime = job.getServiceTime();
                 if (serviceTime < 0.0) {
-                    serviceTime = 0;
-                    List<BusyServer> busyServers = busyServersPerJob.get(job.getId());
-                    for (BusyServer server : busyServers) {
-                        serviceTime += serviceStrategiesPerServerType[server.getId()][jobClassID].wait(this, job.getJobClass());
-                    }
-                    serviceTime /= busyServers.size();
+                    serviceTime = sampleServiceTime(job);
                     job.setServiceTime(serviceTime);
                 }
                 RemoveToken jobServingMessage = sendMe(NetEvent.EVENT_JOB, job, serviceTime);
@@ -1159,12 +1159,7 @@ public class Server extends ServiceSection {
             enterJob(job);
             double serviceTime = job.getServiceTime();
             if (serviceTime < 0.0) {
-                serviceTime = 0;
-                List<BusyServer> busyServers = busyServersPerJob.get(job.getId());
-                for (BusyServer server : busyServers) {
-                    serviceTime += serviceStrategiesPerServerType[server.getId()][jobClassID].wait(this, job.getJobClass());
-                }
-                serviceTime /= busyServers.size();
+                serviceTime = sampleServiceTime(job);
                 if (delayOffEnabled && delayOffStrategies.length > 0) {
                     double setuptime = 0.0;
                     if (wakeServerQueue.size() > 0) {
@@ -1213,6 +1208,17 @@ public class Server extends ServiceSection {
             jobsList.startJob(jobInfo);
         }
         return true;
+    }
+
+    /** Samples the job's service time: the mean of one sample per busy server it holds (set by enterJob). */
+    private double sampleServiceTime(Job job) throws NetException {
+        int jobClassID = job.getJobClass().getId();
+        List<BusyServer> busyServers = busyServersPerJob.get(job.getId());
+        double serviceTime = 0;
+        for (BusyServer server : busyServers) {
+            serviceTime += serviceStrategiesPerServerType[server.getId()][jobClassID].wait(this, job.getJobClass());
+        }
+        return serviceTime / busyServers.size();
     }
 
     private void preemptJob() throws NetException {
