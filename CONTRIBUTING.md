@@ -32,8 +32,9 @@ For anything non-trivial (new modeling capabilities, schema changes, or anything
     *   `mvn test` - run the JUnit suite. **GUI tests are excluded by default** (see `<excludes>` in the `full` profile of `pom.xml`): `JabaGuiTest`, `JmchGuiTest`, `JmvaGuiTest`, `JSIMgraphGuiTest`, `JSIMwizGuiTest`, `JwatGuiTest`, `MainGuiTest`, and several JMVA batch/data-collection helper classes. These are long-running/FEST-Swing UI tests or data-generation scripts, not part of the regular test loop.
     *   `mvn test -Dtest=ClassName` - run a single test class (standard Surefire).
     *   `mvn test -Dtest=ClassName#methodName` - run a single test method.
-    *   `mvn test -Dtest=IntegrationTest -pl jmt-integration-tests -am` (or `mvn test -pl jmt-integration-tests -am`) - run all headless integration tests across JSIM, JMVA, JSIMwiz, and JABA with JaCoCo attached. See [Integration Tests Guide](docs/integration_tests.md).
-    *   JaCoCo is wired into `mvn test` automatically (`prepare-agent` + `report` at the `test` phase); report lands at `target/site/jacoco/jacoco.xml`. For per-model coverage analysis and test suite minimization, see the [Coverage Optimization Tool](docs/coverage_greedy_set_cover.md).
+    *   `mvn test -Dtest=IntegrationTest -pl jmt-integration-tests -am` (or `mvn test -pl jmt-integration-tests -am`) - run all headless integration tests across JSIM, JMVA, JSIMwiz, and JABA; add `-Djmt.it.coverage=true` to attach JaCoCo. See [Integration Tests Guide](docs/integration_tests.md).
+    *   `mvn test -Pjacoco` - coverage is opt-in: the `jacoco` profile adds `prepare-agent` + `report` at the `test` phase; the report lands at `target/site/jacoco/jacoco.xml`. For per-model coverage analysis and test suite minimization, see the [Coverage Optimization Tool](docs/coverage_greedy_set_cover.md).
+    *   `xvfb-run -a -s "-screen 0 1600x1200x24" mvn test -pl jmt-app -am -Pgui-tests` - run only the FEST GUI tests in `jmt-app/src/test/java/gui/fest` (solvers and engines are replaced by stubs). They need a display: the default `xvfb-run` screen (640x480) is smaller than the tool windows.
 5.  **Launch a specific tool from source:** 
     *   `mvn -Pfull -DskipTests -Dexec.mainClass=jmt.gui.common.startScreen.GraphStartScreen exec:java`
 6.  **Debug a running instance:** 

@@ -146,7 +146,7 @@ mvn compile -DskipTests
 
 ### Method 1: Maven Command Line (Recommended)
 
-Running via Maven is the standard approach because it automatically attaches the JaCoCo agent (`jacoco-maven-plugin:prepare-agent`) and resolves all module dependencies.
+Running via Maven is the standard approach because it resolves all module dependencies and, with `-Djmt.it.coverage=true`, attaches the JaCoCo agent (`jacoco-maven-plugin:prepare-agent`).
 
 #### Run All Integration Tests
 From the root repository directory, run all integration test suites (JSIMgraph, JMVA, JSIMwiz, and JABA):
