@@ -7,6 +7,7 @@
 [![Stargazers][stars-shield]][stars-url]
 [![Issues][issues-shield]][issues-url]
 ![Downloads][downloads-shield]
+![Source Forge Downloads][sf-downloads-shield]
 [![GPLv2 License][license-shield]][license-url]
 
 <!-- PROJECT LOGO -->
@@ -352,7 +353,8 @@ Java Modelling Tools includes the following third-party software that can be fre
 [forks-shield]: https://img.shields.io/github/forks/Java-Modelling-Tools/jmt.svg?style=for-the-badge
 [forks-url]: https://github.com/Java-Modelling-Tools/jmt/network/members
 [stars-shield]: https://img.shields.io/github/stars/Java-Modelling-Tools/jmt.svg?style=for-the-badge
-[downloads-shield]: https://img.shields.io/github/downloads/Java-modelling-tools/jmt/total?style=for-the-badge
+[downloads-shield]: https://img.shields.io/github/downloads/Java-modelling-tools/jmt/total?style=for-the-badge&label=GitHub%20-%20Download
+[sf-downloads-shield]: https://img.shields.io/sourceforge/dt/jmt?style=for-the-badge&label=SourceForge%20-%20Download
 [stars-url]: https://github.com/Java-Modelling-Tools/jmt/stargazers
 [issues-shield]: https://img.shields.io/github/issues/Java-Modelling-Tools/jmt.svg?style=for-the-badge
 [issues-url]: https://github.com/Java-Modelling-Tools/jmt/issues
