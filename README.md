@@ -27,6 +27,8 @@
     <a href="https://java-modelling-tools.github.io/javadoc/"><strong>Javadoc API »</strong></a>
     <br />
     <br />
+    <a href="https://sourceforge.net/projects/jmt/files/jmt/JMT-1.5.1/">Download 1.5.1</a>
+    &middot;
     <a href="https://jmt.sourceforge.net/">View Site</a>
     &middot;
     <a href="https://github.com/Java-Modelling-Tools/jmt/issues/new?labels=bug&template=bug_report.md">Report Bug</a>
