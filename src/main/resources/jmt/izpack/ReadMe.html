@@ -81,6 +81,8 @@
     <li> Converting a model with priority scheduling to JMVA now warns about it and lists the stations.</li>
     <li> PNML import and export now work on JDK 11 and later.</li>
     <li> Fixed the Arrival Rate at a station where jobs enter a finite capacity region from outside: each arrival was counted twice, so the reported rate was about double the true one. Models with such a measure can show different values than in 1.5.0.</li>
+    <li> The simulation engine can now load polling-server models written by the graphical tools, so they run from the command line as well.</li>
+    <li> In the routing section of a station with the Class Switch strategy, the Classes table now lists each class once instead of once per outgoing connection.</li>
 </ul>
 
 <h3>JMVA</h3>
@@ -96,6 +98,23 @@
 <ul>
     <li> Fixed the graphs not being drawn after solving a model (Convex Hull and Performance Indices tabs). The computed values were correct, only the graphs were missing.</li>
     <li> With a 3-class model, the Saturation Sectors - Text tab is no longer disabled; the tabs that only support 2 classes (Performance Indices and All-In-One) are disabled instead.</li>
+</ul>
+
+<h3>JWAT</h3>
+<ul>
+    <li> The demos of Workload Analysis and Fitting now load wherever JMT is started, because they are also inside the single jar.</li>
+    <li> Saving a session now works on Linux and macOS.</li>
+    <li> The Fitting demo data in scientific notation (such as 5.4E-4) now loads; before, those rows were rejected with "Too many fields".</li>
+</ul>
+
+<h3>JMCH</h3>
+<ul>
+    <li> Fixed the error "SimulationRunnerFactory not registered" when starting a simulation.</li>
+</ul>
+
+<h3>Help</h3>
+<ul>
+    <li> Help now opens the online manual in the browser, on the page of the tool you are using (a dialog with the link is shown if the browser cannot be opened).</li>
 </ul>
 
 <h3>Distributions</h3>
