@@ -51,6 +51,11 @@ public class ClassSwitch extends ServiceSection {
 		}
 	}
 
+	/** Class-switching probabilities: matrix[from][to]. */
+	public Float[][] getMatrix() {
+		return matrix;
+	}
+
 	@Override
 	protected void nodeLinked(NetNode node) throws NetException {
 		nodeJobsList = node.getJobInfoList();

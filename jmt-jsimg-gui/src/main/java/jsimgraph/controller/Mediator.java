@@ -26,6 +26,7 @@ import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.io.File;
 import java.io.FilenameFilter;
+import QueueNet.LoadCheck;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -1619,6 +1620,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 			case ModelLoader.SUCCESS:
 				model.resetSaveState();
 				mainWindow.updateTitle(openedArchive.getName());
+				warnIfUnstable(openedArchive);
 				if (resultsWindow instanceof ResultsWindow) {
 					((ResultsWindow) resultsWindow).updateTitle(openedArchive.getName());
 				}
@@ -1645,6 +1647,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 				model.resetSaveState();
 				openedArchive = modelLoader.getSelectedFile();
 				mainWindow.updateTitle(openedArchive.getName());
+				warnIfUnstable(openedArchive);
 				if (resultsWindow instanceof ResultsWindow) {
 					((ResultsWindow) resultsWindow).updateTitle(openedArchive.getName());
 				}
@@ -1655,6 +1658,62 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 			case ModelLoader.FAILURE:
 				showErrorMessage(modelLoader.getFailureMotivation());
 				break;
+		}
+	}
+
+	/** Cells currently outlined as probable bottlenecks (#89). */
+	private final List<JmtCell> bottleneckCells = new ArrayList<JmtCell>();
+
+	/** The load check run after a save; GUI tests replace it so that no simulation engine is loaded. */
+	static java.util.function.Function<File, List<LoadCheck.Overload>> loadCheck = SaveLoadWarning::check;
+
+	/** After a save, checks in the background whether a station has load >= 1; outlines those stations and warns the user. */
+	private void warnIfUnstable(final File archive) {
+		if (!archive.getName().toLowerCase().endsWith(".jsimg")) {
+			return;
+		}
+		Thread t = new Thread(() -> {
+			final List<LoadCheck.Overload> over = loadCheck.apply(archive);
+			SwingUtilities.invokeLater(() -> {
+				highlightBottlenecks(over);
+				if (!over.isEmpty()) {
+					String others = over.size() > 1 ? "\n" + (over.size() - 1) + " other station(s) also have load >= 1 (outlined in orange)." : "";
+					JOptionPane.showMessageDialog(mainWindow, LoadCheck.describe(over.get(0)) + "\nThe bottleneck is outlined in red in the model." + others,
+							"JMT - Warning", JOptionPane.WARNING_MESSAGE);
+				}
+			});
+		}, "JSIMgraph load check");
+		t.setDaemon(true);
+		t.start();
+	}
+
+	/** Outlines in red the stations with load >= 1 and removes the outline from the others. */
+	private void highlightBottlenecks(List<LoadCheck.Overload> over) {
+		Map<Object, Map> edits = new Hashtable<Object, Map>();
+		for (JmtCell cell : bottleneckCells) {
+			Map attr = new Hashtable();
+			// a Hashtable cannot hold null: JGraph removes attributes by key
+			GraphConstants.setRemoveAttributes(attr, new Object[] { GraphConstants.BORDER, GraphConstants.BORDERCOLOR });
+			edits.put(cell, attr);
+		}
+		bottleneckCells.clear();
+		for (Object o : graph.getDescendants(graph.getRoots())) {
+			if (o instanceof JmtCell) {
+				JmtCell cell = (JmtCell) o;
+				String name = model.getStationName(((CellComponent) cell.getUserObject()).getKey());
+				for (LoadCheck.Overload ov : over) {
+					if (ov.station.equals(name)) {
+						Map attr = new Hashtable();
+						// over is sorted by load: the first one is the bottleneck
+						GraphConstants.setBorder(attr, BorderFactory.createLineBorder(ov == over.get(0) ? Color.RED : Color.ORANGE, 3));
+						edits.put(cell, attr);
+						bottleneckCells.add(cell);
+					}
+				}
+			}
+		}
+		if (!edits.isEmpty()) {
+			graph.getGraphLayoutCache().edit(edits);
 		}
 	}
 
