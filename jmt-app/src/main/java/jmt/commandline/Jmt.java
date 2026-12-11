@@ -20,6 +20,8 @@ package jmt.commandline;
 
 import log.SimEventTracer;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -33,7 +35,6 @@ import java.util.Map;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.transform.OutputKeys;
-import javax.xml.transform.Result;
 import javax.xml.transform.Source;
 import javax.xml.transform.Transformer;
 import javax.xml.transform.TransformerException;
@@ -145,6 +146,12 @@ public class Jmt {
 		} else if (args[0].equals("sim")) {
 			File result = new File(args[1] + "-result.jsim");
 			Map<String, String> options = parseParameters(args, 2);
+			try {
+				validateSimOptions(options);
+			} catch (IllegalArgumentException ex) {
+				System.err.println(ex.getMessage());
+				System.exit(1);
+			}
 			sim(model, result, options);
 		} else if (args[0].equals("jsimw")) {
 			JSIMWizMain.main(new String[] { args[1] });
@@ -165,47 +172,13 @@ public class Jmt {
 	}
 
 	public static boolean sim(File model, File result) throws Exception {
-		DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
-		DocumentBuilder db = dbf.newDocumentBuilder();
-
-		File temp = File.createTempFile("tempfileSim", ".jsim");
-		temp.deleteOnExit();
-
-		Document doc = db.parse(model);									// Convert the XML doc into structured elements.
-		Element sim = XMLArchiver.getSimFromArchiveDocument(doc);		// Extract the element and its sub-elements enclosed with tag <sim></sim>
-
-		Document doc2 = db.newDocument();
-		Node dup = doc2.importNode(sim, true);
-		NamedNodeMap attributes = dup.getAttributes();
-		attributes.removeNamedItem("xsi:noNamespaceSchemaLocation");
-		doc2.appendChild(dup);
-
-		/*
-		 * save to a temp file
-		 */
-		TransformerFactory tranFactory = TransformerFactory.newInstance();
-		Transformer aTransformer = tranFactory.newTransformer();
-		Source src = new DOMSource(doc2);
-		Result dest = new StreamResult(temp);
-		aTransformer.transform(src, dest);
-
-		DispatcherJSIMschema dispatcher = new DispatcherJSIMschema(temp);
-		dispatcher.setTerminalSimulation(true);
-
-		// Starts the simulation
-		boolean success = dispatcher.solveModel();
-		File output = dispatcher.getOutputFile();
-		copyFile(output, result);
-		output.delete();
-		return success;
+		return sim(model, result, new HashMap<String, String>());
 	}
 
 	public static boolean sim(File model, File result, Map<String, String> options) throws Exception {
+		validateSimOptions(options);
 		DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
 		DocumentBuilder db = dbf.newDocumentBuilder();
-
-		File temp = File.createTempFile("tempfileSim", ".jsim");
-		temp.deleteOnExit();
 
 		Document doc = db.parse(model);
 		Element sim = XMLArchiver.getSimFromArchiveDocument(doc);
@@ -216,40 +189,26 @@ public class Jmt {
 		attributes.removeNamedItem("xsi:noNamespaceSchemaLocation");
 		doc2.appendChild(dup);
 
-		/*
-		 * save to a temp file
-		 */
+		// serialize in memory; the engine reads it without a temporary model file
 		TransformerFactory tranFactory = TransformerFactory.newInstance();
 		Transformer aTransformer = tranFactory.newTransformer();
 		Source src = new DOMSource(doc2);
-		Result dest = new StreamResult(temp);
-		aTransformer.transform(src, dest);
+		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		aTransformer.transform(src, new StreamResult(bytes));
 
-		DispatcherJSIMschema dispatcher = new DispatcherJSIMschema(temp);
+		// the second argument only chooses where the engine writes its results (the system temp folder, as before)
+		DispatcherJSIMschema dispatcher = new DispatcherJSIMschema(new ByteArrayInputStream(bytes.toByteArray()),
+				new File(System.getProperty("java.io.tmpdir"), "tempfileSim.jsim"));
 		dispatcher.setTerminalSimulation(true);
-		// Sets simulation seed if required
 		if (options.containsKey(OPTION_SEED)) {
-			try {
-				dispatcher.setSimulationSeed(Long.parseLong(options.get(OPTION_SEED)));
-			} catch (NumberFormatException ex) {
-				System.err.println("Invalid simulation seed. Should be a number.");
-				System.exit(1);
-			}
+			dispatcher.setSimulationSeed(Long.parseLong(options.get(OPTION_SEED)));
 		}
-
 		if (options.containsKey(OPTION_MAXTIME)) {
-			try {
-				dispatcher.setSimulationMaxDuration(Long.parseLong(options.get(OPTION_MAXTIME)) * 1000);
-			} catch (NumberFormatException ex) {
-				System.err.println("Invalid maximum simulation time. Should be a number.");
-				System.exit(1);
-			}
+			dispatcher.setSimulationMaxDuration(Long.parseLong(options.get(OPTION_MAXTIME)) * 1000);
 		}
 
-		if (isTraceOptionRequested(options)) {
-			if (!handleTraceOption(options)) {
-				System.exit(1);
-			}
+		if (isTraceOptionRequested(options) && !handleTraceOption(options)) {
+			throw new IllegalArgumentException("Cannot activate the visual debug tracer.");
 		}
 
 		// Starts the simulation
@@ -269,6 +228,26 @@ public class Jmt {
 		copyFile(output, result);
 		output.delete();
 		return success;
+	}
+
+	/**
+	 * Checks the options of the sim command: only known options, numeric values for -seed and -maxtime.
+	 * @throws IllegalArgumentException with a message ready to show to the user
+	 */
+	public static void validateSimOptions(Map<String, String> options) {
+		for (Map.Entry<String, String> e : options.entrySet()) {
+			String name = e.getKey();
+			if (name.equals(OPTION_SEED) || name.equals(OPTION_MAXTIME)) {
+				String what = name.equals(OPTION_SEED) ? "simulation seed" : "maximum simulation time";
+				try {
+					Long.parseLong(e.getValue());
+				} catch (NumberFormatException ex) {
+					throw new IllegalArgumentException("Invalid " + what + ". Should be a number.");
+				}
+			} else if (!name.equals(OPTION_TRACE) && !name.equals(OPTION_VISUAL_TRACE) && !name.equals(OPTION_VISUAL_DEBUG_TRACER)) {
+				throw new IllegalArgumentException("Unknown option: " + (name.isEmpty() ? e.getValue() : name));
+			}
+		}
 	}
 
 	public static boolean isTraceOptionRequested(Map<String, String> options) {

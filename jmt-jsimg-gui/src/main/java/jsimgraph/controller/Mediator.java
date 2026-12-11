@@ -25,6 +25,8 @@ import java.awt.event.WindowEvent;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.io.File;
+import java.io.ByteArrayOutputStream;
+import java.io.ByteArrayInputStream;
 import java.io.FilenameFilter;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -169,6 +171,8 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	private JmtClipboard clipboard;
 	private DebugSolverPanel debugPanel;
 	private volatile DispatcherThread dispatcher = null;
+	/** Creates the thread that runs a simulation; GUI tests replace it so that no simulation engine runs. */
+	static java.util.function.BiFunction<GuiInterface, SimulationDefinition, DispatcherThread> dispatcherFactory = DispatcherThread::new;
 	private ModelLoader modelLoader = new ModelLoader(ModelLoader.JMODEL, ModelLoader.JMODEL_SAVE, new SwingModelFileView(ModelLoader.JMODEL, ModelLoader.JMODEL_SAVE));
 	private JMTToolBar componentBar;
 
@@ -2283,16 +2287,17 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 				}
 				if (!model.isParametricAnalysisEnabled()) {
 					try {
-						File temp = File.createTempFile("~JModelSimulation", ".xml");
-						temp.deleteOnExit();
-						XMLWriter.writeXML(temp, model);
+						ByteArrayOutputStream xml = new ByteArrayOutputStream();
+						XMLWriter.writeXML(xml, model);
 						// Creates results data structure
 						String logCSVDelimiter = model.getLoggingGlbParameter("delim");
 						String logDecimalSeparator = model.getLoggingGlbParameter("decimalSeparator");
 						model.setSimulationResults(new ResultsModel(model.getPollingInterval().doubleValue(), logCSVDelimiter, logDecimalSeparator));
 						showResults.setEnabled(true);
-						dispatcher = new DispatcherThread(this, model);
-						dispatcher.startSimulation(temp);
+						dispatcher = dispatcherFactory.apply(this, model);
+						// the hint only places the results file (system temp folder, as before); it is never created
+						dispatcher.startSimulation(new ByteArrayInputStream(xml.toByteArray()),
+								new File(System.getProperty("java.io.tmpdir"), "~JModelSimulation.xml"));
 					} catch (Exception e) {
 						handleException(e);
 					}
