@@ -821,6 +821,11 @@ public class Queue extends InputSection {
 		return capacity;
 	}
 
+	/** True if the station has unlimited capacity. */
+	public boolean isInfinite() {
+		return infinite;
+	}
+
 	/**
 	 * Returns the current number of jobs in the queue.
 	 */

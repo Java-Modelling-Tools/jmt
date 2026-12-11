@@ -93,6 +93,11 @@ public class Router extends OutputSection {
 		borderRouterTurnOFF();
 	}
 
+	/** Routing strategies, one per job class. */
+	public RoutingStrategy[] getRoutingStrategies() {
+		return routingStrategies;
+	}
+
 	/**
 	 * Tells whether the "border router" behaviour has been turned on.
 	 * @return true, if the "border router" behaviour is on; false otherwise.

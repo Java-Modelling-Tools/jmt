@@ -622,6 +622,15 @@ public class Simulation {
 		logger.debug("Simulation has been initialized");
 	}
 
+	/** Warns, before the run, about open-model stations with load rho >= 1 (the run would not converge). */
+	private void warnIfOverloaded() {
+		java.util.List<QueueNet.LoadCheck.Overload> over = QueueNet.LoadCheck.overloaded(netSystem.getNetworkList().getFirst());
+		if (!over.isEmpty()) {
+			QueueNet.LoadCheck.Overload worst = over.get(0);
+			jmt.common.AsyncWarning.warn("JSIMengine - Warning", QueueNet.LoadCheck.describe(worst));
+		}
+	}
+
 	/**
 	 * Runs this simulation. If it has not been initialized, then throws an Exception.
 	 * Controls the timer for max simulation time (if it has been defined).
@@ -630,6 +639,7 @@ public class Simulation {
 	 */
 	public void run() throws NetException, InterruptedException {
 		if (initialized) {
+			warnIfOverloaded();
 			//runs the simulation
 			netSystem.start();
 			finished = true;
