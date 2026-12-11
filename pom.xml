@@ -87,8 +87,12 @@
   <profiles>
     <profile>
       <id>full</id>
+      <!-- Active in every build. activeByDefault would switch it off as soon as another profile
+           of this POM is activated (-Pjacoco, -Pgui-tests). -->
       <activation>
-        <activeByDefault>true</activeByDefault>
+        <property>
+          <name>!jmt.nofull</name>
+        </property>
       </activation>
       <build>
         <!--suppress UnresolvedMavenProperty -->
@@ -108,6 +112,8 @@
                 <exclude>**/JSIMwizGuiTest.class</exclude>
                 <exclude>**/JwatGuiTest.class</exclude>
                 <exclude>**/MainGuiTest.class</exclude>
+                <!-- FEST tests with stubbed solvers and engines: need a display, run them with -Pgui-tests -->
+                <exclude>**/gui/fest/**</exclude>
                 <exclude>**/TestWizardPanel.class</exclude>
                 <exclude>**/AMVATest.class</exclude>
                 <exclude>**/AnalyticalTest.class</exclude>
@@ -211,26 +217,57 @@
               </altDeploymentRepository>
             </configuration>
           </plugin>
-          <!-- JaCoCo -->
+        </plugins>
+      </build>
+    </profile>
+    <!-- Coverage, opt-in: mvn test -Pjacoco. Report in target/site/jacoco/ of each module. -->
+    <profile>
+      <id>jacoco</id>
+      <build>
+        <plugins>
           <plugin>
-		    <groupId>org.jacoco</groupId>
-		    <artifactId>jacoco-maven-plugin</artifactId>
-		    <version>${jacoco.version}</version>
-		    <executions>
-		        <execution>
-		            <goals>
-		                <goal>prepare-agent</goal>
-		            </goals>
-		        </execution>
-		        <execution>
-		            <id>report</id>
-		            <phase>test</phase>
-		            <goals>
-		                <goal>report</goal>
-		            </goals>
-		        </execution>
-		    </executions>
-		</plugin>
+            <groupId>org.jacoco</groupId>
+            <artifactId>jacoco-maven-plugin</artifactId>
+            <version>${jacoco.version}</version>
+            <executions>
+              <execution>
+                <goals>
+                  <goal>prepare-agent</goal>
+                </goals>
+              </execution>
+              <execution>
+                <id>report</id>
+                <phase>test</phase>
+                <goals>
+                  <goal>report</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <!-- FEST GUI tests (gui.fest), opt-in and only them; they need a display large enough for the tool windows:
+         xvfb-run -a -s "-screen 0 1600x1200x24" mvn test -pl jmt-app -am -Pgui-tests
+         FEST 1.2.1 reads java.util.TimerTask internals, which Java 9+ closes unless opened. -->
+    <profile>
+      <id>gui-tests</id>
+      <properties>
+        <argLine>--add-opens java.base/java.util=ALL-UNNAMED</argLine>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <version>3.5.4</version>
+            <configuration>
+              <includes combine.self="override">
+                <include>**/gui/fest/**/*Test.java</include>
+              </includes>
+              <excludes combine.self="override"/>
+            </configuration>
+          </plugin>
         </plugins>
       </build>
     </profile>
