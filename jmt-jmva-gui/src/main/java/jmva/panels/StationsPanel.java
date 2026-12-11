@@ -181,7 +181,8 @@ public final class StationsPanel extends WizardPanel implements ExactConstants, 
 	private boolean isLdEnabled() {
 		ExactModel data = ew.getData();
 		//return data.isClosed() && data.isSingleClass() && data.getAlgorithmType().supportLoadDependent() && !data.isWhatifAlgorithms();
-		return data.getAlgorithmType().supportsLoadDependent() && !data.isWhatifAlgorithms();
+		// no solver handles load-dependent stations in mixed models (#95)
+		return data.getAlgorithmType().supportsLoadDependent() && !data.isWhatifAlgorithms() && !data.isMixed();
 	}
 
 	@Override

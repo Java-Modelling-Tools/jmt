@@ -27,7 +27,8 @@ package jmt.common.exception;
  * <br>
  * - the population of one or more closed classes is equal to 0.
  */
-public class UnsupportedModelException extends Exception {
+// An InputDataException, so that every solver path that passes input errors on also passes this one on (#95).
+public class UnsupportedModelException extends InputDataException {
 
 	/**
 	 * 

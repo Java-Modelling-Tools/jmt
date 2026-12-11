@@ -162,6 +162,43 @@ class SolverDispatcherTest {
 		assertTrue(e instanceof UnsupportedModelException || chainHas(e, "open"), e.toString());
 	}
 
+	/** #95: SourceForge bugs #106, one closed and one open class, Station2 load dependent. */
+	private static final String MIXED_LD = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>"
+			+ "<model xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:noNamespaceSchemaLocation=\"JMTmodel.xsd\"><parameters>"
+			+ "<classes number=\"2\"><closedclass name=\"Class1\" population=\"2\"/><openclass name=\"Class2\" rate=\"0.5\"/></classes>"
+			+ "<stations number=\"2\"><listation name=\"Station1\" servers=\"1\"><servicetimes>"
+			+ "<servicetime customerclass=\"Class1\">0.1</servicetime><servicetime customerclass=\"Class2\">0.2</servicetime></servicetimes>"
+			+ "<visits><visit customerclass=\"Class1\">1.0</visit><visit customerclass=\"Class2\">1.0</visit></visits></listation>"
+			+ "<ldstation name=\"Station2\" servers=\"1\"><servicetimes><servicetimes customerclass=\"Class1\">0.3;0.99</servicetimes>"
+			+ "<servicetimes customerclass=\"Class2\">0.4;0.8</servicetimes></servicetimes>"
+			+ "<visits><visit customerclass=\"Class1\">1.0</visit><visit customerclass=\"Class2\">1.0</visit></visits></ldstation></stations>"
+			+ "<ReferenceStation number=\"2\"><Class name=\"Class1\" refStation=\"Station1\"/><Class name=\"Class2\" refStation=\"Station1\"/></ReferenceStation>"
+			+ "</parameters><algParams><algType maxSamples=\"10000\" name=\"MVA\" tolerance=\"1.0E-7\"/><compareAlgs value=\"false\"/></algParams></model>";
+
+	@Test
+	void mixedModelWithLoadDependentStationIsRefusedClearlyByEveryAlgorithm(@TempDir File dir) throws Exception {
+		File f = new File(dir, "mixed_ld.jmva");
+		java.nio.file.Files.write(f.toPath(), MIXED_LD.getBytes("UTF-8"));
+		List<String> wrong = new ArrayList<String>();
+		for (SolverAlgorithm alg : SolverAlgorithm.values()) {
+			if (!alg.supportsOpenClasses() || !alg.supportsClosedClasses()) {
+				continue; // refused earlier because of the class types
+			}
+			ExactModel m = read(f);
+			m.setAlgorithmType(alg);
+			try {
+				new SolverDispatcher().solve(m);
+				wrong.add(alg + ": solved");
+			} catch (Exception e) {
+				// not wrapped as "Unhandled exception" or "Error initializing Multiclass solver"
+				if (!(e instanceof UnsupportedModelException) || !e.getMessage().contains("mixed models")) {
+					wrong.add(alg + ": " + e);
+				}
+			}
+		}
+		assertTrue(wrong.isEmpty(), wrong.toString());
+	}
+
 	@Test
 	void fileRoundTripSolvesAndStoresResults(@TempDir File dir) throws Exception {
 		File f = write(repairman(2), new File(dir, "m.xml"));
