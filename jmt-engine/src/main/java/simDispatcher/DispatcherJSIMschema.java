@@ -189,8 +189,12 @@ public class DispatcherJSIMschema {
 		//start time
 		start = System.currentTimeMillis();
 
-		//run simulation
-		sim.run();
+		//run simulation; shut down the timer (if any) even when it fails, or its thread keeps the JVM alive (#90)
+		try {
+			sim.run();
+		} finally {
+			es.shutdownNow();
+		}
 
 		//stop time
 		stop = System.currentTimeMillis();
@@ -198,9 +202,6 @@ public class DispatcherJSIMschema {
 
 		simPaused = false;
 		simFinished = true;
-
-		//shut down simulation timer (if any)
-		es.shutdownNow();
 
 		logger.info("Model " + simModelDefinitionPath + " solved by JSIM in " + Double.toString(elapsed) + " seconds");
 
