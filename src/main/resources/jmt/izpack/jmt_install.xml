@@ -7,8 +7,9 @@
 		The info section.
 	-->
 	<info>
-		<appname>Java Modelling Tools</appname>
-		<appversion>@{jmt.version} version</appversion>
+		<!-- the version makes the default folder, and so the uninstaller, separate for each version (#68) -->
+		<appname>Java Modelling Tools @{jmt.version}</appname>
+		<appversion>@{jmt.version}</appversion>
 		<!--
 		<authors>
 			<author name="Bertoli Marco" />
@@ -33,6 +34,7 @@
 		<run-privileged condition="izpack.windowsinstall" />
 	</info>
 	<variables>
+		<variable name="JMT_VERSION" value="@{jmt.version}" />
 		<!-- This automatically checks the "Create Desktop Shortcuts" button. Default value is "False". -->
 		<variable name="DesktopShortcutCheckboxEnabled" value="true" />
 	</variables>
@@ -100,7 +102,11 @@
 				<include name="JMT.jar" />
 			</fileset>
 		</pack>
-		<pack name="jmt-samples" required="yes" hidden="true">
+		<!-- Samples go to the shared work folder ($USER_HOME/JMT) that every JMT version reads
+		     (Defaults.getWorkingPath). uninstall="false": removing one version must not delete the
+		     samples used by the others or edited by the user. The default override="update" keeps
+		     files the user changed after they were installed. -->
+		<pack name="jmt-samples" required="yes" hidden="true" uninstall="false">
 			<description>The Java Modelling Tools sample files</description>
 			<onSelect name="" />
 			<onDeselect name="" />
