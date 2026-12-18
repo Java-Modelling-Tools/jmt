@@ -523,8 +523,9 @@ public class Queue extends InputSection {
 						} else {
 							if (putStrategies[jobClass] instanceof PreemptiveStrategy) {
 								PreemptiveStrategy preemptiveStrategy = (PreemptiveStrategy) putStrategies[jobClass];
-								Job lastJobInService = ((PreemptiveServer) getOwnerNode().getSection(NodeSection.SERVICE)).getLastJobInfo().getJob();
-								if (preemptiveStrategy.compare(job, lastJobInService) > 0) {
+								PreemptiveServer preemptiveServer = (PreemptiveServer) getOwnerNode().getSection(NodeSection.SERVICE);
+								Job lastJobInService = preemptiveServer.hasJobsInService() ? preemptiveServer.getLastJobInfo().getJob() : null;
+								if (lastJobInService == null || preemptiveStrategy.compare(job, lastJobInService) > 0) {
 									if(server != null) {
 										if (jobsList.size() > 0) {
 											jobSent = getStrategy.get(jobsList, getOwnerNode());
