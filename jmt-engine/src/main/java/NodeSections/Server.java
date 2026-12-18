@@ -1249,6 +1249,15 @@ public class Server extends ServiceSection {
     }
 
     /**
+     * Checks whether the service list has any job in service.
+     *
+     * @return true if at least one job is in service.
+     */
+    public boolean hasJobsInService() {
+        return jobsList.size() > 0;
+    }
+
+    /**
      * Gets the last job info in the service list.
      *
      * @return the last job info in the service list.

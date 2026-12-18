@@ -1,0 +1,546 @@
+<?xml version="1.0" encoding="ISO-8859-1" standalone="no"?>
+<sim xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" disableStatisticStop="false" logDecimalSeparator="." logDelimiter="," logPath="" logReplaceMode="0" maxEvents="-1" maxSamples="1000000" name="preemptive_priority_closed.jsimg" polling="1.0" xsi:noNamespaceSchemaLocation="SIMmodeldefinition.xsd">
+    <userClass customers="1" name="Class1" priority="0" referenceSource="RefStation" softDeadline="-1.0" type="closed"/>
+    <userClass customers="1" name="Class2" priority="1" referenceSource="RefStation" softDeadline="-1.0" type="closed"/>
+    <node name="Router">
+        <section className="Queue">
+            <parameter classPath="java.lang.Integer" name="size">
+                <value>-1</value>
+            </parameter>
+            <parameter array="true" classPath="java.lang.String" name="dropStrategies">
+                <refClass>Class1</refClass>
+                <subParameter classPath="java.lang.String" name="dropStrategy">
+                    <value>drop</value>
+                </subParameter>
+                <refClass>Class2</refClass>
+                <subParameter classPath="java.lang.String" name="dropStrategy">
+                    <value>drop</value>
+                </subParameter>
+            </parameter>
+            <parameter classPath="NetStrategies.QueueGetStrategies.FCFSstrategy" name="FCFSstrategy"/>
+            <parameter array="true" classPath="NetStrategies.QueuePutStrategy" name="QueuePutStrategy">
+                <refClass>Class1</refClass>
+                <subParameter classPath="NetStrategies.QueuePutStrategies.TailStrategy" name="TailStrategy"/>
+                <refClass>Class2</refClass>
+                <subParameter classPath="NetStrategies.QueuePutStrategies.TailStrategy" name="TailStrategy"/>
+            </parameter>
+        </section>
+        <section className="ServiceTunnel"/>
+        <section className="Router">
+            <parameter array="true" classPath="NetStrategies.RoutingStrategy" name="RoutingStrategy">
+                <refClass>Class1</refClass>
+                <subParameter classPath="NetStrategies.RoutingStrategies.EmpiricalStrategy" name="Probabilities">
+                    <subParameter array="true" classPath="random.EmpiricalEntry" name="EmpiricalEntryArray">
+                        <subParameter classPath="random.EmpiricalEntry" name="EmpiricalEntry">
+                            <subParameter classPath="java.lang.String" name="stationName">
+                                <value>RefStation</value>
+                            </subParameter>
+                            <subParameter classPath="java.lang.Double" name="probability">
+                                <value>0.25</value>
+                            </subParameter>
+                        </subParameter>
+                        <subParameter classPath="random.EmpiricalEntry" name="EmpiricalEntry">
+                            <subParameter classPath="java.lang.String" name="stationName">
+                                <value>Station1</value>
+                            </subParameter>
+                            <subParameter classPath="java.lang.Double" name="probability">
+                                <value>0.25</value>
+                            </subParameter>
+                        </subParameter>
+                        <subParameter classPath="random.EmpiricalEntry" name="EmpiricalEntry">
+                            <subParameter classPath="java.lang.String" name="stationName">
+                                <value>Station2</value>
+                            </subParameter>
+                            <subParameter classPath="java.lang.Double" name="probability">
+                                <value>0.25</value>
+                            </subParameter>
+                        </subParameter>
+                        <subParameter classPath="random.EmpiricalEntry" name="EmpiricalEntry">
+                            <subParameter classPath="java.lang.String" name="stationName">
+                                <value>Station3</value>
+                            </subParameter>
+                            <subParameter classPath="java.lang.Double" name="probability">
+                                <value>0.25</value>
+                            </subParameter>
+                        </subParameter>
+                    </subParameter>
+                </subParameter>
+                <refClass>Class2</refClass>
+                <subParameter classPath="NetStrategies.RoutingStrategies.EmpiricalStrategy" name="Probabilities">
+                    <subParameter array="true" classPath="random.EmpiricalEntry" name="EmpiricalEntryArray">
+                        <subParameter classPath="random.EmpiricalEntry" name="EmpiricalEntry">
+                            <subParameter classPath="java.lang.String" name="stationName">
+                                <value>RefStation</value>
+                            </subParameter>
+                            <subParameter classPath="java.lang.Double" name="probability">
+                                <value>0.25</value>
+                            </subParameter>
+                        </subParameter>
+                        <subParameter classPath="random.EmpiricalEntry" name="EmpiricalEntry">
+                            <subParameter classPath="java.lang.String" name="stationName">
+                                <value>Station1</value>
+                            </subParameter>
+                            <subParameter classPath="java.lang.Double" name="probability">
+                                <value>0.25</value>
+                            </subParameter>
+                        </subParameter>
+                        <subParameter classPath="random.EmpiricalEntry" name="EmpiricalEntry">
+                            <subParameter classPath="java.lang.String" name="stationName">
+                                <value>Station2</value>
+                            </subParameter>
+                            <subParameter classPath="java.lang.Double" name="probability">
+                                <value>0.25</value>
+                            </subParameter>
+                        </subParameter>
+                        <subParameter classPath="random.EmpiricalEntry" name="EmpiricalEntry">
+                            <subParameter classPath="java.lang.String" name="stationName">
+                                <value>Station3</value>
+                            </subParameter>
+                            <subParameter classPath="java.lang.Double" name="probability">
+                                <value>0.25</value>
+                            </subParameter>
+                        </subParameter>
+                    </subParameter>
+                </subParameter>
+            </parameter>
+        </section>
+    </node>
+    <node name="RefStation">
+        <section className="Queue">
+            <parameter classPath="java.lang.Integer" name="size">
+                <value>-1</value>
+            </parameter>
+            <parameter array="true" classPath="java.lang.String" name="dropStrategies">
+                <refClass>Class1</refClass>
+                <subParameter classPath="java.lang.String" name="dropStrategy">
+                    <value>drop</value>
+                </subParameter>
+                <refClass>Class2</refClass>
+                <subParameter classPath="java.lang.String" name="dropStrategy">
+                    <value>drop</value>
+                </subParameter>
+            </parameter>
+            <parameter classPath="NetStrategies.QueueGetStrategies.FCFSstrategy" name="FCFSstrategy"/>
+            <parameter array="true" classPath="NetStrategies.QueuePutStrategy" name="QueuePutStrategy">
+                <refClass>Class1</refClass>
+                <subParameter classPath="NetStrategies.QueuePutStrategies.TailStrategy" name="TailStrategy"/>
+                <refClass>Class2</refClass>
+                <subParameter classPath="NetStrategies.QueuePutStrategies.TailStrategy" name="TailStrategy"/>
+            </parameter>
+        </section>
+        <section className="ServiceTunnel"/>
+        <section className="Router">
+            <parameter array="true" classPath="NetStrategies.RoutingStrategy" name="RoutingStrategy">
+                <refClass>Class1</refClass>
+                <subParameter classPath="NetStrategies.RoutingStrategies.RandomStrategy" name="Random"/>
+                <refClass>Class2</refClass>
+                <subParameter classPath="NetStrategies.RoutingStrategies.RandomStrategy" name="Random"/>
+            </parameter>
+        </section>
+    </node>
+    <node name="Station1">
+        <classSoftDeadlines>
+            <softDeadline>0.0</softDeadline>
+            <softDeadline>0.0</softDeadline>
+        </classSoftDeadlines>
+        <quantumSize>
+            <quantaSize>0.0</quantaSize>
+        </quantumSize>
+        <quantumSwitchoverTime>
+            <quantumSwitchoverTime>0.0</quantumSwitchoverTime>
+        </quantumSwitchoverTime>
+        <section className="Queue">
+            <parameter classPath="java.lang.Integer" name="size">
+                <value>-1</value>
+            </parameter>
+            <parameter array="true" classPath="java.lang.String" name="dropStrategies">
+                <refClass>Class1</refClass>
+                <subParameter classPath="java.lang.String" name="dropStrategy">
+                    <value>drop</value>
+                </subParameter>
+                <refClass>Class2</refClass>
+                <subParameter classPath="java.lang.String" name="dropStrategy">
+                    <value>drop</value>
+                </subParameter>
+            </parameter>
+            <parameter classPath="NetStrategies.QueueGetStrategies.FCFSstrategy" name="FCFSstrategy"/>
+            <parameter array="true" classPath="NetStrategies.QueuePutStrategy" name="QueuePutStrategy">
+                <refClass>Class1</refClass>
+                <subParameter classPath="NetStrategies.QueuePutStrategies.TailStrategy" name="TailStrategy"/>
+                <refClass>Class2</refClass>
+                <subParameter classPath="NetStrategies.QueuePutStrategies.TailStrategy" name="TailStrategy"/>
+            </parameter>
+        </section>
+        <section className="PSServer">
+            <parameter classPath="java.lang.Integer" name="maxJobs">
+                <value>1</value>
+            </parameter>
+            <parameter classPath="java.lang.Integer" name="maxRunning">
+                <value>-1</value>
+            </parameter>
+            <parameter array="true" classPath="java.lang.Integer" name="numberOfVisits">
+                <refClass>Class1</refClass>
+                <subParameter classPath="java.lang.Integer" name="numberOfVisits">
+                    <value>1</value>
+                </subParameter>
+                <refClass>Class2</refClass>
+                <subParameter classPath="java.lang.Integer" name="numberOfVisits">
+                    <value>1</value>
+                </subParameter>
+            </parameter>
+            <parameter array="true" classPath="NetStrategies.ServiceStrategy" name="ServiceStrategy">
+                <refClass>Class1</refClass>
+                <subParameter classPath="NetStrategies.ServiceStrategies.ServiceTimeStrategy" name="ServiceTimeStrategy">
+                    <subParameter classPath="random.Exponential" name="Exponential"/>
+                    <subParameter classPath="random.ExponentialPar" name="distrPar">
+                        <subParameter classPath="java.lang.Double" name="lambda">
+                            <value>3.1746031746031744</value>
+                        </subParameter>
+                    </subParameter>
+                </subParameter>
+                <refClass>Class2</refClass>
+                <subParameter classPath="NetStrategies.ServiceStrategies.ServiceTimeStrategy" name="ServiceTimeStrategy">
+                    <subParameter classPath="random.Exponential" name="Exponential"/>
+                    <subParameter classPath="random.ExponentialPar" name="distrPar">
+                        <subParameter classPath="java.lang.Double" name="lambda">
+                            <value>0.7194244604316548</value>
+                        </subParameter>
+                    </subParameter>
+                </subParameter>
+            </parameter>
+            <parameter classPath="java.lang.Boolean" name="PSPriorityUsed">
+                <value>false</value>
+            </parameter>
+            <parameter array="true" classPath="NetStrategies.PSStrategy" name="PSStrategy">
+                <refClass>Class1</refClass>
+                <subParameter classPath="NetStrategies.PSStrategies.EPSStrategy" name="EPSStrategy"/>
+                <refClass>Class2</refClass>
+                <subParameter classPath="NetStrategies.PSStrategies.EPSStrategy" name="EPSStrategy"/>
+            </parameter>
+            <parameter array="true" classPath="java.lang.Double" name="serviceWeights">
+                <refClass>Class1</refClass>
+                <subParameter classPath="java.lang.Double" name="serviceWeight">
+                    <value>1.0</value>
+                </subParameter>
+                <refClass>Class2</refClass>
+                <subParameter classPath="java.lang.Double" name="serviceWeight">
+                    <value>1.0</value>
+                </subParameter>
+            </parameter>
+            <parameter classPath="java.util.HashMap" map="true" name="advancedFeatures">
+                <subParameter array="true" classPath="java.lang.Integer" name="classParallelism">
+                    <refClass>Class1</refClass>
+                    <subParameter classPath="java.lang.Integer" name="serverParallelism">
+                        <value>1</value>
+                    </subParameter>
+                    <refClass>Class2</refClass>
+                    <subParameter classPath="java.lang.Integer" name="serverParallelism">
+                        <value>1</value>
+                    </subParameter>
+                </subParameter>
+                <subParameter array="true" classPath="java.lang.String" name="serverNames">
+                    <subParameter classPath="java.lang.String" name="serverTypesNames">
+                        <value>Station1 - Server Type 1</value>
+                    </subParameter>
+                </subParameter>
+                <subParameter array="true" classPath="java.lang.Integer" name="serversPerServerType">
+                    <subParameter classPath="java.lang.Integer" name="serverTypesNumOfServers">
+                        <value>1</value>
+                    </subParameter>
+                </subParameter>
+                <subParameter array="true" classPath="java.lang.Object" name="serverCompatibilities">
+                    <subParameter array="true" classPath="java.lang.Boolean" name="serverTypesCompatibilities">
+                        <subParameter classPath="java.lang.Boolean" name="compatibilities">
+                            <value>true</value>
+                        </subParameter>
+                        <subParameter classPath="java.lang.Boolean" name="compatibilities">
+                            <value>true</value>
+                        </subParameter>
+                    </subParameter>
+                </subParameter>
+                <subParameter classPath="java.lang.String" name="schedulingPolicy">
+                    <value>ALIS (Assign Longest Idle Server)</value>
+                </subParameter>
+                <subParameter classPath="NetStrategies.VacationStrategies.NoVacationStrategy" name="vacationStrategy"/>
+            </parameter>
+        </section>
+        <section className="Router">
+            <parameter array="true" classPath="NetStrategies.RoutingStrategy" name="RoutingStrategy">
+                <refClass>Class1</refClass>
+                <subParameter classPath="NetStrategies.RoutingStrategies.RandomStrategy" name="Random"/>
+                <refClass>Class2</refClass>
+                <subParameter classPath="NetStrategies.RoutingStrategies.RandomStrategy" name="Random"/>
+            </parameter>
+        </section>
+    </node>
+    <node name="Station2">
+        <classSoftDeadlines>
+            <softDeadline>0.0</softDeadline>
+            <softDeadline>0.0</softDeadline>
+        </classSoftDeadlines>
+        <quantumSize>
+            <quantaSize>0.0</quantaSize>
+        </quantumSize>
+        <quantumSwitchoverTime>
+            <quantumSwitchoverTime>0.0</quantumSwitchoverTime>
+        </quantumSwitchoverTime>
+        <section className="Queue">
+            <parameter classPath="java.lang.Integer" name="size">
+                <value>-1</value>
+            </parameter>
+            <parameter array="true" classPath="java.lang.String" name="dropStrategies">
+                <refClass>Class1</refClass>
+                <subParameter classPath="java.lang.String" name="dropStrategy">
+                    <value>drop</value>
+                </subParameter>
+                <refClass>Class2</refClass>
+                <subParameter classPath="java.lang.String" name="dropStrategy">
+                    <value>drop</value>
+                </subParameter>
+            </parameter>
+            <parameter classPath="NetStrategies.QueueGetStrategies.FCFSstrategy" name="FCFSstrategy"/>
+            <parameter array="true" classPath="NetStrategies.QueuePutStrategy" name="QueuePutStrategy">
+                <refClass>Class1</refClass>
+                <subParameter classPath="NetStrategies.QueuePutStrategies.TailStrategyPriority" name="TailStrategyPriority"/>
+                <refClass>Class2</refClass>
+                <subParameter classPath="NetStrategies.QueuePutStrategies.TailStrategyPriority" name="TailStrategyPriority"/>
+            </parameter>
+        </section>
+        <section className="Server">
+            <parameter classPath="java.lang.Integer" name="maxJobs">
+                <value>1</value>
+            </parameter>
+            <parameter array="true" classPath="java.lang.Integer" name="numberOfVisits">
+                <refClass>Class1</refClass>
+                <subParameter classPath="java.lang.Integer" name="numberOfVisits">
+                    <value>1</value>
+                </subParameter>
+                <refClass>Class2</refClass>
+                <subParameter classPath="java.lang.Integer" name="numberOfVisits">
+                    <value>1</value>
+                </subParameter>
+            </parameter>
+            <parameter array="true" classPath="NetStrategies.ServiceStrategy" name="ServiceStrategy">
+                <refClass>Class1</refClass>
+                <subParameter classPath="NetStrategies.ServiceStrategies.ServiceTimeStrategy" name="ServiceTimeStrategy">
+                    <subParameter classPath="random.Exponential" name="Exponential"/>
+                    <subParameter classPath="random.ExponentialPar" name="distrPar">
+                        <subParameter classPath="java.lang.Double" name="lambda">
+                            <value>1.7921146953405016</value>
+                        </subParameter>
+                    </subParameter>
+                </subParameter>
+                <refClass>Class2</refClass>
+                <subParameter classPath="NetStrategies.ServiceStrategies.ServiceTimeStrategy" name="ServiceTimeStrategy">
+                    <subParameter classPath="random.Exponential" name="Exponential"/>
+                    <subParameter classPath="random.ExponentialPar" name="distrPar">
+                        <subParameter classPath="java.lang.Double" name="lambda">
+                            <value>83.33333333333333</value>
+                        </subParameter>
+                    </subParameter>
+                </subParameter>
+            </parameter>
+            <parameter classPath="java.util.HashMap" map="true" name="advancedFeatures">
+                <subParameter array="true" classPath="java.lang.Integer" name="classParallelism">
+                    <refClass>Class1</refClass>
+                    <subParameter classPath="java.lang.Integer" name="serverParallelism">
+                        <value>1</value>
+                    </subParameter>
+                    <refClass>Class2</refClass>
+                    <subParameter classPath="java.lang.Integer" name="serverParallelism">
+                        <value>1</value>
+                    </subParameter>
+                </subParameter>
+                <subParameter array="true" classPath="java.lang.String" name="serverNames">
+                    <subParameter classPath="java.lang.String" name="serverTypesNames">
+                        <value>Station2 - Server Type 1</value>
+                    </subParameter>
+                </subParameter>
+                <subParameter array="true" classPath="java.lang.Integer" name="serversPerServerType">
+                    <subParameter classPath="java.lang.Integer" name="serverTypesNumOfServers">
+                        <value>1</value>
+                    </subParameter>
+                </subParameter>
+                <subParameter array="true" classPath="java.lang.Object" name="serverCompatibilities">
+                    <subParameter array="true" classPath="java.lang.Boolean" name="serverTypesCompatibilities">
+                        <subParameter classPath="java.lang.Boolean" name="compatibilities">
+                            <value>true</value>
+                        </subParameter>
+                        <subParameter classPath="java.lang.Boolean" name="compatibilities">
+                            <value>true</value>
+                        </subParameter>
+                    </subParameter>
+                </subParameter>
+                <subParameter classPath="java.lang.String" name="schedulingPolicy">
+                    <value>ALIS (Assign Longest Idle Server)</value>
+                </subParameter>
+                <subParameter classPath="NetStrategies.VacationStrategies.NoVacationStrategy" name="vacationStrategy"/>
+            </parameter>
+        </section>
+        <section className="Router">
+            <parameter array="true" classPath="NetStrategies.RoutingStrategy" name="RoutingStrategy">
+                <refClass>Class1</refClass>
+                <subParameter classPath="NetStrategies.RoutingStrategies.RandomStrategy" name="Random"/>
+                <refClass>Class2</refClass>
+                <subParameter classPath="NetStrategies.RoutingStrategies.RandomStrategy" name="Random"/>
+            </parameter>
+        </section>
+    </node>
+    <node name="Station3">
+        <classSoftDeadlines>
+            <softDeadline>0.0</softDeadline>
+            <softDeadline>0.0</softDeadline>
+        </classSoftDeadlines>
+        <quantumSize>
+            <quantaSize>0.0</quantaSize>
+        </quantumSize>
+        <quantumSwitchoverTime>
+            <quantumSwitchoverTime>0.0</quantumSwitchoverTime>
+        </quantumSwitchoverTime>
+        <section className="Queue">
+            <parameter classPath="java.lang.Integer" name="size">
+                <value>-1</value>
+            </parameter>
+            <parameter array="true" classPath="java.lang.String" name="dropStrategies">
+                <refClass>Class1</refClass>
+                <subParameter classPath="java.lang.String" name="dropStrategy">
+                    <value>drop</value>
+                </subParameter>
+                <refClass>Class2</refClass>
+                <subParameter classPath="java.lang.String" name="dropStrategy">
+                    <value>drop</value>
+                </subParameter>
+            </parameter>
+            <parameter classPath="NetStrategies.QueueGetStrategies.FCFSstrategy" name="FCFSstrategy"/>
+            <parameter array="true" classPath="NetStrategies.QueuePutStrategy" name="QueuePutStrategy">
+                <refClass>Class1</refClass>
+                <subParameter classPath="NetStrategies.QueuePutStrategies.FCFSPRStrategy" name="FCFSPRStrategy"/>
+                <refClass>Class2</refClass>
+                <subParameter classPath="NetStrategies.QueuePutStrategies.FCFSPRStrategy" name="FCFSPRStrategy"/>
+            </parameter>
+        </section>
+        <section className="PreemptiveServer">
+            <parameter classPath="java.lang.Integer" name="maxJobs">
+                <value>1</value>
+            </parameter>
+            <parameter array="true" classPath="java.lang.Integer" name="numberOfVisits">
+                <refClass>Class1</refClass>
+                <subParameter classPath="java.lang.Integer" name="numberOfVisits">
+                    <value>1</value>
+                </subParameter>
+                <refClass>Class2</refClass>
+                <subParameter classPath="java.lang.Integer" name="numberOfVisits">
+                    <value>1</value>
+                </subParameter>
+            </parameter>
+            <parameter array="true" classPath="NetStrategies.ServiceStrategy" name="ServiceStrategy">
+                <refClass>Class1</refClass>
+                <subParameter classPath="NetStrategies.ServiceStrategies.ServiceTimeStrategy" name="ServiceTimeStrategy">
+                    <subParameter classPath="random.Exponential" name="Exponential"/>
+                    <subParameter classPath="random.ExponentialPar" name="distrPar">
+                        <subParameter classPath="java.lang.Double" name="lambda">
+                            <value>0.09444654325651682</value>
+                        </subParameter>
+                    </subParameter>
+                </subParameter>
+                <refClass>Class2</refClass>
+                <subParameter classPath="NetStrategies.ServiceStrategies.ServiceTimeStrategy" name="ServiceTimeStrategy">
+                    <subParameter classPath="random.Exponential" name="Exponential"/>
+                    <subParameter classPath="random.ExponentialPar" name="distrPar">
+                        <subParameter classPath="java.lang.Double" name="lambda">
+                            <value>0.8431703204047218</value>
+                        </subParameter>
+                    </subParameter>
+                </subParameter>
+            </parameter>
+            <parameter classPath="java.util.HashMap" map="true" name="advancedFeatures">
+                <subParameter array="true" classPath="NetStrategies.QueuePutStrategy" name="preemptiveStrategies">
+                    <refClass>Class1</refClass>
+                    <subParameter classPath="NetStrategies.QueuePutStrategies.FCFSPRStrategy" name="FCFSPRStrategy"/>
+                    <refClass>Class2</refClass>
+                    <subParameter classPath="NetStrategies.QueuePutStrategies.FCFSPRStrategy" name="FCFSPRStrategy"/>
+                </subParameter>
+                <subParameter array="true" classPath="java.lang.Integer" name="classParallelism">
+                    <refClass>Class1</refClass>
+                    <subParameter classPath="java.lang.Integer" name="serverParallelism">
+                        <value>1</value>
+                    </subParameter>
+                    <refClass>Class2</refClass>
+                    <subParameter classPath="java.lang.Integer" name="serverParallelism">
+                        <value>1</value>
+                    </subParameter>
+                </subParameter>
+                <subParameter array="true" classPath="java.lang.String" name="serverNames">
+                    <subParameter classPath="java.lang.String" name="serverTypesNames">
+                        <value>Station3 - Server Type 1</value>
+                    </subParameter>
+                </subParameter>
+                <subParameter array="true" classPath="java.lang.Integer" name="serversPerServerType">
+                    <subParameter classPath="java.lang.Integer" name="serverTypesNumOfServers">
+                        <value>1</value>
+                    </subParameter>
+                </subParameter>
+                <subParameter array="true" classPath="java.lang.Object" name="serverCompatibilities">
+                    <subParameter array="true" classPath="java.lang.Boolean" name="serverTypesCompatibilities">
+                        <subParameter classPath="java.lang.Boolean" name="compatibilities">
+                            <value>true</value>
+                        </subParameter>
+                        <subParameter classPath="java.lang.Boolean" name="compatibilities">
+                            <value>true</value>
+                        </subParameter>
+                    </subParameter>
+                </subParameter>
+                <subParameter classPath="java.lang.String" name="schedulingPolicy">
+                    <value>ALIS (Assign Longest Idle Server)</value>
+                </subParameter>
+                <subParameter classPath="NetStrategies.VacationStrategies.NoVacationStrategy" name="vacationStrategy"/>
+            </parameter>
+        </section>
+        <section className="Router">
+            <parameter array="true" classPath="NetStrategies.RoutingStrategy" name="RoutingStrategy">
+                <refClass>Class1</refClass>
+                <subParameter classPath="NetStrategies.RoutingStrategies.RandomStrategy" name="Random"/>
+                <refClass>Class2</refClass>
+                <subParameter classPath="NetStrategies.RoutingStrategies.RandomStrategy" name="Random"/>
+            </parameter>
+        </section>
+    </node>
+    <measure alpha="0.01" name="Station1_Class1_Number of Customers" nodeType="station" precision="0.03" referenceNode="Station1" referenceUserClass="Class1" type="Number of Customers" verbose="false"/>
+    <measure alpha="0.01" name="Station1_Class1_Residence Time" nodeType="station" precision="0.03" referenceNode="Station1" referenceUserClass="Class1" type="Residence Time" verbose="false"/>
+    <measure alpha="0.01" name="Station1_Class1_Utilization" nodeType="station" precision="0.03" referenceNode="Station1" referenceUserClass="Class1" type="Utilization" verbose="false"/>
+    <measure alpha="0.01" name="Station1_Class1_Throughput" nodeType="station" precision="0.03" referenceNode="Station1" referenceUserClass="Class1" type="Throughput" verbose="false"/>
+    <measure alpha="0.01" name="Station2_Class1_Number of Customers" nodeType="station" precision="0.03" referenceNode="Station2" referenceUserClass="Class1" type="Number of Customers" verbose="false"/>
+    <measure alpha="0.01" name="Station2_Class1_Residence Time" nodeType="station" precision="0.03" referenceNode="Station2" referenceUserClass="Class1" type="Residence Time" verbose="false"/>
+    <measure alpha="0.01" name="Station2_Class1_Utilization" nodeType="station" precision="0.03" referenceNode="Station2" referenceUserClass="Class1" type="Utilization" verbose="false"/>
+    <measure alpha="0.01" name="Station2_Class1_Throughput" nodeType="station" precision="0.03" referenceNode="Station2" referenceUserClass="Class1" type="Throughput" verbose="false"/>
+    <measure alpha="0.01" name="Station3_Class1_Number of Customers" nodeType="station" precision="0.03" referenceNode="Station3" referenceUserClass="Class1" type="Number of Customers" verbose="false"/>
+    <measure alpha="0.01" name="Station3_Class1_Residence Time" nodeType="station" precision="0.03" referenceNode="Station3" referenceUserClass="Class1" type="Residence Time" verbose="false"/>
+    <measure alpha="0.01" name="Station3_Class1_Utilization" nodeType="station" precision="0.03" referenceNode="Station3" referenceUserClass="Class1" type="Utilization" verbose="false"/>
+    <measure alpha="0.01" name="Station3_Class1_Throughput" nodeType="station" precision="0.03" referenceNode="Station3" referenceUserClass="Class1" type="Throughput" verbose="false"/>
+    <measure alpha="0.01" name="Station1_Class2_Number of Customers" nodeType="station" precision="0.03" referenceNode="Station1" referenceUserClass="Class2" type="Number of Customers" verbose="false"/>
+    <measure alpha="0.01" name="Station1_Class2_Residence Time" nodeType="station" precision="0.03" referenceNode="Station1" referenceUserClass="Class2" type="Residence Time" verbose="false"/>
+    <measure alpha="0.01" name="Station1_Class2_Utilization" nodeType="station" precision="0.03" referenceNode="Station1" referenceUserClass="Class2" type="Utilization" verbose="false"/>
+    <measure alpha="0.01" name="Station1_Class2_Throughput" nodeType="station" precision="0.03" referenceNode="Station1" referenceUserClass="Class2" type="Throughput" verbose="false"/>
+    <measure alpha="0.01" name="Station2_Class2_Number of Customers" nodeType="station" precision="0.03" referenceNode="Station2" referenceUserClass="Class2" type="Number of Customers" verbose="false"/>
+    <measure alpha="0.01" name="Station2_Class2_Residence Time" nodeType="station" precision="0.03" referenceNode="Station2" referenceUserClass="Class2" type="Residence Time" verbose="false"/>
+    <measure alpha="0.01" name="Station2_Class2_Utilization" nodeType="station" precision="0.03" referenceNode="Station2" referenceUserClass="Class2" type="Utilization" verbose="false"/>
+    <measure alpha="0.01" name="Station2_Class2_Throughput" nodeType="station" precision="0.03" referenceNode="Station2" referenceUserClass="Class2" type="Throughput" verbose="false"/>
+    <measure alpha="0.01" name="Station3_Class2_Number of Customers" nodeType="station" precision="0.03" referenceNode="Station3" referenceUserClass="Class2" type="Number of Customers" verbose="false"/>
+    <measure alpha="0.01" name="Station3_Class2_Residence Time" nodeType="station" precision="0.03" referenceNode="Station3" referenceUserClass="Class2" type="Residence Time" verbose="false"/>
+    <measure alpha="0.01" name="Station3_Class2_Utilization" nodeType="station" precision="0.03" referenceNode="Station3" referenceUserClass="Class2" type="Utilization" verbose="false"/>
+    <measure alpha="0.01" name="Station3_Class2_Throughput" nodeType="station" precision="0.03" referenceNode="Station3" referenceUserClass="Class2" type="Throughput" verbose="false"/>
+    <connection source="Router" target="RefStation"/>
+    <connection source="Router" target="Station1"/>
+    <connection source="Router" target="Station2"/>
+    <connection source="Router" target="Station3"/>
+    <connection source="RefStation" target="Router"/>
+    <connection source="Station1" target="Router"/>
+    <connection source="Station2" target="Router"/>
+    <connection source="Station3" target="Router"/>
+    <preload>
+        <stationPopulations stationName="RefStation">
+            <classPopulation population="1" refClass="Class1"/>
+            <classPopulation population="1" refClass="Class2"/>
+        </stationPopulations>
+    </preload>
+</sim>
