@@ -413,7 +413,7 @@ public class JMVAWizard extends Wizard implements JMVAController {
 					JOptionPane.WARNING_MESSAGE);
 			if (resultValue == JOptionPane.YES_OPTION) {
 				save();
-				return true;
+				return data.isChanged(); // still unsaved: the save was cancelled or failed
 			}
 			if (resultValue == JOptionPane.CANCEL_OPTION) {
 				return true;

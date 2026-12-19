@@ -449,6 +449,7 @@ public class JSIMWizMain extends Wizard implements GuiInterface {
 		int status = modelLoader.saveModel(model, this, currentFile);
 		if (status == ModelLoader.FAILURE) {
 			showErrorMessage(modelLoader.getFailureMotivation());
+			return;
 		}
 		setTitle(WINDOW_TITLE + " - " + currentFile.getName());
 		model.resetSaveState();
@@ -1056,7 +1057,7 @@ public class JSIMWizMain extends Wizard implements GuiInterface {
 			int resultValue = JOptionPane.showConfirmDialog(this, msg, "JSIM - Warning", JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.WARNING_MESSAGE);
 			if (resultValue == JOptionPane.YES_OPTION) {
 				saveFile();
-				return true;
+				return model.toBeSaved(); // still unsaved: the save was cancelled or failed
 			}
 			if (resultValue == JOptionPane.CANCEL_OPTION) {
 				return true;

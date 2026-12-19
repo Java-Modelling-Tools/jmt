@@ -2394,7 +2394,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 					JOptionPane.WARNING_MESSAGE);
 			if (resultValue == JOptionPane.YES_OPTION) {
 				saveModel();
-				return true;
+				return model.toBeSaved(); // still unsaved: the save was cancelled or failed
 			}
 			if (resultValue == JOptionPane.CANCEL_OPTION) {
 				return true;
