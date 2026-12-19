@@ -18,6 +18,7 @@
 
 package jsimgraph.mainGui;
 
+import jsimgraph.JGraphMod.JmtJGraph;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.event.ItemEvent;
@@ -60,7 +61,10 @@ public class JSIMGraphMain extends JMTFrame {
 	protected JMTToolBar toolbar;//main toolbar
 	protected JMTMenuBar menu;//main menu
 	protected GraphMouseListener ml;//mouse listener of the JGraph
-	protected JScrollPane scroll;//panel that contains the JGraph component
+	protected JScrollPane scroll;
+	/** What fills the centre: the scroll pane, or the scroll pane with the minimap over it. */
+	private JComponent canvas;
+	private Minimap minimap;//panel that contains the JGraph component
 
 	protected JPanel mainPane;//panel that contains the "scroll"
 
@@ -80,6 +84,7 @@ public class JSIMGraphMain extends JMTFrame {
 		setJMenuBar(menu);
 
 		toolbar = mediator.createToolbar();
+		mediator.bindZoomKeys(getRootPane());
 		getContentPane().setLayout(new MultiBorderLayout());
 		getContentPane().add(toolbar, BorderLayout.NORTH);
 		// Uncomment to set vertical orientation for the component bar in JSIMGraph
@@ -97,7 +102,8 @@ public class JSIMGraphMain extends JMTFrame {
 		mediator.setMouseListener(ml);
 
 		scroll = new JScrollPane();
-		mainPane.add(scroll, BorderLayout.CENTER);
+		canvas = scroll;
+		mainPane.add(canvas, BorderLayout.CENTER);
 		centerWindow(Defaults.getAsInteger("JSIMWindowWidth").intValue(), Defaults.getAsInteger("JSIMWindowHeight").intValue());
 		setVisible(true);
 	}
@@ -107,10 +113,70 @@ public class JSIMGraphMain extends JMTFrame {
 	 * @param newGraph
 	 */
 	public void setGraph(JGraph newGraph) {
-		mainPane.remove(scroll);
+		removeCanvas();
 		scroll = new JScrollPane(newGraph);
-		mainPane.add(scroll, BorderLayout.CENTER);
+		minimap = new Minimap(newGraph, scroll.getViewport());
+		minimap.setVisible(Defaults.getAsBoolean("JSIMShowMinimap"));
+		canvas = overlay(scroll, minimap);
+		mainPane.add(canvas, BorderLayout.CENTER);
+		updateScrollPadding();
 		getContentPane().validate();
+	}
+
+	public void setMinimapVisible(boolean visible) {
+		if (minimap != null) {
+			minimap.setVisible(visible);
+			updateScrollPadding();
+		}
+	}
+
+	/** The corner of the canvas the minimap takes, with its inset; empty when it is hidden. */
+	public Dimension getMinimapSpace() {
+		if (minimap == null || !minimap.isVisible()) {
+			return new Dimension();
+		}
+		Dimension size = minimap.getPreferredSize();
+		return new Dimension(size.width + 10, size.height + 10);
+	}
+
+	private void updateScrollPadding() {
+		Object view = scroll.getViewport().getView();
+		if (view instanceof JmtJGraph) {
+			((JmtJGraph) view).setScrollPadding(getMinimapSpace());
+		}
+	}
+
+	private void removeCanvas() {
+		mainPane.remove(canvas);
+		if (minimap != null) {
+			minimap.dispose();
+			minimap = null;
+		}
+	}
+
+	/** The scroll pane with the minimap over its bottom-right corner, clear of the scrollbars. */
+	private static JLayeredPane overlay(final JScrollPane scroll, final Minimap minimap) {
+		JLayeredPane pane = new JLayeredPane() {
+			private static final long serialVersionUID = 1L;
+
+			@Override
+			public void doLayout() {
+				scroll.setBounds(0, 0, getWidth(), getHeight());
+				Dimension size = minimap.getPreferredSize();
+				int right = 10 + scroll.getVerticalScrollBar().getPreferredSize().width;
+				int bottom = 10 + scroll.getHorizontalScrollBar().getPreferredSize().height;
+				minimap.setBounds(getWidth() - size.width - right, getHeight() - size.height - bottom,
+						size.width, size.height);
+			}
+
+			@Override
+			public Dimension getPreferredSize() {
+				return scroll.getPreferredSize();
+			}
+		};
+		pane.add(scroll, JLayeredPane.DEFAULT_LAYER);
+		pane.add(minimap, JLayeredPane.PALETTE_LAYER);
+		return pane;
 	}
 
 	/* (non-Javadoc)
@@ -146,7 +212,7 @@ public class JSIMGraphMain extends JMTFrame {
 	 *
 	 */
 	public void removeGraph() {
-		mainPane.remove(scroll);
+		removeCanvas();
 		getContentPane().repaint();
 	}
 

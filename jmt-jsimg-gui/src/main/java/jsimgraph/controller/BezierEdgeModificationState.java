@@ -86,7 +86,7 @@ public class BezierEdgeModificationState extends UIStateDefault {
 		if (state.equals("SELECT") || state.equals("DEL_POINT") || state.equals("UNLOCK") || state.equals("BREAK") || state.equals("ADD_TGTS")) {
 			if (selectedPoint == null && (!e.isConsumed()) ){
 				boolean pressedOnControlPoint = false;
-				if (selectControlPoint(e.getPoint())){
+				if (selectControlPoint(mediator.toModel(e.getPoint()))){
 					pressedOnControlPoint =true;
 
 					if (state.equals("UNLOCK") && (typeControlPoint==1 || typeControlPoint ==2)){
@@ -106,7 +106,7 @@ public class BezierEdgeModificationState extends UIStateDefault {
 		if(state.equals("ADD_POINT")){
 			if (!e.isConsumed()){
 				boolean pressedOnArc = false;
-				if (selectArc(e.getPoint())){
+				if (selectArc(mediator.toModel(e.getPoint()))){
 					pressedOnArc =true;
 				}
 				if (!pressedOnArc){
@@ -125,34 +125,34 @@ public class BezierEdgeModificationState extends UIStateDefault {
 	public void handleMove(MouseEvent e) {
 		if (!e.isConsumed()) {
 			if (state.equals("SELECT") || state.equals("DEL_POINT")) {
-				Graphics2D g = mediator.getGraphGraphics();
-				highlightPoints(g, e.getPoint());
+				Graphics2D g = mediator.getModelGraphics();
+				highlightPoints(g, mediator.toModel(e.getPoint()));
 
-				current = mediator.snap(e.getPoint());
+				current = mediator.snapModel(mediator.toModel(e.getPoint()));
 			}
 			if (state.equals("UNLOCK")) {
-				Graphics2D g = mediator.getGraphGraphics();
-				highlightTangentsPoints(g, e.getPoint());
+				Graphics2D g = mediator.getModelGraphics();
+				highlightTangentsPoints(g, mediator.toModel(e.getPoint()));
 
-				current = mediator.snap(e.getPoint());
+				current = mediator.snapModel(mediator.toModel(e.getPoint()));
 			}
 			if (state.equals("BREAK")){
-				Graphics2D g = mediator.getGraphGraphics();
-				highlightIntermediaryPoints(g, e.getPoint());
+				Graphics2D g = mediator.getModelGraphics();
+				highlightIntermediaryPoints(g, mediator.toModel(e.getPoint()));
 
-				current = mediator.snap(e.getPoint());
+				current = mediator.snapModel(mediator.toModel(e.getPoint()));
 			}
 			if (state.equals("ADD_TGTS")){
-				Graphics2D g = mediator.getGraphGraphics();
-				highlightSharpIntermediaryPoint(g, e.getPoint());
+				Graphics2D g = mediator.getModelGraphics();
+				highlightSharpIntermediaryPoint(g, mediator.toModel(e.getPoint()));
 
-				current = mediator.snap(e.getPoint());
+				current = mediator.snapModel(mediator.toModel(e.getPoint()));
 			}
 			if (state.equals("ADD_POINT")){
-				Graphics2D g = mediator.getGraphGraphics();
-				highlightArc(g, e.getPoint());
+				Graphics2D g = mediator.getModelGraphics();
+				highlightArc(g, mediator.toModel(e.getPoint()));
 
-				current = mediator.snap(e.getPoint());
+				current = mediator.snapModel(mediator.toModel(e.getPoint()));
 			}
 			e.consume();
 		}
@@ -164,13 +164,13 @@ public class BezierEdgeModificationState extends UIStateDefault {
 			if (state.equals("SELECT")){
 				if (!isFirstPoint(typeControlPoint, Integer.parseInt(indexCurrentArc)) && !isLastPoint(typeControlPoint, Integer.parseInt(indexCurrentArc))) {
 					if (!e.isConsumed()) {
-						Graphics2D g = mediator.getGraphGraphics();
+						Graphics2D g = mediator.getModelGraphics();
 						//If broken arc, highlight other point of the broken piece
-						highlightBrokenArcMergingPoint(g, e.getPoint());
+						highlightBrokenArcMergingPoint(g, mediator.toModel(e.getPoint()));
 
 						drawOverlay(g);
 
-						current = mediator.snap(e.getPoint());
+						current = mediator.snapModel(mediator.toModel(e.getPoint()));
 
 						moveControlPoints();
 
@@ -180,9 +180,9 @@ public class BezierEdgeModificationState extends UIStateDefault {
 				}
 				else {
 					if (!e.isConsumed()) {
-						Graphics2D g = mediator.getGraphGraphics();
+						Graphics2D g = mediator.getModelGraphics();
 
-						current = mediator.snap(e.getPoint());
+						current = mediator.snapModel(mediator.toModel(e.getPoint()));
 						snapMouseInCellRegion(g,e.isShiftDown());
 
 						drawOverlay(g);
@@ -199,10 +199,10 @@ public class BezierEdgeModificationState extends UIStateDefault {
 			if (!e.isConsumed()) {
 				if ((selectedPoint != null)  && (indexCurrentArc != null) && (typeControlPoint==1 || typeControlPoint ==2)) {
 
-					Graphics2D g = mediator.getGraphGraphics();
+					Graphics2D g = mediator.getModelGraphics();
 					drawOverlay(g);
 
-					current = mediator.snap(e.getPoint());
+					current = mediator.snapModel(mediator.toModel(e.getPoint()));
 					moveControlPoints();
 
 					drawOverlay(g);
@@ -308,6 +308,11 @@ public class BezierEdgeModificationState extends UIStateDefault {
 		ml.setBezierEdgeModificationState(edge);
 	}
 
+	/** Side of the control point handles: 6 screen pixels at any zoom, in model units. */
+	private double handleSide() {
+		return 6 / mediator.getGraph().getScale();
+	}
+
 	/**
 	 * Creates tolerance square around a point
 	 * @param p  point
@@ -351,7 +356,7 @@ public class BezierEdgeModificationState extends UIStateDefault {
 		boolean res=false;
 		Integer indexControlPoint=0;
 		for (int i = 0; i < controlPoints.size(); i++) {
-			Shape s = getToleranceRectangle((Point2D) controlPoints.get(i), 6);
+			Shape s = getToleranceRectangle((Point2D) controlPoints.get(i), handleSide());
 			if (s.contains(point)) {
 				indexControlPoint=i;
 				indexCurrentArc = Integer.toString(i *path.getArcsNb()/controlPoints.size());
@@ -405,7 +410,7 @@ public class BezierEdgeModificationState extends UIStateDefault {
 		GeneralPath shape;
 		for (int i = 0; i < n; i++) {
 			shape = createArcShape(i, path, source,target);
-			double side=6;
+			double side=handleSide();
 			if ((shape.intersects(point.getX()-side/2.0,point.getY()-side/2.0,side,side))){
 				res= true;
 				indexCurrentArc=Integer.toString(i);
@@ -846,7 +851,7 @@ public class BezierEdgeModificationState extends UIStateDefault {
 	 * @param controlPoint : Control Point
 	 */
 	private void highlightPoint(Graphics2D g, Point2D mousePoint, Point2D controlPoint){
-		int side = 6;
+		double side = handleSide();
 		Shape s;
 		s = getToleranceRectangle(controlPoint, side);
 		if (s.contains(mousePoint)) {
@@ -864,7 +869,7 @@ public class BezierEdgeModificationState extends UIStateDefault {
 		GeneralPath shape;
 		for (int i = 0; i < n; i++) {
 			shape = createArcShape(i, path, source, target);
-			double side=6;
+			double side=handleSide();
 			if ((shape.intersects(point.getX()-side/2.0,point.getY()-side/2.0,side,side))){
 				Color fg = Color.RED;
 				createDashedGraphics(g);
@@ -891,7 +896,7 @@ public class BezierEdgeModificationState extends UIStateDefault {
 	 * @param topLeftPoint top left point of the square
 	 * @param color color of the square
 	 */
-	private void drawRectangle(Graphics2D graphics, int side, Point2D topLeftPoint, Color color) {
+	private void drawRectangle(Graphics2D graphics, double side, Point2D topLeftPoint, Color color) {
 		Rectangle2D rect = new Rectangle2D.Double(
 				topLeftPoint.getX() - side / 2.0, topLeftPoint.getY() - side / 2.0,
 				side, side);

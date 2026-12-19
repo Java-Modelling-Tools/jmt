@@ -18,6 +18,12 @@
 
 package jsimgraph.controller;
 
+import java.beans.PropertyChangeListener;
+import java.beans.PropertyChangeEvent;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseWheelListener;
+import java.awt.event.MouseWheelEvent;
+import java.awt.event.InputEvent;
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
@@ -111,6 +117,13 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	private AbstractJmodelAction setConnect;
 	private AbstractJmodelAction setBezierConnect;
 	private AbstractJmodelAction actionSnapToGrid;
+	private AbstractJmodelAction actionZoomIn;
+	private AbstractJmodelAction actionZoomOut;
+	private AbstractJmodelAction actionZoomReset;
+	private AbstractJmodelAction actionZoomFit;
+	private AbstractJmodelAction actionToggleMinimap;
+	/** Toolbar button showing the canvas scale. */
+	private JButton zoomPercent;
 	private AbstractJmodelAction actionCut;
 	private AbstractJmodelAction actionCopy;
 	private AbstractJmodelAction actionPaste;
@@ -270,6 +283,11 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		visualDebugTracerAction = new VisualDebugTracer(this);
 
 		actionSnapToGrid = new ActionSnapToGrid(this);
+		actionZoomIn = new ActionZoomIn(this);
+		actionZoomOut = new ActionZoomOut(this);
+		actionZoomReset = new ActionZoomReset(this);
+		actionZoomFit = new ActionZoomFit(this);
+		actionToggleMinimap = new ActionToggleMinimap(this);
 
 		editUserClasses = new EditUserClasses(this);
 		editMeasures = new EditMeasures(this);
@@ -301,6 +319,21 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 				actionCut, actionCopy, actionPaste, actionDelete, null, editUserClasses, editMeasures, editSimParams, editPAParams, serverCompatibilities,
 				switchToExactSolver, null, simulate, pauseSimulation, stopSimulation, showResults, null, editDefaults, openHelp, null, useTemplate};
 		toolbar.populateToolbar(actions);
+		toolbar.addSeparator();
+		toolbar.addButton(actionZoomOut);
+		zoomPercent = new JButton(actionZoomReset);
+		zoomPercent.setHideActionText(true);
+		zoomPercent.setIcon(null);
+		zoomPercent.setText("100%");
+		zoomPercent.setName("zoomPercent");
+		zoomPercent.setFocusPainted(false);
+		zoomPercent.setContentAreaFilled(false);
+		toolbar.add(zoomPercent);
+		toolbar.addButton(actionZoomIn);
+		toolbar.addButton(actionZoomFit);
+		toolbar.addToggleButton(actionToggleMinimap);
+		// after the menu item and button exist, so that both pick up the saved choice
+		actionToggleMinimap.setSelected(Defaults.getAsBoolean("JSIMShowMinimap"));
 		return toolbar;
 	}
 
@@ -317,6 +350,10 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 
 		// Edit menu
 		action = new MenuAction("Edit", new AbstractJmodelAction[] { actionCut, actionCopy, actionPaste, actionDelete, actionCancelEdgeDrawing}); //, null, takeScreenShot});
+		menu.addMenu(action);
+
+		// View menu
+		action = new MenuAction("View", new AbstractJmodelAction[] { actionZoomIn, actionZoomOut, actionZoomReset, actionZoomFit, null, actionToggleMinimap });
 		menu.addMenu(action);
 
 		// Define menu
@@ -666,6 +703,11 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 
 		graph.addMouseListener(mouseListener);
 		graph.addMouseMotionListener(mouseListener);
+		graph.addMouseWheelListener(new MouseWheelListener() {
+			public void mouseWheelMoved(MouseWheelEvent e) {
+				handleWheel(e);
+			}
+		});
 
 		undoProxy.discardAllEdits();
 		graph.getModel().addUndoableEditListener(undoProxy);
@@ -721,6 +763,13 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 		editSimParams.setEnabled(true);
 		editPAParams.setEnabled(true);
 		takeScreenShot.setEnabled(true);
+		setZoomActionsEnabled(true);
+		graph.addPropertyChangeListener(JGraph.SCALE_PROPERTY, new PropertyChangeListener() {
+			public void propertyChange(PropertyChangeEvent e) {
+				showScale();
+			}
+		});
+		showScale();
 		openedArchive = null;
 		mainWindow.updateTitle(null);
 		// Free same resources by forcing a garbage collection
@@ -833,6 +882,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 
 		editPAParams.setEnabled(false);
 		takeScreenShot.setEnabled(false);
+		setZoomActionsEnabled(false);
 		// Disables show results button and measure definition
 		showResults.setSelected(false);
 		showResults.setEnabled(false);
@@ -853,7 +903,7 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	 * @param pt point in absolute coordinates in the
 	 */
 	public void InsertCell(Point2D pt, JmtCell newCell) {
-		pt = graph.snap(pt);
+		pt = snapModel(pt);
 		Object[] arg = new Object[] { newCell };
 		graph.getModel().insert(arg, newCell.setAttributes(pt, graph), null, null, null);
 
@@ -905,6 +955,24 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 
 	public Point2D fromScreen(Point2D p) {
 		return graph.fromScreen(p);
+	}
+
+	/** Screen (component) point to model point; unlike fromScreen the argument is left untouched. */
+	public Point2D toModel(Point screen) {
+		return graph.fromScreen(new Point2D.Double(screen.getX(), screen.getY()));
+	}
+
+	/** Grid snap of a model point, independent of the scale. The argument is left untouched. */
+	public Point2D snapModel(Point2D model) {
+		// graph.snap works in screen coordinates, and toScreen/fromScreen modify their argument
+		return graph.fromScreen(graph.snap(graph.toScreen((Point2D) model.clone())));
+	}
+
+	/** Graphics for overlays drawn in model coordinates. */
+	public Graphics2D getModelGraphics() {
+		Graphics2D g = getGraphGraphics();
+		g.scale(graph.getScale(), graph.getScale());
+		return g;
 	}
 
 	/**
@@ -1094,8 +1162,9 @@ public class Mediator implements GuiInterface, common.definitions.GraphCursorCon
 	}
 
 	public void connectBezier(Point2D start, Point2D current, JMTPath path, PortView inPort, PortView outPort) {
-		Point2D p = fromScreen(start);
-		Point2D p2 = fromScreen(current);
+		// start and current are already model coordinates
+		Point2D p = (Point2D) start.clone();
+		Point2D p2 = (Point2D) current.clone();
 		if (inPort != null && outPort != null) {
 			// Adds connection into underlying data structure
 			Object sourceKey = ((CellComponent) ((JmtCell) ((OutputPort) (outPort.getCell())).getUserObject()).getUserObject()).getKey();
@@ -3359,12 +3428,132 @@ JMVALauncherService.Registry.launch(output);
 		return isReleased;
 	}
 
+	private void setZoomActionsEnabled(boolean enabled) {
+		actionZoomIn.setEnabled(enabled);
+		actionZoomOut.setEnabled(enabled);
+		actionZoomReset.setEnabled(enabled);
+		actionZoomFit.setEnabled(enabled);
+		actionToggleMinimap.setEnabled(enabled);
+	}
+
+	/** Shows or hides the minimap and remembers the choice. */
+	public void toggleMinimap() {
+		boolean visible = !Defaults.getAsBoolean("JSIMShowMinimap");
+		Defaults.set("JSIMShowMinimap", String.valueOf(visible));
+		Defaults.save();
+		actionToggleMinimap.setSelected(visible);
+		mainWindow.setMinimapVisible(visible);
+	}
+
+	private void showScale() {
+		if (zoomPercent != null && graph != null) {
+			zoomPercent.setText(Math.round(graph.getScale() * 100) + "%");
+		}
+	}
+
+	/** Extra zoom keys (numeric keypad, shifted plus) beyond the menu accelerators. */
+	public void bindZoomKeys(JRootPane root) {
+		int mask = Toolkit.getDefaultToolkit().getMenuShortcutKeyMask();
+		Object[][] keys = { { KeyEvent.VK_PLUS, actionZoomIn }, { KeyEvent.VK_ADD, actionZoomIn },
+				{ KeyEvent.VK_SUBTRACT, actionZoomOut }, { KeyEvent.VK_NUMPAD0, actionZoomReset } };
+		for (Object[] key : keys) {
+			KeyStroke stroke = KeyStroke.getKeyStroke(((Integer) key[0]).intValue(), mask);
+			root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(stroke, stroke);
+			root.getActionMap().put(stroke, (Action) key[1]);
+		}
+		// "+" is Shift and "=" on US and similar layouts
+		KeyStroke shifted = KeyStroke.getKeyStroke(KeyEvent.VK_EQUALS, mask | InputEvent.SHIFT_DOWN_MASK);
+		root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(shifted, shifted);
+		root.getActionMap().put(shifted, actionZoomIn);
+	}
+
 	public void zoomIn() {
-		graph.setScale(graph.getScale() * 1.25);
+		if (graph != null) {
+			setZoom(graph.getScale() * ViewZoom.STEP, null);
+		}
 	}
 
 	public void zoomOut() {
-		graph.setScale(graph.getScale() / 1.25);
+		if (graph != null) {
+			setZoom(graph.getScale() / ViewZoom.STEP, null);
+		}
+	}
+
+	public void zoomReset() {
+		setZoom(1, null);
+	}
+
+	/**
+	 * Changes the canvas scale, keeping the anchor where it is on screen.
+	 * @param scale requested scale, limited to the supported range
+	 * @param anchor point in graph component coordinates, or null for the centre of the visible area
+	 */
+	public void setZoom(double scale, Point anchor) {
+		if (graph == null) {
+			return;
+		}
+		double oldScale = graph.getScale();
+		double newScale = ViewZoom.clamp(scale);
+		Rectangle visible = graph.getVisibleRect();
+		if (anchor == null) {
+			anchor = new Point((int) visible.getCenterX(), (int) visible.getCenterY());
+		}
+		Point position = ViewZoom.viewPosition(anchor, visible.getLocation(), oldScale, newScale);
+		graph.setScale(newScale);
+		scrollTo(position);
+	}
+
+	/** Shows the whole model, at no more than 100%, centred as far as scrolling allows. */
+	public void zoomToFit() {
+		if (graph == null || !(graph.getParent() instanceof JViewport)) {
+			return;
+		}
+		Rectangle2D content = graph.getCellBounds(graph.getRoots());
+		Dimension extent = ((JViewport) graph.getParent()).getExtentSize();
+		double scale = ViewZoom.fitScale(content, extent);
+		Dimension map = mainWindow.getMinimapSpace();
+		if (map.width > 0) {
+			// keep clear of the minimap: use the area to its left or above it, whichever shows more
+			Dimension left = new Dimension(extent.width - map.width, extent.height);
+			Dimension above = new Dimension(extent.width, extent.height - map.height);
+			double leftScale = ViewZoom.fitScale(content, left);
+			double aboveScale = ViewZoom.fitScale(content, above);
+			extent = leftScale >= aboveScale ? left : above;
+			scale = Math.max(leftScale, aboveScale);
+		}
+		graph.setScale(scale);
+		if (content != null) {
+			scrollTo(new Point((int) (content.getCenterX() * scale - extent.width / 2.0),
+					(int) (content.getCenterY() * scale - extent.height / 2.0)));
+		}
+	}
+
+	private void scrollTo(Point position) {
+		if (!(graph.getParent() instanceof JViewport)) {
+			return;
+		}
+		JViewport viewport = (JViewport) graph.getParent();
+		graph.revalidate();
+		viewport.getParent().validate(); // the new canvas size is needed to limit the position
+		Dimension view = viewport.getViewSize();
+		Dimension extent = viewport.getExtentSize();
+		viewport.setViewPosition(new Point(Math.max(0, Math.min(position.x, view.width - extent.width)),
+				Math.max(0, Math.min(position.y, view.height - extent.height))));
+	}
+
+	/** Ctrl (or Cmd) + wheel zooms around the pointer; the plain wheel keeps scrolling. */
+	private void handleWheel(MouseWheelEvent e) {
+		if ((e.getModifiersEx() & (InputEvent.CTRL_DOWN_MASK | InputEvent.META_DOWN_MASK)) == 0) {
+			// a wheel listener on the graph would otherwise swallow the scrolling
+			if (graph.getParent() != null) {
+				graph.getParent().dispatchEvent(SwingUtilities.convertMouseEvent(graph, e, graph.getParent()));
+			}
+			return;
+		}
+		int buttons = InputEvent.BUTTON1_DOWN_MASK | InputEvent.BUTTON2_DOWN_MASK | InputEvent.BUTTON3_DOWN_MASK;
+		if ((e.getModifiersEx() & buttons) == 0 && e.getWheelRotation() != 0) {
+			setZoom(graph.getScale() * Math.pow(ViewZoom.STEP, -e.getWheelRotation()), e.getPoint());
+		}
 	}
 
 	@Override
@@ -3439,7 +3628,7 @@ JMVALauncherService.Registry.launch(output);
 	 * Date: April 2020
 	 */
 	private Point2D offsetForGridSnap(Point2D originalPoint) {
-		Point2D snappedPoint = this.snap(new Point2D.Double(originalPoint.getX(), originalPoint.getY()));
+		Point2D snappedPoint = this.snapModel(originalPoint);
 		Point2D offset = new Point2D.Double(snappedPoint.getX() - originalPoint.getX(), snappedPoint.getY() - originalPoint.getY());
 		return offset;
 	}
