@@ -46,6 +46,8 @@ public class SolverMultiClosedCoMoM extends SolverMulti {
 	protected int[] population;
 	protected Integer scale = 100000;
 
+	private static final int MAX_PERTURBATIONS = 10;
+
 	/**
 	 * Contains the queueing network model
 	 */
@@ -166,53 +168,23 @@ public class SolverMultiClosedCoMoM extends SolverMulti {
 	 */
 	@Override
 	public void solve() {
-		QNSolver c = null;
-		try {
-			c = new CoMoMBTFSolver(qnm);
-			c.computeNormalisingConstant();
-		} catch (Exception e) {
-			double D[][] = new double[qnm.M][qnm.R];
-			int T[] = new int[stations];
-			double Z[] = new double[qnm.R];
-			Integer mi[] = new Integer[qnm.M];
-			Integer N[] = new Integer[qnm.R];
-			Integer pert = 1;
-			Integer newscale = scale * pert;
-			for (int r = 0; r < qnm.R; r++) {
-				Z[r] = qnm.getDelay(r) * pert;
-				N[r] = qnm.getPopulationVector().get(r);
-				for (int i = 0; i < stations; i++) {
-					T[i] = qnm.getQueueType(i).ordinal();
-				}
-				for (int i = 0; i < qnm.M; i++) {
-					mi[i] = qnm.getMultiplicitiesVector().get(i);
-					// Replaced Math.random
-					D[i][r] = (qnm.getDemand(i, r) * pert + (Integer) (i + 1)
-							+ (Integer) (int) Math.round((int) 100 * engine.raw2())); // i is a perturbation of 10^-6
-																						// magnitude
-				}
-			}
-			scale = newscale;
-
-			QNModel qnm2 = null;
+		QNModel original = qnm;
+		Exception failure = null;
+		// Identical stations make the linear system singular: retry with randomly perturbed demands
+		for (int attempt = 0; attempt <= MAX_PERTURBATIONS; attempt++) {
 			try {
-				qnm2 = new QNModel(qnm.R, qnm.M, T, N, Z, mi, D);
-			} catch (Exception e1) {
-				e.printStackTrace();
-			}
-			qnm = qnm2;
-			try {
-				c = new CoMoMBTFSolver(qnm);
+				qnm = attempt == 0 ? original : perturb(original);
+				QNSolver c = new CoMoMBTFSolver(qnm);
 				c.computeNormalisingConstant();
-			} catch (Exception e2) {
-				e.printStackTrace();
+				c.computePerformanceMeasures();
+				failure = null;
+				break;
+			} catch (Exception e) {
+				failure = e;
 			}
 		}
-
-		try {
-			c.computePerformanceMeasures();
-		} catch (InternalErrorException e) {
-			e.printStackTrace();
+		if (failure != null) {
+			throw new IllegalStateException("CoMoM could not solve this model. Please select another algorithm.", failure);
 		}
 
 		clsThroughput = qnm.getMeanThroughputsAsDoubles();
@@ -268,6 +240,29 @@ public class SolverMultiClosedCoMoM extends SolverMulti {
 
 		sysThroughput = sysNumJobs / sysResponseTime;
 		// end NEW
+	}
+
+	private QNModel perturb(QNModel model) throws InternalErrorException {
+		double[][] D = new double[model.M][model.R];
+		int[] T = new int[stations];
+		double[] Z = new double[model.R];
+		Integer[] mi = new Integer[model.M];
+		Integer[] N = new Integer[model.R];
+		for (int i = 0; i < stations; i++) {
+			T[i] = model.getQueueType(i).ordinal();
+		}
+		for (int i = 0; i < model.M; i++) {
+			mi[i] = model.getMultiplicitiesVector().get(i);
+		}
+		for (int r = 0; r < model.R; r++) {
+			Z[r] = model.getDelay(r);
+			N[r] = model.getPopulationVector().get(r);
+			for (int i = 0; i < model.M; i++) {
+				// i is a perturbation of 10^-6 magnitude
+				D[i][r] = model.getDemand(i, r) + (i + 1) + (int) Math.round((int) 100 * engine.raw2());
+			}
+		}
+		return new QNModel(model.R, model.M, T, N, Z, mi, D);
 	}
 
 	@Override

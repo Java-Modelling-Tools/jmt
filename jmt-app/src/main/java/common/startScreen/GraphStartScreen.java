@@ -61,7 +61,7 @@ import jmt.jmch.wizard.MainWizard;
 import jmva.JMVAWizard;
 import jmt.commandline.Jmt;
 import jmt.manual.ChapterIdentifier;
-import jmt.manual.PDFViewer;
+import jmt.manual.HelpOpener;
 import java.awt.BasicStroke;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -117,7 +117,7 @@ public class GraphStartScreen extends JMTFrame {
 	public static final String JMODEL_SHORT_DESCRIPTION = "JSIMgraph: Simulator with graphical interface";
 	public static final String JABA_SHORT_DESCRIPTION = "JABA: Asyntotic bound analysis with wizard interface";
 	// names for URLS of documents to be shown as description of main applications
-	private static final String URL_DOCUMENTATION_ONLINE = "http://jmt.sf.net/Documentation.html";
+	private static final String URL_DOCUMENTATION_ONLINE = "https://java-modelling-tools.github.io/documentation/";
 	// Content for logo panel
 	private static final String FONT_TYPE = "Arial";
 	public static final String HTML_CONTENT_TITLE = String.format(
@@ -384,7 +384,7 @@ public class GraphStartScreen extends JMTFrame {
 				Runnable r = new Runnable() {
 					public void run() {
 						try {
-							new PDFViewer("Introduction to JMT", ChapterIdentifier.INTRO);
+							HelpOpener.open(ChapterIdentifier.INTRO);
 						} catch (Exception e) {
 							e.printStackTrace();
 						}

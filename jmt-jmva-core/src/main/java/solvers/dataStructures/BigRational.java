@@ -211,6 +211,7 @@ public class BigRational implements Comparable<BigRational> {
             num = numerator;
             den = denominator;
         }
+        ensureDenominatorPositive();
     }
 
     /**

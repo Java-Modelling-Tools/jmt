@@ -6,6 +6,8 @@
 [![Forks][forks-shield]][forks-url]
 [![Stargazers][stars-shield]][stars-url]
 [![Issues][issues-shield]][issues-url]
+![Downloads][downloads-shield]
+![Source Forge Downloads][sf-downloads-shield]
 [![GPLv2 License][license-shield]][license-url]
 
 <!-- PROJECT LOGO -->
@@ -20,12 +22,14 @@
   <p align="center">
     A free open source suite for performance evaluation, capacity planning and modelling of computer and communication systems.
     <br />
-    <a href="/manuals/manual.pdf"><strong>Explore the docs »</strong></a>
+    <a href="https://java-modelling-tools.github.io/manual/"><strong>Explore the docs »</strong></a>
     <br />
-    <a href="https://java-modelling-tools.github.io/jmt/"><strong>Javadoc API »</strong></a>
+    <a href="https://java-modelling-tools.github.io/javadoc/"><strong>Javadoc API »</strong></a>
     <br />
     <br />
-    <a href="https://jmt.sourceforge.net/">View Site</a>
+    <a href="https://sourceforge.net/projects/jmt/files/jmt/JMT-1.5.1/">Download 1.5.1</a>
+    &middot;
+    <a href="https://java-modelling-tools.github.io">View Site</a>
     &middot;
     <a href="https://github.com/Java-Modelling-Tools/jmt/issues/new?labels=bug&template=bug_report.md">Report Bug</a>
     &middot;
@@ -351,6 +355,8 @@ Java Modelling Tools includes the following third-party software that can be fre
 [forks-shield]: https://img.shields.io/github/forks/Java-Modelling-Tools/jmt.svg?style=for-the-badge
 [forks-url]: https://github.com/Java-Modelling-Tools/jmt/network/members
 [stars-shield]: https://img.shields.io/github/stars/Java-Modelling-Tools/jmt.svg?style=for-the-badge
+[downloads-shield]: https://img.shields.io/github/downloads/Java-modelling-tools/jmt/total?style=for-the-badge&label=GitHub%20-%20Download
+[sf-downloads-shield]: https://img.shields.io/sourceforge/dt/jmt?style=for-the-badge&label=SourceForge%20-%20Download
 [stars-url]: https://github.com/Java-Modelling-Tools/jmt/stargazers
 [issues-shield]: https://img.shields.io/github/issues/Java-Modelling-Tools/jmt.svg?style=for-the-badge
 [issues-url]: https://github.com/Java-Modelling-Tools/jmt/issues
@@ -361,3 +367,4 @@ Java Modelling Tools includes the following third-party software that can be fre
 [Java-url]: https://www.java.com/
 [Maven.apache.org]: https://img.shields.io/badge/Maven-C71A36?style=for-the-badge&logo=apachemaven&logoColor=white
 [Maven-url]: https://maven.apache.org/
+

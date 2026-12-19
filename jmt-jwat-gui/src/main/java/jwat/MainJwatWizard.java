@@ -66,7 +66,7 @@ import jwat.workloadAnalysis.panels.InputPanel;
 import jwat.workloadAnalysis.panels.LoadDemoPanel;
 import jwat.workloadAnalysis.panels.StatsPanel;
 import jmt.manual.ChapterIdentifier;
-import jmt.manual.PDFViewer;
+import jmt.manual.HelpOpener;
 
 /**
  * Main window of the JWAT tool.
@@ -377,9 +377,7 @@ public class MainJwatWizard extends JWatWizard {
 		public void actionPerformed(ActionEvent e) {
 			if (fileSaveF.showOpenDialog(MainJwatWizard.this) == JFileChooser.APPROVE_OPTION) {
 				File fFile = fileSaveF.getSelectedFile();
-				String fileName = fFile.getAbsolutePath();
-				MainJwatWizard.this.session.saveSession(fileName.substring(0, fileName.lastIndexOf("\\")) + "\\", fileName.substring(fileName
-						.lastIndexOf("\\") + 1), JwatSession.WORKLOAD_SAVE);
+				MainJwatWizard.this.session.saveSession(fFile.getParent() + File.separator, fFile.getName(), JwatSession.WORKLOAD_SAVE);
 			}
 		}
 
@@ -432,7 +430,7 @@ public class MainJwatWizard extends JWatWizard {
 			Runnable r = new Runnable() {
 				public void run() {
 					try {
-						new PDFViewer("JWAT Manual", ChapterIdentifier.JWAT);
+						HelpOpener.open(ChapterIdentifier.JWAT);
 					} catch (Exception e) {
 						e.printStackTrace();
 					}
@@ -666,7 +664,7 @@ public class MainJwatWizard extends JWatWizard {
 			Runnable r = new Runnable() {
 				public void run() {
 					try {
-						new PDFViewer("JWAT Manual", ChapterIdentifier.JWAT);
+						HelpOpener.open(ChapterIdentifier.JWAT);
 					} catch (Exception e) {
 						e.printStackTrace();
 					}
@@ -746,7 +744,7 @@ public class MainJwatWizard extends JWatWizard {
 			Runnable r = new Runnable() {
 				public void run() {
 					try {
-						new PDFViewer("JWAT Manual", ChapterIdentifier.JWAT);
+						HelpOpener.open(ChapterIdentifier.JWAT);
 					} catch (Exception e) {
 						e.printStackTrace();
 					}

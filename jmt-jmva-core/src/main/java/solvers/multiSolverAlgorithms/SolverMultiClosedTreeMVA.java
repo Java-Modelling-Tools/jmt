@@ -70,37 +70,23 @@ public class SolverMultiClosedTreeMVA extends SolverMulti {
 		}
 
 		try {
-			int M = 0, R = this.classes;
+			// Delay stations are tree nodes like the queues (without queueing), so Z stays zero
+			int M = stations, R = this.classes;
 			double[] Z = new double[classes];
-			for (int r = 0; r < R; r++) {
-				Z[r] = 0;
-			}
-
-			// Discover delay times (think times)
+			double[][] D = new double[M][R];
+			boolean hasQueue = false;
 			for (int i = 0; i < stations; i++) {
-				if (t[i] == LI) {
-					M++;
-				} else if (t[i] == DELAY) {
-					for (int r = 0; r < classes; r++) {
-						Z[r] += (servTime[i][r][0] * visits[i][r]);
-					}
-				} else {
+				if (t[i] != LI && t[i] != DELAY) {
 					return false;
 				}
-			}
-
-			// Discover service demands
-			double[][] D = new double[M][R];
-			int mIndex = 0; // current queue
-			for (int i = 0; i < stations; i++) {
-				if (t[i] == LI) {
-					for (int r = 0; r < classes; r++) {
-						D[mIndex][r] = servTime[i][r][0] * visits[i][r];
-					}
-					mIndex++;
+				hasQueue |= t[i] == LI;
+				for (int r = 0; r < classes; r++) {
+					D[i][r] = servTime[i][r][0] * visits[i][r];
 				}
 			}
-			// Now D contains service demands
+			if (!hasQueue) {
+				return false;
+			}
 
 			// Create queue multiplicities array
 			// All multiplicities are set to 1, as JMT does not seem to use queue
@@ -160,25 +146,19 @@ public class SolverMultiClosedTreeMVA extends SolverMulti {
 		scQueueLen = new double[stations];
 		double scale = 1.0;
 		double[][] clsQueueLen = new double[stations][classes];
-		int shift = 0;
 		for (int m = 0; m < stations; m++) {
-			if (qnm.getQueueType(m) == QueueType.LI) {
-				for (int r = 0; r < classes; r++) {
-					throughput[m][r] = clsThroughput[r] * visits[m][r] * scale;
-					utilization[m][r] = throughput[m][r] * servTime[m][r][0] / scale; // Umc=Xmc*Smc
-					residenceTime[m][r] = queueLen[m - shift][r] / clsThroughput[r] / scale;
+			for (int r = 0; r < classes; r++) {
+				throughput[m][r] = clsThroughput[r] * visits[m][r] * scale;
+				utilization[m][r] = throughput[m][r] * servTime[m][r][0] / scale; // Umc=Xmc*Smc
+				if (qnm.getQueueType(m) == QueueType.DELAY) {
+					clsQueueLen[m][r] = utilization[m][r];
+					residenceTime[m][r] = servTime[m][r][0] / scale;
+				} else {
+					residenceTime[m][r] = queueLen[m][r] / clsThroughput[r] / scale;
 					if (Double.isNaN(residenceTime[m][r])) {
 						residenceTime[m][r] = 0;
 					}
-					clsQueueLen[m][r] = queueLen[m - shift][r];
-				}
-			} else if (qnm.getQueueType(m) == QueueType.DELAY) {
-				shift = shift + 1;
-				for (int r = 0; r < classes; r++) {
-					throughput[m][r] = clsThroughput[r] * visits[m][r] * scale;
-					utilization[m][r] = throughput[m][r] * servTime[m][r][0] / scale; // Umc=Xmc*Smc
-					clsQueueLen[m][r] = utilization[m][r];
-					residenceTime[m][r] = servTime[m][r][0] / scale;
+					clsQueueLen[m][r] = queueLen[m][r];
 				}
 			}
 			for (int r = 0; r < classes; r++) {

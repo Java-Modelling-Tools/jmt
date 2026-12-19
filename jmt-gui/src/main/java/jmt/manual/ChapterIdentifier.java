@@ -29,18 +29,25 @@ package jmt.manual;
  */
 public enum ChapterIdentifier {
 
-	INTRO("1 Intro"),
-	JMVA("2 JMVA"),
-	JSIMgraph("3 JSIMgraph"),
-	JSIMwiz("4 JSIMwiz"),
-	JMCH("5 JMCH"),
-	JABA("6 JABA"),
-	JWAT("7 JWAT");
+	INTRO("1 Intro", "introduction"),
+	JMVA("2 JMVA", "jmva"),
+	JSIMgraph("3 JSIMgraph", "jsimgraph"),
+	JSIMwiz("4 JSIMwiz", "jsimwiz"),
+	JMCH("5 JMCH", "jmch"),
+	JABA("6 JABA", "jaba"),
+	JWAT("7 JWAT", "jwat");
 
 	private String prefix;
+	private String page;
 
-	private ChapterIdentifier(String prefix) {
+	private ChapterIdentifier(String prefix, String page) {
 		this.prefix = prefix;
+		this.page = page;
+	}
+
+	/** @return the name of the page of this chapter in the online manual, without extension */
+	public String getPage() {
+		return page;
 	}
 
 	public String getPrefix() {

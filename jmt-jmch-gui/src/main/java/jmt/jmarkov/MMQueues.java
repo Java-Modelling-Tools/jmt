@@ -80,7 +80,7 @@ import jmt.jmarkov.Queues.Processor;
 import jmt.jmarkov.Queues.Exceptions.NonErgodicException;
 import jmt.jmarkov.utils.Formatter;
 import jmt.manual.ChapterIdentifier;
-import jmt.manual.PDFViewer;
+import jmt.manual.HelpOpener;
 
 /**
  * @author Arif Canakoglu
@@ -759,7 +759,7 @@ public class MMQueues extends JMTFrame {
 					Runnable r = new Runnable() {
 						public void run() {
 							try {
-								new PDFViewer("JMCH Manual", ChapterIdentifier.JMCH);
+								HelpOpener.open(ChapterIdentifier.JMCH);
 							} catch (Exception e) {
 								e.printStackTrace();
 							}

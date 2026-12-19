@@ -9,7 +9,8 @@ import java.net.URISyntaxException;
 import jmt.framework.gui.components.JMTDialog;
 import common.startScreen.GraphStartScreen;
 import jmva.JMVAWizard;
-import jmt.manual.PDFViewer;
+import jmt.manual.ChapterIdentifier;
+import jmt.manual.HelpOpener;
 import util.ShortDescriptionButtonMatcher;
 import util.TextButtonMatcher;
 import util.TextLabelMatcher;
@@ -65,9 +66,15 @@ public class JmvaGuiTest {
 	 */
 	@Test
 	public void JMVAhelpWindowDisplaysCorrectly() {
-		jmva.menuItem(new TextMenuItemMatcher("JMVA Help")).click();
-		FrameFixture helpWindow = WindowFinder.findFrame(PDFViewer.class).using(jmva.robot);
-		helpWindow.close();
+		final java.util.List<String> opened = new java.util.concurrent.CopyOnWriteArrayList<String>();
+		HelpOpener.setLauncher(url -> opened.add(url));
+		try {
+			jmva.menuItem(new TextMenuItemMatcher("JMVA Help")).click();
+			org.fest.swing.timing.Pause.pause(500);
+			org.junit.Assert.assertEquals(java.util.Collections.singletonList(HelpOpener.url(ChapterIdentifier.JMVA)), opened);
+		} finally {
+			HelpOpener.setLauncher(null);
+		}
 	}
 	
 	/**

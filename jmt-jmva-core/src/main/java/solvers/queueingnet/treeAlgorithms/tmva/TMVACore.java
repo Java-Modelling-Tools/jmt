@@ -5,6 +5,7 @@ import java.util.TreeSet;
 
 import solvers.dataStructures.PopulationVector;
 import solvers.dataStructures.QNModel;
+import solvers.dataStructures.QNModel.QueueType;
 import solvers.exceptions.InternalErrorException;
 import solvers.queueingnet.treeAlgorithms.ClassCoverageUtils;
 import solvers.queueingnet.treeAlgorithms.Node;
@@ -69,7 +70,8 @@ public class TMVACore {
 			for (int r : cs) {
 				nr = n.get(ri);
 				demand = qnm.getDemand(station, r);
-				mul = (double)nsum/(double)nr;
+				// an infinite server serves every customer at once, so no sharing with the others
+				mul = qnm.getQueueType(station) == QueueType.DELAY ? 1.0/nr : (double)nsum/(double)nr;
 				val = nr == 0 ? 0 : demand * mul;
 				res.X[ri] = val == 0 ? 0 : 1/val;
 				res.Q[0][ri] = nr;
@@ -404,6 +406,9 @@ public class TMVACore {
 		
 		int r_ab = ccu.getIndex(r, commonPcs);
 		int m_ab = ccu.getIndex(station, ab.stations);
+		if (qnm.getQueueType(station) == QueueType.DELAY) {
+			return n_ab.get(r_ab) > 0 ? qnm.getDemand(station, r) : 0;
+		}
 		
 		boolean nred = false;
 		if (n_ab.get(r_ab) > 0) { n_ab.minusOne(r_ab+1); nred = true; }

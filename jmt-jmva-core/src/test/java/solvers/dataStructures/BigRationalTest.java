@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 /** Exact-arithmetic oracles for {@link BigRational}: field identities and hand-computed values. */
@@ -173,7 +172,6 @@ class BigRationalTest {
 		assertEquals(BigRational.ZERO.hashCode(), r(0, 9).hashCode());
 	}
 
-	@Disabled("latent: no shipped solver was shown to pass negative values (reciprocal() of a negative creates one); init() does not normalise the sign of the denominator and compareTo() only normalises 'this', so a freshly built negative-denominator argument is mis-ordered (compareTo also mutates this via ensureDenominatorPositive)")
 	@Test
 	void compareToHandlesNegativeDenominatorArgument() {
 		// 1/-2 is the value -1/2
@@ -181,7 +179,6 @@ class BigRationalTest {
 		assertTrue(BigRational.ZERO.greaterThan(new BigRational(1, -2)));
 	}
 
-	@Disabled("latent: no shipped solver was shown to pass negative values (reciprocal() of a negative creates one); hashCode() uses toString(), which prints a negative denominator as '1/-2' until some other call normalises the object, so equal values hash differently")
 	@Test
 	void hashCodeOfEqualValuesWithNegativeDenominator() {
 		BigRational a = new BigRational(1, -2);

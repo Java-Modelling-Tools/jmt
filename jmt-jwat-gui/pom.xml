@@ -28,4 +28,18 @@
         </dependency>
     </dependencies>
 
+    <build>
+        <resources>
+            <!-- the demos, so that the single jar can load them wherever it is started -->
+            <resource>
+                <directory>${maven.multiModuleProjectDirectory}/examples/jwat</directory>
+                <targetPath>examples/jwat</targetPath>
+                <includes>
+                    <include>Demo_WA*</include>
+                    <include>Demo_Fitting*</include>
+                </includes>
+            </resource>
+        </resources>
+    </build>
+
 </project>

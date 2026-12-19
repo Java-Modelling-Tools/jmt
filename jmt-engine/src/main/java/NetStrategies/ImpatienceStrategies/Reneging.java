@@ -5,7 +5,7 @@ import NetStrategies.ImpatienceStrategies.ImpatienceMeasurement.DoubleValueImpat
 import NetStrategies.ImpatienceStrategies.ImpatienceMeasurement.ImpatienceMeasurement;
 import random.Distribution;
 import random.Parameter;
-import org.apache.commons.lang.mutable.MutableDouble;
+import org.apache.commons.lang3.mutable.MutableDouble;
 
 /**
  * Reneging impatience strategy: jobs abandon the queue after waiting for a given time.

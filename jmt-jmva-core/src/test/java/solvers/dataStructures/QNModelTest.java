@@ -224,4 +224,9 @@ class QNModelTest {
 	void missingFileIsReportedAsParserException() {
 		assertThrows(InputFileParserException.class, () -> new QNModel(dir.resolve("absent.qn").toString()));
 	}
+
+	@Test
+	void missingFileIsReportedAsParserError() {
+		assertThrows(InputFileParserException.class, () -> new QNModel("no-such-model-file"));
+	}
 }

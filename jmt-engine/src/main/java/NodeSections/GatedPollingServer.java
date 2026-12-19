@@ -35,6 +35,11 @@ import NetStrategies.ServiceStrategy;
 public class GatedPollingServer extends PollingServer {
 
     public GatedPollingServer(Integer numberOfServers, Integer[] numberOfVisits, ServiceStrategy[] serviceStrategies,
+                                java.util.Map<String, Object> advancedFeatures) {
+        super(numberOfServers, numberOfVisits, serviceStrategies, advancedFeatures);
+    }
+
+    public GatedPollingServer(Integer numberOfServers, Integer[] numberOfVisits, ServiceStrategy[] serviceStrategies,
                               ServiceStrategy[] switchoverStrategies) {
         super(numberOfServers, numberOfVisits, serviceStrategies, switchoverStrategies);
     }

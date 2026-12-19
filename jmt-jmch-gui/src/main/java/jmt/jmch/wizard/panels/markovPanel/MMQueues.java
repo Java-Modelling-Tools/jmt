@@ -86,7 +86,7 @@ import jmt.jmarkov.utils.Formatter;
 import jmt.jmch.wizard.MainWizard;
 import jmt.jmarkov.CustomDialog;
 import jmt.manual.ChapterIdentifier;
-import jmt.manual.PDFViewer;
+import jmt.manual.HelpOpener;
 
 /**
  * @author Arif Canakoglu
@@ -749,7 +749,7 @@ public class MMQueues extends JPanel {
 				Runnable r = new Runnable() {
 					public void run() {
 						try {
-							new PDFViewer("JMCH Manual", ChapterIdentifier.JMCH);
+							HelpOpener.open(ChapterIdentifier.JMCH);
 						} catch (Exception e) {
 							e.printStackTrace();
 						}

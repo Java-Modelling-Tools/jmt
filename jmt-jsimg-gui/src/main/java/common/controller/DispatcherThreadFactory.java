@@ -5,7 +5,7 @@ import common.definitions.SimulationDefinition;
 
 /**
  * Registers DispatcherThread as the SimulationRunner implementation.
- * Called once from GraphStartScreen (the application entry point) so
+ * Loaded lazily by SimulationRunnerFactory.Registry on first use, so
  * that any module can create simulation runners via SimulationRunnerFactory.
  */
 public class DispatcherThreadFactory {

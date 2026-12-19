@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.File;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -162,7 +161,6 @@ class ExactModelTest {
 		assertArrayEquals(new double[] { 0.25, 0.5, 0.75 }, v, 1e-12);
 	}
 
-	@Disabled("bug: generateWhatIfValues(Number of Customers, all classes) indexes classTypes[c] with the closed-class counter instead of classTypes[i], so a mixed model whose first class is open collects no closed populations: hcf falls back to 1 and the step is 1 instead of 1/hcf. Reachable from the JMVA wizard (what-if on customers, all classes) for mixed models")
 	@Test
 	void customerFractionsOnMixedModelUseTheClosedPopulationsHcf() {
 		ExactModel m = MultiFixtures.model(new int[] { LI }, new int[] { OPEN, CLOSED, CLOSED }, new double[] { 0.1, 4, 6 },

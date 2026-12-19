@@ -2,7 +2,8 @@ package gui;
 
 import jmt.framework.gui.components.JMTDialog;
 import common.startScreen.GraphStartScreen;
-import jmt.manual.PDFViewer;
+import jmt.manual.ChapterIdentifier;
+import jmt.manual.HelpOpener;
 import util.TextButtonMatcher;
 
 import org.fest.swing.edt.GuiActionRunner;
@@ -44,9 +45,15 @@ public class MainGuiTest {
 	@Test
 	public void introWindowDisplaysCorrectly() {
 		window.show();
-		window.button(new TextButtonMatcher("Introduction to JMT")).click();
-		FrameFixture intro = WindowFinder.findFrame(PDFViewer.class).using(window.robot);
-		intro.close();		
+		final java.util.List<String> opened = new java.util.concurrent.CopyOnWriteArrayList<String>();
+		HelpOpener.setLauncher(url -> opened.add(url));
+		try {
+			window.button(new TextButtonMatcher("Introduction to JMT")).click();
+			org.fest.swing.timing.Pause.pause(500);
+			org.junit.Assert.assertEquals(java.util.Collections.singletonList(HelpOpener.url(ChapterIdentifier.INTRO)), opened);
+		} finally {
+			HelpOpener.setLauncher(null);
+		}
 	}
 
 	@After

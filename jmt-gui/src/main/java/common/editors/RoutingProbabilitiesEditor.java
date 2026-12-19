@@ -354,7 +354,10 @@ public class RoutingProbabilitiesEditor extends JSplitPane implements CommonCons
 			}
 			for (Object o : classes.getClassKeys()) {
 				if (classes.getClassType(o) == classes.getClassType(classKey)) {
-					validClasses.add(o);
+					// one row per class, not one per outgoing connection
+					if (!validClasses.contains(o)) {
+						validClasses.add(o);
+					}
 				} else {
 					outPaths.get(currentKey).put(o, new Double(0.0));
 				}
