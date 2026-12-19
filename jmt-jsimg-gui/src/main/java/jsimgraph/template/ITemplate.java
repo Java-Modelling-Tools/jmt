@@ -25,6 +25,8 @@ import jsimgraph.mainGui.JSIMGraphMain;
  * @author S Jiang
  * 
  */
+/** @deprecated jar templates are replaced by .jsimgt files (see jsimgraph.jsimgt). */
+@Deprecated
 public interface ITemplate {
 
 	public abstract String getName();

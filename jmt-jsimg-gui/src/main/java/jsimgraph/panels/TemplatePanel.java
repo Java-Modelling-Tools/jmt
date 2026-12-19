@@ -27,8 +27,6 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
-import java.net.URL;
-import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -39,8 +37,6 @@ import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.jar.JarFile;
-import java.util.jar.Manifest;
 
 import javax.swing.JButton;
 import javax.swing.JOptionPane;
@@ -60,10 +56,20 @@ import common.Defaults;
 import common.panels.CustomizableDialogFactory;
 import common.xml.TemplateFileOperation;
 import jsimgraph.controller.Mediator;
-import jsimgraph.template.ITemplate;
+import jsimgraph.jsimgt.JsimgtException;
+import jsimgraph.jsimgt.JsimgtParser;
+import jsimgraph.jsimgt.JsimgtWizardPanel;
+import jsimgraph.jsimgt.SaveTemplateDialog;
+import jsimgraph.jsimgt.TemplateSpec;
+import jsimgraph.jsimgt.share.CommunityClient;
+import jsimgraph.jsimgt.share.CommunityDialog;
+import jsimgraph.jsimgt.share.Http;
+import jsimgraph.jsimgt.share.ShareConfig;
+import jsimgraph.jsimgt.share.ShareDialog;
+import jsimgraph.jsimgt.share.ShareException;
+import javax.swing.SwingWorker;
 import jsimgraph.template.TemplateConstants;
 import jsimgraph.template.TemplateData;
-import org.apache.commons.io.FileUtils;
 
 /**
  * @author S Jiang
@@ -79,7 +85,6 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 	private TemplateTable templateTable;
 	private JScrollPane tempPane;
 	private TemplatePanel parent;
-	private ITemplate myTemp;
 	private JButton remove;
 	private JButton update;
 
@@ -90,7 +95,12 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 		initComponents();
 	}
 
+	private static CommunityClient newClient() {
+		return new CommunityClient(new Http(false), ShareConfig.INDEX_URL, ShareConfig.TEMPLATES_URL);
+	}
+
 	public void updateTemplates() {
+		TemplateFileOperation.installBundledTemplates(TEMPLATE_FOLDER);
 		templates = TemplateFileOperation.readTemplates(TEMPLATE_FOLDER);
 		templateTable.tableChanged(new TableModelEvent(templateTable.getModel()));
 	}
@@ -101,7 +111,9 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 
 		this.setLayout(new BorderLayout());
 
-		JButton add = new JButton("Add/See all");
+		JButton add = new JButton("Community...");
+		JButton share = new JButton("Share...");
+		JButton saveModel = new JButton("Save current model...");
 		remove = new JButton("Remove");
 		remove.setEnabled(false);
 		update = new JButton("Update");
@@ -109,6 +121,7 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 		JButton create = new JButton("Instantiate");
 		JButton close = new JButton("Close");
 
+		share.setPreferredSize(new Dimension((int)(160 * CommonConstants.widthScaling), (int)(25 * CommonConstants.heightScaling)));
 		add.setPreferredSize(new Dimension((int)(160 * CommonConstants.widthScaling), (int)(25 * CommonConstants.heightScaling)));
 		remove.setPreferredSize(new Dimension((int)(160 * CommonConstants.widthScaling), (int)(25 * CommonConstants.heightScaling)));
 		update.setPreferredSize(new Dimension((int)(160 * CommonConstants.widthScaling), (int)(25 * CommonConstants.heightScaling)));
@@ -118,7 +131,34 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 		// adding a new template from website
 		add.addActionListener(new ActionListener() {
 			public void actionPerformed(ActionEvent arg0) {
-				customizableDialogFactory.getDialog(1000, 600, new TemplateAddingPanel(parent), "Add/See Available Templates");
+				CommunityDialog d = new CommunityDialog(new File(TEMPLATE_FOLDER), newClient());
+				d.refresh();
+				customizableDialogFactory.getDialog(850, 480, d, "Community templates");
+				updateTemplates();
+			}
+		});
+
+		share.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent arg0) {
+				ShareDialog d = new ShareDialog(new File(TEMPLATE_FOLDER), new Http(false));
+				int row = templateTable.getSelectedRow();
+				if (row >= 0) {
+					d.select(templates[row].getFile());
+				}
+				customizableDialogFactory.getDialog(640, 420, d, "Share a template");
+			}
+		});
+
+		saveModel.addActionListener(new ActionListener() {
+			public void actionPerformed(ActionEvent arg0) {
+				if (!SaveTemplateDialog.saveModelFirst(mediator, () -> JOptionPane.showConfirmDialog(parent,
+						"The model has unsaved changes. Save it before making a template?", "Save current model",
+						JOptionPane.YES_NO_CANCEL_OPTION), mediator::saveModel)) {
+					return;
+				}
+				customizableDialogFactory.getDialog(700, 460, new SaveTemplateDialog(mediator, new File(TEMPLATE_FOLDER)),
+						"Save current model as a template");
+				updateTemplates();
 			}
 		});
 
@@ -136,14 +176,33 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 		update.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent arg0) {
-				List<TemplateData> updateList = new ArrayList<TemplateData>();
+				final List<String> slugs = new ArrayList<String>();
 				for (int i : templateTable.getSelectedRows()) {
-					updateList.add(templates[i]);
+					String n = templates[i].getFile().getName();
+					slugs.add(n.substring(0, n.length() - ".jsimgt".length()));
 				}
-				if (updateList.size() > 0) {
-					customizableDialogFactory.getDialog(520, 200, new TemplateUpdatePanel(TemplatePanel.this, updateList), "Updating...");
-					updateTemplates();
+				if (slugs.isEmpty()) {
+					return;
 				}
+				new SwingWorker<String, Void>() {
+					protected String doInBackground() {
+						try {
+							int n = newClient().updateInstalled(slugs, new File(TEMPLATE_FOLDER));
+							return n == 0 ? "The selected templates are up to date." : n + " template(s) updated.";
+						} catch (ShareException e) {
+							return e.getMessage();
+						}
+					}
+
+					protected void done() {
+						try {
+							JOptionPane.showMessageDialog(parent, get());
+						} catch (Exception e) {
+							JOptionPane.showMessageDialog(parent, "Update failed");
+						}
+						updateTemplates();
+					}
+				}.execute();
 			}
 		});
 
@@ -189,11 +248,13 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 
 		JPanel buttonPanel = new JPanel();
 		buttonPanel.add(add);
+		buttonPanel.add(share);
 		buttonPanel.add(remove);
 		buttonPanel.add(update);
 
 		JPanel bottomPanel = new JPanel();
 		bottomPanel.add(create);
+		bottomPanel.add(saveModel);
 		bottomPanel.add(close);
 
 		this.add(buttonPanel, BorderLayout.NORTH);
@@ -216,26 +277,17 @@ public class TemplatePanel extends WizardPanel implements TemplateConstants {
 			// close the template panel dialog
 			SwingUtilities.getWindowAncestor(parent).setVisible(false);
 			try {
-				File template = templates[selectedRow].getFile();
-				File copy = File.createTempFile(template.getName(), "");
-				FileUtils.copyFile(templates[selectedRow].getFile(), copy);
-				JarFile templateJarFile = new JarFile(copy);
-
-				// get the path of template
-				Manifest m = templateJarFile.getManifest();
-				String mainClass = m.getMainAttributes().getValue("Main-Class").toString();
-
-				URL url = new URL("file:" + copy.getAbsolutePath());
-				URLClassLoader myLoader = new URLClassLoader(new URL[] { url }, Thread.currentThread().getContextClassLoader());
-				Class<?> myClass = myLoader.loadClass(mainClass);
-
-				// instantiate the template
-				myTemp = (ITemplate) myClass.getConstructor(mediator.getClass()).newInstance(mediator);
-				// shows the input panel of the template
-				myTemp.showDialog(mediator.getMainWindow());
-
-				templateJarFile.close();
-				myLoader.close();
+				java.io.InputStream in = new java.io.FileInputStream(templates[selectedRow].getFile());
+				TemplateSpec spec;
+				try {
+					spec = JsimgtParser.parse(in);
+				} finally {
+					in.close();
+				}
+				customizableDialogFactory.getDialog((int) (560 * CommonConstants.widthScaling), (int) (420 * CommonConstants.heightScaling),
+						new JsimgtWizardPanel(mediator, spec), spec.meta().name);
+			} catch (JsimgtException e) {
+				JOptionPane.showMessageDialog(mediator.getMainWindow(), e.getMessage(), "Cannot open template", JOptionPane.ERROR_MESSAGE);
 			} catch (Exception e) {
 				e.printStackTrace();
 			}

@@ -17,6 +17,8 @@ Welcome to the central documentation directory for **Java Modelling Tools (JMT)*
 * **[Station Utilization Checker](utilization_checker.md)**  
   Automated diagnostic tool (`utilization_checker.py`) for scanning test models and simulation outputs to identify stations operating at 100% saturation ($U = 1.0$), bottlenecks, and heavy-load asymptotic limits.
 
+* **[`.jsimgt` template format](jsimgt-format.md)**  
+  Data-only parametric templates for JSIMgraph
 * **[Regression Testing Diff Checker](jsim_diff_check.md)**  
   Automated tool for detecting numerical regressions between JMT versions. Compares performance metrics extracted from simulation runs and generates detailed stability reports (`comparison_detailed.csv` and `comparison_summary.csv`).
 

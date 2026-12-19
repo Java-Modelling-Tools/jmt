@@ -54,6 +54,8 @@ import jsimgraph.template.ITemplate;
  * @author S Jiang
  * 
  */
+/** @deprecated reference implementation of the old jar template; use .jsimgt files (jsimgraph.jsimgt). */
+@Deprecated
 public class Template extends WizardPanel implements ITemplate, CommonConstants {
 
 	private static final long serialVersionUID = 1L;
