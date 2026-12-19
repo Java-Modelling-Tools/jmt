@@ -378,6 +378,11 @@ public class NetSystem {
 		}
 	}
 
+	/** For tests: replaces the used-heap fraction reading of the controller. */
+	void setMemoryUsage(java.util.function.DoubleSupplier memoryUsage) {
+		netController.setMemoryUsage(memoryUsage);
+	}
+
 	/**
 	 * Sets the maximum simulated time for the simulation in the netController
 	 * @param maxSimulatedTime the maximum simulated time for the simulation
