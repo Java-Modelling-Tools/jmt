@@ -120,7 +120,6 @@
                 <exclude>**/RandomMVAModelGenerator.class</exclude>
                 <exclude>**/ResultsCheck.class</exclude>
               </excludes>
-              <skipTests>false</skipTests>
               <useFile>false</useFile>
             </configuration>
           </plugin>
