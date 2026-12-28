@@ -89,6 +89,7 @@ public class ReplayerPar extends AbstractParameter implements Parameter {
 						// We have completed one loop and we have not found a
 						// good value, so we will use the default value.
 						useDefaultValue = true;
+						close();
 						notifyError(BAD_FILE_MSG);
 						return getNext();
 					}
@@ -125,6 +126,19 @@ public class ReplayerPar extends AbstractParameter implements Parameter {
 		}
 	}
 	
+	/**
+	 * Releases the trace file (Windows cannot delete a file that is still open).
+	 */
+	public void close() {
+		try {
+			if (in != null) {
+				in.close();
+			}
+		} catch (IOException e) {
+			// nothing useful to do
+		}
+	}
+
 	private void notifyError(String msg) {
 		if (Thread.currentThread() instanceof SimulationThread) {
 			((SimulationThread) Thread.currentThread())

@@ -32,7 +32,8 @@ public class MVAPopulationUtil {
         }
         // disregard the 0 vector population, hence numPops-1
         int[][] populations = new int[numPops][C];
-        List<int[]> pops = new ArrayList<>();
+        java.util.ArrayDeque<int[]> pops = new java.util.ArrayDeque<>();
+        java.util.Set<java.util.List<Integer>> queued = new java.util.HashSet<>();
         pops.add(new int[C]);
         // population that is generated
         int[] pop;
@@ -43,12 +44,12 @@ public class MVAPopulationUtil {
             // Add all valid populations of size i
             int j = pops.size();
             while (j > 0) {
-                pop = pops.get(0);
-                pops.remove(0);
+                pop = pops.poll();
+                queued.remove(key(pop));
                 j--;
                 for (int k = 0; k < C; k++) {
                     pop[k]++;
-                    if (validPopulation(pop, nDist) && !isInList(pops, pop)) {
+                    if (validPopulation(pop, nDist) && queued.add(key(pop))) {
                         popCopy = Arrays.copyOf(pop,pop.length);
                         pops.add(popCopy);
                         assert (idx < numPops) :
@@ -103,19 +104,12 @@ public class MVAPopulationUtil {
     }
 
     /**
-     * Checks if a given array is in a given list
-     * @param list - list of integer arrays
-     * @param candidate - integer array to be checked
-     * @return true if candidate is in list, false otherwise
+     * Hashable key of a population, to detect duplicates in constant time
+     * @param pop - population array
+     * @return the same values as a list
      */
-    private static boolean isInList(final List<int[]> list, final int[] candidate){
-
-        for(final int[] item : list){
-            if(Arrays.equals(item, candidate)){
-                return true;
-            }
-        }
-        return false;
+    private static java.util.List<Integer> key(final int[] pop) {
+        return Arrays.stream(pop).boxed().collect(java.util.stream.Collectors.toList());
     }
 
     /**
