@@ -1486,7 +1486,7 @@ public class AMVATest {
 	}
 
 	@Test
-	@Ignore("4 classes x 100 jobs = 104M population vectors, several GB of heap: manual benchmark only")
+	@Ignore("4 classes x 100 jobs = 104M exact-MVA populations (days, GB of heap); its expected file is also not found by assertCorrectOutput")
 	public void testMultiClosedLI_big_differentAlgorithms() throws IOException, URISyntaxException {
 
 		System.out.println("Closed system with 4 classes");
