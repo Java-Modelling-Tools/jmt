@@ -368,6 +368,7 @@ class CompositeDistributionsTest {
 		assertThrows(IncorrectDistributionParameterException.class, () -> r.cdf(1, p));
 		assertThrows(IncorrectDistributionParameterException.class, () -> r.theorVariance(p));
 		assertThrows(IncorrectDistributionParameterException.class, () -> r.nextRand(new ExponentialPar(1.0)));
+		p.close();
 	}
 
 	@Test

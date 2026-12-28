@@ -85,10 +85,23 @@
     </plugins>
   </reporting>
   <profiles>
+    <!-- FEST reads java.util.TimerTask internals, closed since Java 9; JDK 8 rejects the flag -->
+    <profile>
+      <id>java9-opens</id>
+      <activation>
+        <jdk>[9,)</jdk>
+      </activation>
+      <properties>
+        <argLine>--add-opens java.base/java.util=ALL-UNNAMED</argLine>
+      </properties>
+    </profile>
     <profile>
       <id>full</id>
       <activation>
-        <activeByDefault>true</activeByDefault>
+        <!-- not activeByDefault: that is switched off by any other active profile, e.g. java9-opens -->
+        <property>
+          <name>!mode</name>
+        </property>
       </activation>
       <build>
         <!--suppress UnresolvedMavenProperty -->
@@ -100,6 +113,8 @@
             <version>3.5.4</version>
             <configuration>
               <failIfNoSpecifiedTests>false</failIfNoSpecifiedTests>
+              <!-- a runaway test must not hang the build for days -->
+              <forkedProcessTimeoutInSeconds>3600</forkedProcessTimeoutInSeconds>
               <excludes>
                 <exclude>**/JabaGuiTest.class</exclude>
                 <exclude>**/JmchGuiTest.class</exclude>
